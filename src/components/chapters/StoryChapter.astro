@@ -1,0 +1,65 @@
+---
+/**
+ * The story (v3 home section 2): the founder's own experience, in his words (docs/COPY.md), beside the app's real
+ * Today screen (stills/today-light.png). Quiet on purpose: a light section, the words in Instrument Serif at reading
+ * size, no motion. His "25 minutes" and "$300" are his own story, not statistics, so they carry no footnote.
+ */
+import PhoneFrame from '@/components/PhoneFrame.astro';
+import ScreenPicture from '@/components/ScreenPicture.astro';
+import today from '@/assets/day/today.png';
+---
+<section id="story" class="chapter theme-light story" aria-labelledby="story-title">
+  <div class="wrap chapter-grid">
+    <div class="story-copy">
+      <h2 id="story-title" class="story-title">Why I’m building Healm</h2>
+      <figure class="story-quote">
+        <blockquote>
+          <p>“I had a sore throat and a cough. I drove <span class="tabular">25</span> minutes to a clinic, paid about <span class="tabular">$300</span> with insurance, got tested for flu and strep, and was told I was fine. That’s when I started building Healm.”</p>
+        </blockquote>
+        <figcaption>Surya, founder</figcaption>
+      </figure>
+      <p class="story-line">Healm is the first place to ask, from your couch.</p>
+    </div>
+
+    <div class="chapter-device">
+      <PhoneFrame class="chapter-phone" label="Healm’s Today screen: the day’s number, 90, the line “Your numbers all landed where they usually do,” steps 8,420 of 10,000, and food.">
+        <ScreenPicture src={today} sizes="(max-width: 1023px) min(78vw, 340px), 360px" />
+      </PhoneFrame>
+    </div>
+  </div>
+</section>
+
+<style>
+  .story-copy { max-width: 34rem; justify-self: start; }
+  .story-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--type-display);
+    line-height: 1.15;
+    color: var(--ink2);
+  }
+  .story-quote { margin: var(--space-lg) 0 0; }
+  .story-quote blockquote { margin: 0; }
+  .story-quote p {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(24px, 2.5vw, 34px);
+    line-height: 1.32;
+    letter-spacing: var(--tracking-display);
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+  .story-quote figcaption {
+    margin-top: var(--space-md);
+    color: var(--ink2);
+    font-size: var(--type-secondary);
+  }
+  .story-line {
+    margin: var(--space-2xl) 0 0;
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--hairline);
+    font-size: var(--type-lede);
+    line-height: 1.45;
+  }
+</style>

@@ -253,6 +253,9 @@ export function setupScanSequence() {
     onRefresh: layout,
   });
   layout();
+  // A pin further down (the day strip, src/scripts/chapters/day-strip.ts) may have measured itself before this
+  // pin added its spacer; measure everything again, in page order.
+  ScrollTrigger.refresh();
 
   // "How it works" and "Scroll to scan" land a little way into the chapter, not on the hero again.
   document.querySelectorAll<HTMLAnchorElement>('a[href$="#scan"]').forEach((a) =>

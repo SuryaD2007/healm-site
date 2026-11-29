@@ -1,0 +1,205 @@
+---
+/**
+ * A day with Healm (v3 home section 5): five stops, each one real app screen and one sentence (docs/COPY.md).
+ * Daytime screens are the app in light mode, the 9 PM and 11 PM ones in dark, as a phone would be at night.
+ *
+ * Screens (healm-content): 8 AM Today (stills/today-light.png); 12 PM food quick add (clips/food-quick-add-light,
+ * 3.0-14.0 s); 4 PM Steps today, live on the lock screen (clips/lock-screen-light, 0-7.0 s); 9 PM the Ask sleep
+ * answer (stills/ask-conversation-dark.png); 11 PM Calm breath (clips/calm-breath-dark, 13.0-24.4 s). Loops are
+ * H.264, 600 px, no sound, under 800 KB (tests/media.test.ts), each over a poster of its own first frame.
+ *
+ * Wide screens with motion: a pinned strip with a rail of 61 ticks, one per quarter hour from 8 AM to 11 PM (the
+ * scan ring's 60 steps), filled in ink to the active stop. Phones, Reduce Motion, no script: a vertical timeline.
+ * The layout is chosen in CSS from html.seq-on (set before first paint in Base.astro). Behaviour: day.ts.
+ */
+import type { ImageMetadata } from 'astro';
+import PhoneFrame from '@/components/PhoneFrame.astro';
+import ScreenPicture from '@/components/ScreenPicture.astro';
+import PauseButton from '@/components/PauseButton.astro';
+import TickRule from '@/components/TickRule.astro';
+import { getImage } from 'astro:assets';
+import { DAY_STOP_TICKS } from '@/lib/v3';
+import { url } from '@/lib/url';
+import today from '@/assets/day/today.png';
+import foodFirst from '@/assets/day/food-first.png';
+import stepsFirst from '@/assets/day/steps-first.png';
+import ask from '@/assets/day/ask.png';
+import breathFirst from '@/assets/day/breath-first.png';
+
+type Stop = {
+  time: string;
+  datetime: string;
+  image: ImageMetadata;
+  video?: string;
+  line: string;
+  note?: string;
+  label: string;
+};
+const stops: Stop[] = [
+  {
+    time: '8 AM', datetime: '08:00', image: today,
+    line: 'Your number for today, from last night’s sleep and your heart, then a one-minute Morning start.',
+    note: 'The number needs an Apple Watch.',
+    label: 'Healm’s Today screen in the morning: the day’s number, 90, and “Your numbers all landed where they usually do.”',
+  },
+  {
+    time: '12 PM', datetime: '12:00', image: foodFirst, video: 'media/day/food.mp4',
+    line: 'Type lunch the way you’d say it, and Healm adds the calories and protein to your day.',
+    label: 'Healm’s Log food screen: typing “add 450 cal, 32g protein” logs it as a quick add of 450 kcal and 32 g of protein.',
+  },
+  {
+    time: '4 PM', datetime: '16:00', image: stepsFirst, video: 'media/day/steps.mp4',
+    line: 'Start a walk and your steps count up on your lock screen.',
+    label: 'Healm’s Steps today during a walk: the count going up from 8,420, live on the lock screen.',
+  },
+  {
+    time: '9 PM', datetime: '21:00', image: ask,
+    line: 'Ask about your sleep, and the answer shows the facts from your file it used.',
+    label: 'Healm’s Ask at night: “Why do I feel so good today?” answered from last night’s sleep, with the facts it used underneath.',
+  },
+  {
+    time: '11 PM', datetime: '23:00', image: breathFirst, video: 'media/day/breath.mp4',
+    line: 'Two minutes of Calm breath before bed: in for four, hold for four, out for four, hold for four.',
+    label: 'Healm’s Calm breath screen: a square drawn one side at a time, with Breathe in, Hold, and Breathe out.',
+  },
+];
+const posters = await Promise.all(stops.map((s) => (s.video ? getImage({ src: s.image, width: 600, format: 'webp', quality: 72 }) : null)));
+const sizes = '(min-width: 1024px) 270px, min(70vw, 300px)';
+const railTicks = Array.from({ length: 61 }, (_, i) => i);
+---
+<section id="day" class="chapter theme-dark day" aria-labelledby="day-title" data-day>
+  <div class="wrap day-head">
+    <TickRule class="day-rule" />
+    <h2 id="day-title" class="chapter-title">A day with Healm</h2>
+    <p class="chapter-lede">Five moments from one day, all on real screens from the app.</p>
+  </div>
+
+  <div class="wrap day-viewport" data-day-viewport>
+    <ol class="day-strip" role="list" data-day-strip>
+      {stops.map((s, i) => (
+        <li class="day-stop" data-day-stop>
+          <div class="day-device">
+            <PhoneFrame class="day-phone" label={s.label}>
+              <ScreenPicture src={s.image} sizes={sizes} />
+              {s.video && (
+                <video class="day-video" data-day-video data-src={url(s.video)} muted playsinline loop preload="none" poster={posters[i]?.src} aria-hidden="true" hidden></video>
+              )}
+            </PhoneFrame>
+          </div>
+          <div class="day-text">
+            <p class="day-time"><time datetime={s.datetime}>{s.time}</time></p>
+            <p class="day-line">{s.line}</p>
+            {s.note && <p class="day-note">{s.note}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  <div class="wrap day-rail-wrap" aria-hidden="true">
+    <div class="day-rail" data-day-rail>
+      {railTicks.map((t) => <i class:list={{ 'is-stop': (DAY_STOP_TICKS as readonly number[]).includes(t) }}></i>)}
+    </div>
+    <div class="day-labels">
+      {stops.map((s, i) => <span data-day-label style={`left: ${(DAY_STOP_TICKS[i] / 60) * 100}%`}>{s.time}</span>)}
+    </div>
+  </div>
+
+  <PauseButton label="Pause the day’s videos" class="day-pause" />
+</section>
+
+<style>
+  .day { overflow: clip; }
+  :global(.day-rule) { margin-bottom: var(--space-3xl); }
+
+  /* The vertical timeline: phones, Reduce Motion, no script. */
+  .day-strip {
+    list-style: none;
+    margin: var(--space-3xl) 0 0;
+    padding: 0 0 0 var(--space-xl);
+    border-left: 1px solid var(--hairline);
+    display: grid;
+    gap: var(--space-4xl);
+  }
+  .day-stop { position: relative; display: grid; gap: var(--space-lg); justify-items: start; }
+  /* The stop's mark on the line: a ring tick laid flat. */
+  .day-stop::before {
+    content: '';
+    position: absolute;
+    left: calc(-1 * var(--space-xl) - var(--ring-tick-length) / 2);
+    top: 0.85em;
+    width: var(--ring-tick-length);
+    height: var(--ring-tick-width);
+    border-radius: calc(var(--ring-tick-width) / 2);
+    background: var(--ink);
+  }
+  .day-text { order: -1; max-width: 26rem; }
+  .day-time { margin: 0; font-family: var(--font-serif); font-size: var(--type-display); line-height: 1.1; }
+  .day-line { margin: var(--space-sm) 0 0; font-size: var(--type-lede); line-height: 1.45; }
+  .day-note { margin: var(--space-xs) 0 0; color: var(--ink2); font-size: var(--type-caption); }
+  .day-device { position: relative; }
+  .day-device :global(.day-phone) { --phone-w: min(70vw, 300px); }
+  .day-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .day-video[hidden] { display: none; }
+  .day-rail-wrap { display: none; }
+  .day :global(.day-pause) { position: absolute; right: var(--gutter); bottom: var(--space-xl); }
+
+  /* The strip: wide screens with motion. day.ts adds is-pinned once GSAP has it, or is-vertical if it can't. */
+  @media (min-width: 1024px) {
+    /* The pinned section is exactly one screen tall; the phone takes what the words and the rail leave. */
+    :global(html.seq-on) .day:not(.is-vertical) {
+      height: 100svh;
+      min-height: 640px;
+      padding-block: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    :global(html.seq-on) .day:not(.is-vertical) :global(.day-rule) { margin-bottom: var(--space-xl); }
+    :global(html.seq-on) .day:not(.is-vertical) .day-viewport {
+      max-width: none;
+      padding-inline: 0;
+      overflow-x: auto;
+    }
+    :global(html.seq-on) .day.is-pinned .day-viewport { overflow: hidden; }
+    :global(html.seq-on) .day:not(.is-vertical) .day-strip {
+      display: flex;
+      width: max-content;
+      gap: var(--space-5xl);
+      margin-top: var(--space-lg);
+      border-left: 0;
+      /* Start in line with the page's content, end with the same space after the last stop. */
+      padding-inline: max(var(--gutter), calc((100vw - var(--content-max)) / 2));
+    }
+    :global(html.seq-on) .day:not(.is-vertical) .day-stop {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xl);
+    }
+    :global(html.seq-on) .day:not(.is-vertical) .day-stop::before { display: none; }
+    :global(html.seq-on) .day:not(.is-vertical) .day-text { order: 0; width: 16rem; }
+    :global(html.seq-on) .day:not(.is-vertical) :global(.day-phone) { --phone-w: clamp(150px, calc((100svh - 340px) / 2.15), 280px); }
+    :global(html.seq-on) .day.is-pinned .day-stop { opacity: 0.38; transition: opacity 400ms var(--ease-reveal); }
+    :global(html.seq-on) .day.is-pinned .day-stop.is-active { opacity: 1; }
+    :global(html.seq-on) .day:not(.is-vertical) .day-rail-wrap { display: block; margin-top: var(--space-lg); }
+  }
+  .day-rail { display: flex; justify-content: space-between; align-items: flex-end; height: var(--ring-tick-length); }
+  .day-rail > i {
+    width: 2px;
+    height: calc(var(--ring-tick-length) / 2);
+    border-radius: 1px;
+    background: var(--scan-tick);
+    transition: background-color 200ms var(--ease-reveal);
+  }
+  .day-rail > i.is-stop { height: var(--ring-tick-length); }
+  .day-rail > i.is-on { background: var(--ink); }
+  .day-labels { position: relative; height: 1.6em; margin-top: var(--space-xs); color: var(--ink2); font-size: var(--type-caption); }
+  .day-labels > span { position: absolute; transform: translateX(-50%); white-space: nowrap; transition: color 200ms var(--ease-reveal); }
+  .day-labels > span:first-child { transform: none; }
+  .day-labels > span:last-child { transform: translateX(-100%); }
+  .day-labels > span.is-active { color: var(--ink); }
+</style>
+
+<script>
+  import '@/scripts/chapters/day';
+</script>

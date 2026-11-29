@@ -23,7 +23,20 @@ export function ticksFilled(progress: number, count: number): number {
   return Math.round(clamp01(progress) * count);
 }
 
-/** The stop (0 to stops - 1) whose equal slot of the strip holds `progress`. */
+/**
+ * The day rail: 8 AM to 11 PM is 60 quarter hours, so the rail has the ring's 60 ticks. Each stop's tick:
+ * 8 AM, 12 PM, 4 PM, 9 PM, 11 PM.
+ */
+export const DAY_STOP_TICKS = [0, 16, 32, 52, 60] as const;
+
+/** The nearest stop (0 to stops - 1); stop i is centred at progress i / (stops - 1). */
 export function activeStop(progress: number, stops: number): number {
-  return Math.min(stops - 1, Math.floor(clamp01(progress) * stops));
+  return Math.round(clamp01(progress) * (stops - 1));
+}
+
+/** How far the rail is filled (in ticks) at a progress: each stop's tick when it is centred, a line between. */
+export function railTick(progress: number, stopTicks: readonly number[]): number {
+  const span = clamp01(progress) * (stopTicks.length - 1);
+  const i = Math.min(Math.floor(span), stopTicks.length - 2);
+  return stopTicks[i] + (stopTicks[i + 1] - stopTicks[i]) * (span - i);
 }

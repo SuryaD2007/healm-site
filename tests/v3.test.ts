@@ -2,7 +2,7 @@
 // rail's active stop.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeStop, countFrame, ticksFilled } from '../src/lib/v3.ts';
+import { DAY_STOP_TICKS, activeStop, countFrame, railTick, ticksFilled } from '../src/lib/v3.ts';
 
 test('a count ends exactly on its sourced value', () => {
   assert.equal(countFrame(14.5, 1, 1), 14.5);
@@ -32,7 +32,22 @@ test('tick fill follows progress and stays in range', () => {
   assert.equal(ticksFilled(2, 60), 60);
 });
 
-test('the day rail picks the stop whose slot holds the progress', () => {
+test('the day rail is 60 quarter hours, 8 AM to 11 PM, with a stop at each time', () => {
+  // 8 AM, 12 PM, 4 PM, 9 PM, 11 PM
+  assert.deepEqual(DAY_STOP_TICKS, [0, 16, 32, 52, 60]);
+});
+
+test('the rail fills to each stop as that stop is centred, and between them in a line', () => {
+  assert.equal(railTick(0, DAY_STOP_TICKS), 0);
+  assert.equal(railTick(0.125, DAY_STOP_TICKS), 8);
+  assert.equal(railTick(0.25, DAY_STOP_TICKS), 16);
+  assert.equal(railTick(0.75, DAY_STOP_TICKS), 52);
+  assert.equal(railTick(0.875, DAY_STOP_TICKS), 56);
+  assert.equal(railTick(1, DAY_STOP_TICKS), 60);
+  assert.equal(railTick(1.5, DAY_STOP_TICKS), 60);
+});
+
+test('the day rail picks the nearest stop', () => {
   assert.equal(activeStop(0, 5), 0);
   assert.equal(activeStop(0.5, 5), 2);
   assert.equal(activeStop(0.99, 5), 4);
