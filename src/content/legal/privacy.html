@@ -1,5 +1,5 @@
 <h1>Privacy policy</h1>
-<p class="meta">Last updated October 20, 2026</p>
+<p class="meta">Last updated November 20, 2026</p>
 
 <p class="lede">Your health file lives on your phone. Healm's server holds an account with no name, your daily counts, and your email only if you join the clinician waitlist. When you ask Healm something, what that one answer needs passes through to its AI model, with your permission, and Healm keeps none of it.</p>
 
@@ -15,7 +15,8 @@
 <li>Your daily readings from Apple Health, your daily number, and its note.</li>
 <li>Today's plan and what you ticked or logged, the patterns Healm noticed, and your step goal.</li>
 <li>Your conversations with Healm, and small thumbnails of photos you sent with them.</li>
-<li>Your scans and label reads, with small thumbnails. Full photos are never saved.</li>
+<li>Your scans and label reads, with small thumbnails; the five photos of each face scan with a small copy of each area's close-up; the photos of each hair scan; and, unless a body scan is posture only, the photos of each body scan. Face and hair photos stay on your phone, encrypted, and never go to our servers except for analysis, where they are not kept. Body photos never leave your phone. Label reads keep only the thumbnail.</li>
+<li>Your hair scans' measurements (your part's width and your temples' angles) and your body scans' posture and measurements, with what Healm wrote about them.</li>
 <li>Your medication scans: the medicine and the FDA label Healm looked up for it, with no photo.</li>
 <li>Your answers to "I feel sick": what was going on, since when, your temperature if you gave it, and any warning sign you chose.</li>
 <li>If you track food: your food log, the foods you saved, your calorie and protein targets, the weights you type in, and the form you last picked for a food, such as raw or cooked.</li>
@@ -29,10 +30,12 @@
 <tbody>
 <tr><td>An account id with no name</td><td>Made when you first open Healm, so your daily limits can be counted. Kept until you delete everything.</td></tr>
 <tr><td>When the account was made and last used, and that it is on iPhone</td><td>To tell active accounts from abandoned ones. Kept until you delete everything.</td></tr>
-<tr><td>Daily counts of questions, scans, label reads, medication lookups, lab readings, notes, checks of conditions outside, and food lookups</td><td>For the daily limits. A number per day, never what you asked. Kept until you delete everything.</td></tr>
+<tr><td>Daily counts of questions, scans, face scans, skin insights, hair scans, body scans, label reads, medication lookups, lab readings, notes, checks of conditions outside, and food lookups</td><td>For the daily limits. A number per day, never what you asked. Kept until you delete everything.</td></tr>
 <tr><td>Your email and, if you add it, your phone number</td><td>Only if you join the clinician waitlist, so Healm can tell you when clinicians arrive. Removed when you leave the list or delete everything.</td></tr>
 <tr><td>Your Apple ID's email and Apple's id for you</td><td>Only if you choose Sign in with Apple, so a new phone can sign in to the same account. The email is often a private relay address from Apple. Removed when you delete everything.</td></tr>
 <tr><td>Public drug facts from RxNorm and openFDA</td><td>So the same medicine is not looked up twice: its standard name and its FDA label, and the one line Healm wrote from that label. Kept for 7 days under a scrambled form of the medicine's name, with no account, name, or time of yours attached. Never who looked it up or what else you take.</td></tr>
+<tr><td>Public product facts from Amazon</td><td>For the skincare products under a face scan's routine: a product's picture link and price as Amazon's product service gave them, kept for at most an hour under the product's Amazon number, with no account, name, or time of yours attached.</td></tr>
+<tr><td>How many times each skincare product's View on Amazon was tapped</td><td>A running total for each product, with no account, name, time, or device, so it cannot be tied to you. It stays after you delete everything.</td></tr>
 <tr><td>Public food facts from USDA FoodData Central and Open Food Facts</td><td>So the same food is not looked up twice. Kept for 30 days under a scrambled form of the search or barcode, with no account, name, or time of yours attached. Never what you typed, who looked it up, or your food log.</td></tr>
 </tbody>
 </table>
@@ -46,6 +49,9 @@
 <li>Numbers you type to add as they are in Log food, such as "add 150 calories and 2g protein", are logged on your phone and sent nowhere. A question typed there, such as "what should I eat for dinner", is answered like any other question, above.</li>
 <li>Other words typed in Log food are sent, so Claude can sort them into foods to look up, numbers to add as they are, and a question, split the foods into amounts, and name a brand or restaurant. It does not see your targets, your log, or your weight. Logging a food from one of Healm's answers sends that food's name the same way. Healm's server looks each food up in fatsecret (brands and restaurants) and USDA FoodData Central; only a food neither knows takes Claude's estimate, marked Estimate on its row, for you to keep or change. The names and numbers of foods you saved go to Healm's server with it, so your own foods match first, and are not kept.</li>
 <li>A scan or label read sends the photos and a summary of your file.</li>
+<li>A face scan sends close-up photos of each area of your face and one front photo, your answers to the skin questions, from your file only your age and the names of your medications and allergies, and your last face scan's counts and grade (numbers only, no photo). See Face scans, below.</li>
+<li>A hair scan sends photos of your hairline, the top of your head, your part, and, if someone added it, the back of your head (the crown); your answers to the hair questions; your sex and age; the measurements made on your phone; and your last hair scan's numbers. See Hair and body scans, below.</li>
+<li>A body scan sends numbers only, never a photo: your posture and, unless it is posture only, your measurements and a body fat range, with your sex, age, height, goal, and your last body scan's numbers. See Hair and body scans, below.</li>
 <li>A medication scan sends only the medicine's name, strength, form, and brand, as you checked them on the screen before anything was sent, never the photo and nothing from your file. Healm's server looks them up in RxNorm and openFDA, then sends Claude the medicine's name and its FDA label's text to write one line on what it is for.</li>
 <li>A question about a medication scan also sends that medicine's FDA label. A question after "I feel sick" also sends your answers and the medicines Healm showed or did not show you, with why.</li>
 <li>A question about a skin, hair, or body scan also sends what Healm found in that scan, and with the first question only, the small thumbnails of its photos kept on your phone.</li>
@@ -56,7 +62,7 @@
 
 <h2>Apple Health</h2>
 <ul>
-<li>Healm only reads from Apple Health. It never writes to it.</li>
+<li>Healm reads from Apple Health. The one thing it asks to write is workouts, and only on iOS 26 or later, the first time you tap Start live steps: a walk's workout session keeps Healm counting your steps on the lock screen while your phone is locked. Healm never saves a workout, and never writes anything else to Apple Health. You can say no; live steps then count while Healm is open.</li>
 <li>It reads sleep, heart rate, resting heart rate, heart rate variability, steps, active energy, blood oxygen, breathing rate, VO2 max, weight, body fat, height, and workouts, once a day and when new data arrives, and today's steps, active energy, and latest heart rate while Today is open.</li>
 <li>The readings are stored on your phone. They are never stored on Healm's server and never synced to iCloud.</li>
 <li>They leave your phone only inside an answer you allowed, as described above.</li>
@@ -66,28 +72,56 @@
 
 <h2>Motion and location</h2>
 <ul>
-<li><strong>Motion and Fitness.</strong> While Today is open, Healm counts today's steps, distance, and flights from your iPhone's motion sensors. They are shown and then let go. Only today's step count leaves your phone, with a question you send, so the answer can use it.</li>
+<li><strong>Motion and Fitness.</strong> While Today is open, Healm counts today's steps, distance, and flights from your iPhone's motion sensors. During live steps, it counts the walk's steps and distance the same way and shows them on your lock screen. When Healm opens, it checks whether your phone says you are walking, to start live steps (you can turn that off in You, Live steps); if you turn on the walking reminder, it checks the same when iOS wakes it in the background. These are shown and then let go; none leaves your phone. Only today's step count leaves your phone, with a question you send, so the answer can use it.</li>
 <li><strong>Location.</strong> Only if you tap Show conditions outside on Today, Healm asks for your approximate location, while you use the app, never always and never precise. It rounds the place to about a kilometer and sends it to Apple Weather for the UV index and today's forecast, and through Healm's server to Open-Meteo for air quality and Google for pollen. Healm does not store your location on its server or write it to a log, and keeps only the last reading on your phone, without the place, so Ask can answer a weather question from it. You can turn location off for Healm at any time in the iOS Settings app.</li>
 <li>Today's patterns, plan, streaks, and charts are worked out on your phone. Nothing about them leaves it unless you tap into Ask.</li>
 </ul>
 
 <h2>Photos and the camera</h2>
-<p>Scan and label photos are held in memory only until their reply arrives, then released. Only a small thumbnail is saved, on your phone. Healm never saves photos to your photo library.</p>
+<p>Face and hair scan photos stay on your phone, encrypted, and never go to our servers except for analysis, where they are not kept. Body scan photos never leave your phone. Label photos are held in memory only until their reply arrives, then released, and only a small thumbnail is saved, on your phone. Healm never saves photos to your photo library.</p>
 <p>A medicine's box, bottle, blister pack, or pharmacy label is read on your phone with Apple's text recognition. The photo never leaves your phone and is not saved, and you check the name and strength before anything is sent. On a pharmacy label only the medicine's line is read, never your name, your prescriber, or the pharmacy. A pill on its own is never named.</p>
 <p>A food barcode is read on your phone, and only its digits are sent, through Healm's server, to look the product up. A nutrition label is read on your phone with Apple's text recognition: the photo never leaves your phone and is not saved, and you check the numbers before the food is kept.</p>
 
+<h2>Face scans</h2>
+<p>A face scan, in the Scan tab, takes five photos of your face as you turn your head.</p>
+<ul>
+<li><strong>What is sent.</strong> With your permission, a skin scan sends close-up photos of each area of your face (forehead, between the brows, nose, cheeks, around the mouth, chin, and jawline) and one front photo, your answers to the skin questions, from your file only your age and the names of your medications and allergies, and your last skin scan's counts and grade, as numbers with no photo, so the result can say what changed. Healm's server passes them to Anthropic for one analysis and returns the result. Healm's server keeps none of it and never writes it to a log; Anthropic handles it as described above.</li>
+<li><strong>What is kept.</strong> The five photos of each scan stay on your phone, encrypted, and are left out of iCloud backups. Export everything includes them. They are deleted when you delete that scan, or when you delete everything.</li>
+<li><strong>Face data.</strong> During a face scan, and the first part of a hair scan, Healm uses Apple's ARKit face tracking only to guide the scan, on your phone: where your face is, how it is turned, how far away it is, whether your eyes and mouth are open, and where each area of your face sits in the photo, to crop it. Face tracking data is never sent, never shared, and never used for advertising or marketing, and in the App Store version of Healm it is never stored. In test versions (TestFlight), to fix the scan, Healm keeps the angles of your head from your last five scans on your phone, as numbers with no picture; they are never sent, and only you can copy them, from Settings or the scan screen.</li>
+<li><strong>What your skin responds to.</strong> After four skin scans over six weeks, Healm compares each area of your face across your scans with your own habits in the two weeks before each one, such as sleep, steps, and if you track food, protein and calories against your targets. That is worked out on your phone. With your permission, to write the sentence, only the numbers go to Healm's server and on to Anthropic: which area, which habit, the cut (such as 7 hours of sleep), how strongly they lined up, and how many scans and weeks. No photo, and nothing else from your file. Healm's server keeps none of it and never writes it to a log. The sentence is kept with the scan on your phone.</li>
+<li><strong>Scan diagnostics.</strong> So scans can work better, Healm keeps a few measurements from your last 20 face and hair scans on your phone, such as how long each step took and how sharp each photo was. They hold no picture of you and stay on your phone.</li>
+</ul>
+<p>Skin, hair, and body photo scans from before November 2026 keep only a small thumbnail, as above, and stay readable in History.</p>
+
+<h2>Hair and body scans</h2>
+<p>Hair and body scans start in the Scan tab, only with your permission, and are for health information and change over time. Healm never rates how you look.</p>
+<ul>
+<li><strong>Hair scan.</strong> The front camera only, three still photos: your hairline, the top of your head, and your part, each taken when you hold still, while Healm's voice prompts you. Apple's ARKit face tracking and Apple's Vision say when each photo is ready, on your phone; nothing about your face is measured or kept. If you turn it on after the photos, someone else can take the back of your head with the rear camera. On your phone, Healm measures your part's width in millimetres from the TrueDepth camera's depth, or estimates it from your head's width, and the angle at each temple from the hairline photo. With your permission, the hair photos, your answers, your sex and age, these measurements, and your last hair scan's numbers go to Healm's server and on to Anthropic for one analysis. Healm's server keeps none of it and never writes it to a log.</li>
+<li><strong>Body scan.</strong> You prop your phone at chest height, step back until all of you fits, and turn slowly in place while you watch the screen and Healm's voice guides you. It uses the front camera, with Apple's Vision finding your body's outline and joints and your height from your file giving the scale, all on your phone, to estimate your waist, hips, chest, shoulders, thigh, and neck, your posture, and a body fat range from the US Navy formula. Core Motion tells Healm whether the propped phone is still. If you turn on Precise measurements, it uses the rear camera with Apple's ARKit and the LiDAR scanner's depth instead, with the phone propped at waist height and the screen facing away. Each scan keeps which camera it used, and is compared only with your last scan from the same camera. A frame that looks like you are not wearing fitted clothes is thrown away on your phone, unseen and unsaved. Body photos, depth, outlines, and joints never leave your phone. With your permission, only the numbers go to Healm's server and on to Anthropic to write your posture notes; Healm's server keeps none of them and never writes them to a log.</li>
+<li><strong>Posture only.</strong> If your file names an eating disorder, if you turned on Hide body numbers, if you are under 18, or if you are pregnant, a body scan measures posture only: no measurement, no body fat, no weight-like number, and no photo is kept.</li>
+<li><strong>What is kept.</strong> Hair photos and, unless posture only, body photos stay on your phone, encrypted, and are left out of iCloud backups, with the measurements and what Healm wrote. Export everything includes them. They are deleted when you delete that scan, all hair or body scans in History, or everything.</li>
+<li><strong>Voice.</strong> Every scan's spoken prompts are recordings that come with the app, made ahead of time from Healm's own fixed lines, so nothing about you is used to make them; a line without a recording is spoken by iOS on your phone. You can mute the voice in any scan.</li>
+<li><strong>Talking to the coach.</strong> If you allow the microphone and speech recognition, you can talk to Healm's coach from Ask. Healm listens only while the voice coach screen is open, your voice is turned into words on your phone by Apple's speech recognition, and Healm never records, keeps, or sends your voice. With your permission for AI answers, only the words of each question go to Healm's server and on to Anthropic, as a typed question does, and the question and answer are saved in your Ask conversation on your phone, where you can delete them. Each answer is spoken in Healm's voice by ElevenLabs: Healm's server sends ElevenLabs the answer's words only, sentence by sentence, never your voice, your question, or anything else about you, and asks ElevenLabs to delete each one once it is spoken. If that can't happen, your phone speaks the answer in its own voice.</li>
+<li><strong>Voice commands.</strong> If you allow the microphone and speech recognition, you can say a few words during a scan, such as "take photo", "skip", or "stop". Healm listens only while a scan is open, your words are recognized on your phone by Apple's speech recognition, and Healm never records, keeps, or sends what it hears. Turn voice commands off in Settings, Scans, or say no to the microphone: every scan still works by tap.</li>
+<li><strong>Reminder.</strong> If you turn it on, one reminder a month after your last hair scan is scheduled on your phone. It names nothing about your hair.</li>
+</ul>
+
+<h2>Skincare products and Amazon</h2>
+<p>Under a face scan's routine, Healm can show two over-the-counter products for each step, a budget pick and a popular pick, chosen by Healm and the same for everyone at that step. Healm picks which to show on your phone: products are left out where your file names an allergy to one of their ingredients, where you are pregnant, trying, or breastfeeding and a product isn't for that, where you already use one, and for a result that sends you to a dermatologist. Healm's server is told only the routine's steps, such as "sunscreen", never your file, your scan, or your answers. If Healm shows a product's picture, your phone loads it from Amazon's own servers, which see your phone's internet address as any website would; nothing about you is sent and the picture is not saved.</p>
+<p>View on Amazon opens the product's Amazon page in the Amazon app or Safari, outside Healm. As an Amazon Associate, Healm earns from qualifying purchases. The link carries Healm's Amazon store tag and nothing about you; what you do on Amazon is covered by Amazon's own privacy notice. When you tap View on Amazon, Healm adds one to that product's anonymous total (above).</p>
+
 <h2>Food and weight</h2>
 <p>Food tracking is optional. Your food log, targets, and weights stay on your phone. Weights come from what you type and from Apple Health, including a scale that syncs to it. If you allow notifications, one line about the day's food can arrive in the evening, worked out and scheduled on your phone, only on a day you logged something; you can turn it off in Settings. If your file names an eating disorder, Healm turns calorie and weight tracking off.</p>
-<p>If you tap Set a reminder on Today's bedtime suggestion, one reminder for that night is scheduled on your phone. If you tap Check on me tomorrow after "I feel sick", one notification is scheduled on your phone for 9 the next morning; it says nothing about how you feel. Healm never sets either on its own.</p>
+<p>If you tap Set a reminder on Today's bedtime suggestion, one reminder for that night is scheduled on your phone. If you tap Check on me tomorrow after "I feel sick", one notification is scheduled on your phone for 9 the next morning; it says nothing about how you feel. Healm never sets either on its own. The face and hair scan reminders are set only if you turn them on. If you turn on Remind me when I'm walking in You, Live steps, Healm may send "Walking? Tap for live steps." at most once a day, worked out on your phone.</p>
 
 <h2>Emergencies</h2>
 <p>Before any question is sent, and when you answer "I feel sick", Healm checks the words and answers on your phone against a list of warning signs. If they suggest an emergency, Healm shows a Call 911 button at once. If they suggest thoughts of self-harm, Healm shows the 988 Suicide and Crisis Lifeline, to call or text. Healm never calls anyone for you, and no person watches conversations. A count of how often a warning sign matched is kept on your phone, without the words.</p>
 
-<h2>No tracking, no ads</h2>
-<p>Healm has no advertising, no analytics or tracking tools, and no data brokers. It does not track you across apps or websites, and it does not sell or rent anything about you.</p>
+<h2>No tracking</h2>
+<p>Healm has no advertising networks, no analytics or tracking tools, and no data brokers. It does not track you across apps or websites, and it does not sell or rent anything about you. The skincare products under a face scan's routine link to Amazon, and Healm earns a commission on qualifying purchases; nothing about you goes with the link.</p>
 
 <h2>Export and delete</h2>
-<p>In Settings, <strong>Export everything</strong> makes a zip of your whole file you can read and keep.</p>
+<p>In Settings, <strong>Export everything</strong> makes a zip of your whole file you can read and keep, with your face, hair, and body scan photos.</p>
 <p><strong>Delete everything</strong> removes your account from Healm's server first: the account, your daily counts, your waitlist entry, and any Apple ID link. If you signed in with Apple, Healm also asks Apple to revoke its sign-in. Only when the server confirms does Healm erase everything on your phone. If the server cannot be reached, nothing is deleted and Healm tells you so. Apple Health keeps its own data, and an export you saved stays where you saved it.</p>
 
 <h2>Who helps run Healm</h2>
@@ -96,6 +130,7 @@
 <tbody>
 <tr><td>Supabase</td><td>Hosts Healm's server, database, and sign-in, in the United States. Its logs record the time and IP address of requests, for security, and are deleted on its schedule. Healm's own logs record one line per call: the function, a scrambled account id, the result, and how long it took. Never what was sent.</td></tr>
 <tr><td>Anthropic</td><td>Writes the answers, with your permission, as described above.</td></tr>
+<tr><td>ElevenLabs</td><td>Speaks the voice coach's answers in Healm's voice. It receives each answer's words from Healm's server, never your voice, your question, or anything else about you, and Healm asks it to delete each one once it is spoken. Healm's account does not let ElevenLabs train on them. The scans' spoken prompts are recordings made ahead of time, with nothing about you.</td></tr>
 <tr><td>Apple</td><td>Sign in with Apple, if you choose it, and Apple Weather for the UV index and today's forecast, with your approximate place, if you look outside on Today. Apple Health stays on your phone.</td></tr>
 <tr><td>Open-Meteo</td><td>Air quality for your approximate place, if you look outside on Today. It receives the place from Healm's server, never anything about you.</td></tr>
 <tr><td>Google</td><td>Pollen for your approximate place, if you look outside on Today. It receives the place from Healm's server, never anything about you.</td></tr>
@@ -104,6 +139,7 @@
 <tr><td>National Library of Medicine (RxNorm)</td><td>The standard name of a medicine you scan. It receives the medicine's name, as you checked it, from Healm's server, never anything about you.</td></tr>
 <tr><td>U.S. Food and Drug Administration (openFDA)</td><td>The FDA label of a medicine you scan. It receives the medicine's standard id and ingredient names from Healm's server, never anything about you.</td></tr>
 <tr><td>Open Food Facts</td><td>Nutrition facts for a barcode you scan. It receives the barcode digits from Healm's server, never anything about you.</td></tr>
+<tr><td>Amazon</td><td>Product pictures, prices, and pages for the skincare products under a face scan's routine. Its product service receives the products' Amazon numbers and Healm's store tag from Healm's server, never anything about you. Your phone loads a product's picture from Amazon. View on Amazon opens Amazon's page outside Healm.</td></tr>
 </tbody>
 </table>
 
@@ -118,4 +154,5 @@
 
 <h2>Contact</h2>
 <p><a href="mailto:gethealm@gmail.com">gethealm@gmail.com</a></p>
+
 <div class="legal-note"><p>This policy describes what the Healm app does today. It has not yet been reviewed by a lawyer, and it will be before Healm launches publicly.</p></div>
