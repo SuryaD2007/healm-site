@@ -121,7 +121,7 @@ const railTicks = Array.from({ length: 61 }, (_, i) => i);
     display: grid;
     gap: var(--space-4xl);
   }
-  .day-stop { position: relative; display: grid; gap: var(--space-lg); justify-items: start; }
+  .day-stop { position: relative; display: grid; gap: var(--space-lg); justify-items: start; align-content: start; }
   /* The stop's mark on the line: a ring tick laid flat. */
   .day-stop::before {
     content: '';
@@ -143,6 +143,21 @@ const railTicks = Array.from({ length: 61 }, (_, i) => i);
   .day-video[hidden] { display: none; }
   .day-rail-wrap { display: none; }
   .day :global(.day-pause) { position: absolute; right: var(--gutter); bottom: var(--space-xl); }
+
+  /* Wide screens under Reduce Motion: the five stops side by side, nothing moving, the words under each screen. */
+  @media (min-width: 1024px) {
+    :global(html:not(.seq-on)) .day .day-strip {
+      grid-template-columns: repeat(5, 1fr);
+      gap: var(--space-xl);
+      padding-left: 0;
+      border-left: 0;
+    }
+    :global(html:not(.seq-on)) .day .day-stop::before { display: none; }
+    :global(html:not(.seq-on)) .day .day-text { order: 1; }
+    :global(html:not(.seq-on)) .day .day-time { font-size: clamp(24px, 2vw, 31px); }
+    :global(html:not(.seq-on)) .day .day-line { font-size: var(--type-secondary); }
+    :global(html:not(.seq-on)) .day .day-device :global(.day-phone) { --phone-w: clamp(150px, 14vw, 220px); }
+  }
 
   /* The strip: wide screens with motion. day.ts adds is-pinned once GSAP has it, or is-vertical if it can't. */
   @media (min-width: 1024px) {

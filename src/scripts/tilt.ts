@@ -15,10 +15,13 @@ export function startTilt(selector = '.chapter-phone') {
   const update = () => {
     raf = 0;
     const vh = window.innerHeight;
-    near.forEach((el) => {
+    // Read every phone's place first, then write, so one frame lays out once.
+    const reads = Array.from(near, (el) => {
       const r = el.getBoundingClientRect();
       // -1 with its centre at the top edge of the screen, 0 at the centre, 1 at the bottom edge.
-      const p = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2)));
+      return [el, Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2)))] as const;
+    });
+    reads.forEach(([el, p]) => {
       el.style.transform = `perspective(1400px) rotateX(${(p * MAX_DEG).toFixed(2)}deg)`;
     });
   };

@@ -103,6 +103,7 @@ const shown = (s: Stat) => `${s.prefix ?? ''}${s.target.toFixed(s.decimals)}${s.
     text-decoration: none;
   }
   .problem-ref sup { font-size: 0.7em; }
+  .problem-ref:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
   /* A 44 px target around the small footnote mark, without moving the text. */
   .problem-ref::after { content: ''; position: absolute; inset: -14px -16px; }
   .problem-sources {
