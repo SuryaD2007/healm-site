@@ -194,8 +194,11 @@ const railTicks = Array.from({ length: 61 }, (_, i) => i);
     :global(html.seq-on) .day:not(.is-vertical) .day-stop::before { display: none; }
     :global(html.seq-on) .day:not(.is-vertical) .day-text { order: 0; width: 16rem; }
     :global(html.seq-on) .day:not(.is-vertical) :global(.day-phone) { --phone-w: clamp(150px, calc((100svh - 340px) / 2.15), 280px); }
-    :global(html.seq-on) .day.is-pinned .day-stop { opacity: 0.38; transition: opacity 400ms var(--ease-reveal); }
-    :global(html.seq-on) .day.is-pinned .day-stop.is-active { opacity: 1; }
+    /* Stops waiting their turn: the screen dims, the words go to ink2 (still readable, 7:1). */
+    :global(html.seq-on) .day.is-pinned .day-device { opacity: 0.38; transition: opacity 400ms var(--ease-reveal); }
+    :global(html.seq-on) .day.is-pinned .day-text { color: var(--ink2); transition: color 400ms var(--ease-reveal); }
+    :global(html.seq-on) .day.is-pinned .day-stop.is-active .day-device { opacity: 1; }
+    :global(html.seq-on) .day.is-pinned .day-stop.is-active .day-text { color: var(--ink); }
     :global(html.seq-on) .day:not(.is-vertical) .day-rail-wrap { display: block; margin-top: var(--space-lg); }
   }
   .day-rail { display: flex; justify-content: space-between; align-items: flex-end; height: var(--ring-tick-length); }
