@@ -19,3 +19,6 @@ npm-debug.log*
 # reports from Lighthouse and checks
 reports/
 .gstack/
+
+# the AI face videos made in the Gemini app: source footage only, never committed
+ai-face-source/
