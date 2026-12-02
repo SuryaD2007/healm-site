@@ -5,6 +5,7 @@
  *   with the app's reveal curve; this keeps the value on the number's own decimals and lands exactly on it.
  * - ticksFilled: how many of a tick rule's ticks are filled for a scroll progress (src/scripts/tick-rule.ts).
  * - activeStop: which stop of "A day with Healm" a progress through the strip is at (src/scripts/chapters/day.ts).
+ * - faceTicks: how much of the scan ring is filled round the AI face in the Scan chapter (scan-video.ts).
  */
 
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
@@ -39,4 +40,26 @@ export function railTick(progress: number, stopTicks: readonly number[]): number
   const span = clamp01(progress) * (stopTicks.length - 1);
   const i = Math.min(Math.floor(span), stopTicks.length - 2);
   return stopTicks[i] + (stopTicks[i + 1] - stopTicks[i]) * (span - i);
+}
+
+/**
+ * The AI face loop in the Scan chapter (public/media/ai-face.*, docs/AI-FACE.md): 3.25 s, front, a turn
+ * to profile and back between 0.55 and 2.6 s, front again. `loops` is the ring's cycle: it fills over two turns,
+ * holds for one loop, then starts over.
+ */
+export const FACE_LOOP = { seconds: 3.25, turn: [0.55, 2.6] as const, loops: 3, done: 51 } as const;
+
+/**
+ * Ticks filled round the face at time `t` (seconds) of loop number `loop` (0, 1, 2, ...). The ring fills only
+ * while the head turns, clockwise, at 51 / 4.1 s = 12.4 a second (the app allows 15), so it is done (51 of 60,
+ * the app's 85%) exactly as the head comes back on the second turn, 5.2 s after its first tick (the app needs
+ * 4). It holds through the third loop and starts over on the fourth.
+ */
+export function faceTicks(loop: number, t: number): number {
+  const [a, b] = FACE_LOOP.turn;
+  const span = b - a;
+  const cycle = ((Math.floor(loop) % FACE_LOOP.loops) + FACE_LOOP.loops) % FACE_LOOP.loops;
+  if (cycle >= 2) return FACE_LOOP.done;
+  const turned = cycle * span + Math.min(Math.max(t - a, 0), span);
+  return Math.min(Math.floor((turned / (2 * span)) * FACE_LOOP.done), FACE_LOOP.done);
 }
