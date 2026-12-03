@@ -1,0 +1,16 @@
+---
+/**
+ * The mark after a sourced number: a small superscript number linking to its source in the section's
+ * Footnotes. Screen readers hear the source's name, so two marks with the same number on one page still say
+ * where they go. The name starts with the visible number, so voice control finds it (WCAG 2.5.3).
+ */
+import type { Source } from '@/lib/sources';
+
+interface Props {
+  n: number;
+  prefix: string;
+  source: Source;
+}
+const { n, prefix, source } = Astro.props;
+---
+<a class="fn-ref" href={`#${prefix}-${n}`} aria-label={`Source ${n}: ${source.name}`}><sup>{n}</sup></a>

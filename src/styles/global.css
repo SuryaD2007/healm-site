@@ -38,6 +38,7 @@
   p, li { text-wrap: pretty; }
 
   a { color: var(--action); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; } /* every link answers the pointer */
 
   ::selection { background: var(--selection); color: var(--ink); }
 
@@ -285,6 +286,25 @@
     .chapter-phone { --phone-w: min(30vw, 360px, calc(78svh / 2.1)); }
   }
 
+  /* Footnotes (Footnotes.astro, FootnoteRef.astro): a small numbered mark after a number's sentence, with a
+     44 px target, and the list of linked sources under the section. Every number on the site has one. */
+  .fn-ref { position: relative; margin-left: 2px; color: var(--action); text-decoration: none; }
+  .fn-ref sup { font-size: 0.7em; }
+  .fn-ref:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  .fn-ref::after { content: ''; position: absolute; inset: -14px -16px; }
+  .fn-list {
+    margin: var(--space-xl) 0 0;
+    padding-left: 1.4em;
+    list-style: decimal; /* the numbers the marks point to (the reset takes them off lists) */
+    max-width: 52rem;
+    color: var(--ink2);
+    font-size: var(--type-caption);
+    line-height: 1.6;
+  }
+  .fn-list li { padding-block: 2px; }
+  .fn-list li:target { color: var(--ink); }
+  .fn-list a { color: inherit; text-underline-offset: 2px; }
+
   /* A pause for anything that moves by itself for more than 5 seconds (WCAG 2.2.2), by the phone. */
   .demo-pause {
     position: absolute;
@@ -311,7 +331,7 @@
   .legal h2 { margin: var(--space-2xl) 0 0; padding-top: var(--space-lg); border-top: 1px solid var(--hairline); font-family: var(--font-serif); font-weight: 400; font-size: clamp(26px, 4vw, 32px); line-height: 1.15; }
   .legal h3 { margin: var(--space-lg) 0 0; font-size: var(--type-body); font-weight: 600; }
   .legal p, .legal ul, .legal table { margin: var(--space-sm) 0 0; }
-  .legal ul { padding-left: 1.2em; }
+  .legal ul { padding-left: 1.2em; list-style: disc; } /* the reset takes bullets off lists */
   .legal li + li { margin-top: 6px; }
   .legal .meta { margin-top: var(--space-xs); color: var(--ink2); font-size: var(--type-secondary); }
   .legal .lede { margin-top: var(--space-lg); font-size: var(--type-lede); }

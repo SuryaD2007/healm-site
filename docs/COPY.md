@@ -5,9 +5,8 @@ Status: **approved with edits** (v3, step 2, 2026-11-29). Facts come from the ap
 name the source; the site links each one.
 
 Every FAQ answer was checked against the app's code and its privacy source, Healm `docs/site/privacy.html` (updated
-2026-11-20). FAQ 2 (photos) and 11 (reminders) describe that version. The site's live privacy page is the older
-October 20 version, so it must be synced from the app's source, with the owner's approval, before these answers
-ship.
+2026-11-20). FAQ 2 (photos) and 11 (reminders) describe that version, which the site's privacy page now carries
+(synced with the owner's approval, live since v2).
 
 ---
 

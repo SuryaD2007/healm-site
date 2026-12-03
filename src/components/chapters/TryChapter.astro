@@ -1,0 +1,177 @@
+---
+/**
+ * Try a question (v3 home section 7): four sample questions with answers written ahead of time for a made-up
+ * health file (docs/COPY.md, approved). Nothing is sent anywhere: no server, no AI. Each answer is labelled
+ * "Sample answer, not medical advice" and laid out in the order of the app's AskAnswerView
+ * (Healm/Features/Ask/AskMessageViews.swift): the answer, More (shown open, as after a tap on More), the receipts
+ * line (HealmReceipt: "Because: ..."), the triage callout (HealmCallout: "Ask again if ...", the action-colored dot
+ * of a "watch"), and three follow-ups as chips. Here the follow-ups are not buttons: there are no answers behind
+ * them.
+ *
+ * With script (src/scripts/try.ts): the questions are tabs, one answer shows at a time. Without: every answer,
+ * one after another, each under its question.
+ */
+const samples = [
+  {
+    q: 'Why am I tired after 9 hours of sleep?',
+    answer: 'You were in bed for 9 hours but asleep for 7 h 10 m, and you woke up 4 times.',
+    more: 'Your resting heart rate was 61, above your usual 55. That often follows a late drink, a late meal, or a cold coming on.',
+    triage: 'Ask again if you keep waking up tired.',
+    because: ['asleep 7 h 10 m of 9 h in bed', 'woke 4 times', 'resting HR 61 vs your usual 55'],
+    followups: ['How do I sleep through the night?', 'Does a late meal change my sleep?', 'What’s my usual resting heart rate?'],
+  },
+  {
+    q: 'Why is my resting heart rate up today?',
+    answer: 'It’s 63 this morning, against your usual 55.',
+    more: 'You slept 5 h 40 m and logged two drinks last night, and both tend to push it up for a day or so. If it comes with chest pain or trouble breathing, call 911.',
+    triage: 'Ask again if it stays up for a few days.',
+    because: ['resting HR 63 vs your usual 55', 'slept 5 h 40 m', '2 drinks yesterday'],
+    followups: ['How long do drinks change my heart rate?', 'What’s my usual range?', 'How can I sleep better tonight?'],
+  },
+  {
+    q: 'Did I get enough protein today?',
+    answer: 'Not yet: you’ve logged 85 g of your 120 g goal, so 35 g to go.',
+    more: 'Dinner is usually your biggest meal, so it’s a good place to make it up.',
+    triage: null,
+    because: ['85 g logged of your 120 g goal', 'dinner is your biggest meal most days'],
+    followups: ['What’s high in protein for dinner?', 'Should I change my protein goal?', 'How much protein did I average this week?'],
+  },
+  {
+    q: 'Should I see a doctor for this sore throat?',
+    answer: 'A sore throat and a cough for two days, with no fever logged, often comes with a cold.',
+    more: 'Colds usually get better on their own. See a doctor today if it’s hard to swallow, you have a high fever, or it isn’t getting better. If you can’t breathe, call 911.',
+    triage: 'Ask again if it gets worse or you get a fever.',
+    because: ['sore throat and cough for 2 days', 'no fever logged'],
+    followups: ['What helps a sore throat?', 'How is strep different from a cold?', 'Should I stay home today?'],
+  },
+];
+---
+<section id="try" class="chapter theme-dark try" aria-labelledby="try-title">
+  <div class="wrap try-grid">
+    <div class="try-copy">
+      <h2 id="try-title" class="chapter-title">Try a question</h2>
+      <p class="chapter-lede">
+        Pick one. The answers are samples written ahead of time for a made-up health file, and nothing you tap
+        leaves this page.
+      </p>
+    </div>
+
+    <healm-try class="try-box">
+      <div class="try-tabs" role="tablist" aria-label="Sample questions" aria-orientation="vertical" data-try-tabs hidden>
+        {samples.map((s, i) => (
+          <button type="button" class="try-tab" role="tab" id={`try-tab-${i}`} aria-controls={`try-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+            {s.q}
+          </button>
+        ))}
+      </div>
+
+      <div class="try-panels">
+        {samples.map((s, i) => (
+          <article class="try-panel" id={`try-panel-${i}`} aria-labelledby={`try-q-${i}`} data-try-panel>
+            <p class="try-bubble" id={`try-q-${i}`}>{s.q}</p>
+            <p class="try-label">Sample answer, not medical advice</p>
+            <p class="try-answer">{s.answer}</p>
+            <p class="try-more">{s.more}</p>
+            <p class="try-because">Because: {s.because.join(' · ')}</p>
+            {s.triage && <p class="callout is-watch try-callout"><span class="sr-only">Worth watching. </span>{s.triage}</p>}
+            <ul class="try-chips" aria-label="Questions Healm suggests next">
+              {s.followups.map((f) => <li class="try-chip">{f}</li>)}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </healm-try>
+
+    <div class="try-after">
+      <p class="try-after-line">Ask your own when Healm is out.</p>
+      <a class="btn btn-primary" href="#download">Join the waitlist</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .try-grid { display: grid; gap: var(--space-2xl); }
+  .try-copy { max-width: 34rem; }
+  .try-box { display: grid; gap: var(--space-xl); align-items: start; }
+
+  /* The questions: rows on a hairline, the chosen one on the surface, like a selected row in the app. */
+  .try-tabs { display: grid; border-top: 1px solid var(--hairline); }
+  .try-tabs[hidden] { display: none; }
+  .try-tab {
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--size-tap) + var(--space-md));
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink2);
+    font-size: var(--type-body);
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--dur-fade) var(--ease-reveal), color var(--dur-fade) var(--ease-reveal);
+  }
+  .try-tab:hover { color: var(--ink); }
+  .try-tab[aria-selected='true'] { background: var(--surface); color: var(--ink); border-radius: var(--radius-small); }
+
+  /* The answer, in the app's order and sizes: body text, a caption receipt, the callout, chips. */
+  .try-panels { display: grid; gap: var(--space-lg); }
+  .try-panel {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    padding: var(--space-lg);
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
+  }
+  .try-panel[hidden] { display: none; }
+  .try-panel.is-entering { animation: try-in var(--dur-fade) var(--ease-reveal); }
+  @keyframes try-in { from { opacity: 0; } }
+  .try-bubble {
+    justify-self: end;
+    max-width: 85%;
+    margin: 0;
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--radius-callout);
+    background: var(--ground);
+    color: var(--ink);
+  }
+  .try-label { margin: var(--space-xs) 0 0; color: var(--ink2); font-size: var(--type-caption); }
+  .try-answer, .try-more { margin: 0; color: var(--ink); line-height: 1.5; max-width: 36rem; }
+  .try-label + .try-answer { margin-top: calc(-1 * var(--space-xs)); }
+  .try-because { margin: 0; color: var(--ink2); font-size: var(--type-caption); line-height: 1.45; }
+  .try-callout { margin: 0; color: var(--ink); }
+  .try-callout.is-watch::before { background: var(--action); }
+  .try-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .try-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-chip);
+    padding: var(--space-xxs) var(--space-md);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
+    color: var(--ink2);
+    font-size: var(--type-secondary);
+    line-height: 1.25;
+  }
+
+  .try-after { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); }
+  .try-after-line { margin: 0; font-family: var(--font-serif); font-size: var(--type-card-title); }
+
+  @media (min-width: 900px) {
+    .try-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--space-4xl); align-items: start; }
+    .try-copy { grid-column: 1; }
+    .try-box { grid-column: 1 / -1; grid-template-columns: subgrid; }
+    .try-tabs { grid-column: 1; }
+    .try-panels { grid-column: 2; }
+    .try-after { grid-column: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .try-panel.is-entering { animation: none; }
+  }
+</style>
+
+<script>
+  import '@/scripts/try';
+</script>

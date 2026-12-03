@@ -1,0 +1,166 @@
+---
+/**
+ * The press kit: the approved words (docs/COPY.md, /press), the app icon, the logo for light and dark backgrounds,
+ * six screenshots in light and dark, and everything in one zip (healm-press-kit.zip.ts). The files are in
+ * public/press/ (scripts/press-logo.py, scripts/press-kit.mjs); src/lib/press.ts lists them. Sizes and pixel
+ * dimensions are read from the files at build time, so the links always say what they download.
+ */
+import { readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import Base from '@/layouts/Base.astro';
+import SiteHeader from '@/components/SiteHeader.astro';
+import SiteFooter from '@/components/SiteFooter.astro';
+import { url } from '@/lib/url';
+import { site } from '@/lib/site';
+import { pressDescription, pressFiles, pressIcon, pressLogos, pressScreens, pressThemes, pressUsage, pressZip } from '@/lib/press';
+
+const dir = join(process.cwd(), 'public/press');
+// Non-breaking spaces keep a number with its unit.
+const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}\u00A0MB` : `${Math.round(bytes / 1024)}\u00A0KB`);
+const size = (file: string) => kb(statSync(join(dir, file)).size);
+/** A PNG's width and height, from its IHDR chunk. */
+const pngSize = (file: string) => {
+  const b = readFileSync(join(dir, file));
+  return `${b.readUInt32BE(16)}\u00A0×\u00A0${b.readUInt32BE(20)}`;
+};
+// The zip is the files plus a short README and the zip's own headers: within a few KB of this.
+const zipBytes = pressFiles().reduce((n, [from]) => n + statSync(join(dir, from)).size, 0);
+const press = (file: string) => url(`press/${file}`);
+---
+<Base title="Healm press kit" description="Healm’s app icon, logo, screenshots, and a short description, ready to download." theme="auto">
+  <SiteHeader sound={false} />
+  <main id="main" class="press">
+    <h1>Press kit</h1>
+    <p class="press-lede">{pressDescription}</p>
+    <p class="press-all">
+      <a class="btn btn-primary" href={url(pressZip)} download>Download everything</a>
+      <span class="press-meta">Zip, {kb(zipBytes)}: the icon, the logo, all twelve screenshots, and this description.</span>
+    </p>
+
+    <section class="press-block" aria-labelledby="press-icon">
+      <h2 id="press-icon">App icon</h2>
+      <div class="press-row">
+        <img class="press-icon" src={press(pressIcon.file)} width="120" height="120" alt="The Healm app icon: a dark green H with one line through it, on white" loading="lazy" decoding="async" />
+        <a class="press-dl" href={press(pressIcon.file)} download>
+          <span class="sr-only">Download the app icon, </span>{pressIcon.format}<span class="press-meta">{size(pressIcon.file)}</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="press-block" aria-labelledby="press-logo">
+      <h2 id="press-logo">Logo</h2>
+      <ul class="press-logos" role="list">
+        {pressLogos.map((l) => (
+          <li class="press-logo">
+            <span class:list={['press-logo-tile', l.tone === 'on-light' ? 'theme-light' : 'theme-dark']}>
+              <img src={press(`healm-logo-${l.tone}.svg`)} width="236" height="65" alt={`The Healm logo, ${l.tone === 'on-light' ? 'dark' : 'light'} on ${l.tone === 'on-light' ? 'a light' : 'a dark'} background`} loading="lazy" decoding="async" />
+            </span>
+            <span class="press-logo-name">{l.label}</span>
+            <span class="press-logo-links">
+              <a class="press-dl" href={press(`healm-logo-${l.tone}.svg`)} download><span class="sr-only">Download the {l.label.toLowerCase()} as </span>SVG<span class="press-meta">{size(`healm-logo-${l.tone}.svg`)}</span></a>
+              <a class="press-dl" href={press(`healm-logo-${l.tone}.png`)} download><span class="sr-only">Download the {l.label.toLowerCase()} as </span>PNG<span class="press-meta">{pngSize(`healm-logo-${l.tone}.png`)}, {size(`healm-logo-${l.tone}.png`)}</span></a>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="press-block" aria-labelledby="press-screens">
+      <h2 id="press-screens">Screenshots</h2>
+      <p class="press-note">Real screens from the app, in light and dark. PNG, full size.</p>
+      <ul class="press-screens" role="list">
+        {pressScreens.map((s) => (
+          <li class="press-screen">
+            <h3 class="press-screen-name">{s.label}</h3>
+            <div class="press-pair">
+              {pressThemes.map((t) => {
+                const file = `healm-${s.name}-${t}.png`;
+                return (
+                  <a class="press-shot" href={press(file)} download>
+                    <img
+                      src={press(`thumbs/healm-${s.name}-${t}-300.webp`)}
+                      srcset={`${press(`thumbs/healm-${s.name}-${t}-300.webp`)} 300w, ${press(`thumbs/healm-${s.name}-${t}-600.webp`)} 600w`}
+                      sizes="(min-width: 900px) 160px, 42vw"
+                      width="300"
+                      height="652"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span class="press-shot-label">
+                      <span class="sr-only">Download the {s.label} screenshot, </span>{t === 'light' ? 'Light' : 'Dark'}
+                      <span class="press-meta">{pngSize(file)}, {size(file)}</span>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="press-block" aria-labelledby="press-contact">
+      <h2 id="press-contact">Contact</h2>
+      <p>Press questions: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+      <p>Founder: Surya, a UT Austin student building Healm solo.</p>
+      <p class="press-note">{pressUsage}</p>
+    </section>
+  </main>
+  <SiteFooter />
+</Base>
+
+<style>
+  .press { max-width: calc(64rem + 2 * var(--gutter)); margin-inline: auto; padding: var(--space-3xl) var(--gutter) var(--space-4xl); }
+  .press h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(40px, 7vw, 64px); line-height: 1.05; letter-spacing: var(--tracking-display); }
+  .press-lede { margin: var(--space-lg) 0 0; max-width: 40rem; font-size: var(--type-lede); line-height: 1.5; }
+  .press-all { margin: var(--space-xl) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+  .press-meta { color: var(--ink2); font-size: var(--type-caption); font-weight: 400; }
+  .press-note { color: var(--ink2); font-size: var(--type-secondary); }
+
+  .press-block { margin-top: var(--space-3xl); padding-top: var(--space-lg); border-top: 1px solid var(--hairline); }
+  .press-block h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(26px, 4vw, 32px); line-height: 1.15; }
+  .press-block p { margin: var(--space-sm) 0 0; }
+  .press-block a:not(.btn):not(.press-dl):not(.press-shot) { color: var(--action); text-underline-offset: 3px; }
+
+  .press-row { margin-top: var(--space-lg); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
+  .press-icon { width: 120px; height: 120px; border-radius: 27px; border: 1px solid var(--hairline); }
+
+  /* A download: the format, then its size, a 44 px target. */
+  .press-dl {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-xs);
+    min-height: var(--size-tap);
+    padding-block: var(--space-sm);
+    color: var(--action);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .press-dl:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  .press-logos { list-style: none; margin: var(--space-lg) 0 0; padding: 0; display: grid; gap: var(--space-xl); }
+  .press-logo { display: grid; gap: var(--space-xs); }
+  .press-logo-tile { display: grid; place-items: center; aspect-ratio: 16 / 7; border-radius: var(--radius-card); border: 1px solid var(--hairline); }
+  .press-logo-tile img { width: 60%; height: auto; }
+  /* Each tile shows its logo on the ground it is made for (theme-light or theme-dark), whatever this page's theme. */
+  .press-logo-tile { background: var(--ground); }
+  .press-logo-name { margin-top: var(--space-xs); font-size: var(--type-body); }
+  .press-logo-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
+
+  .press-screens { list-style: none; margin: var(--space-lg) 0 0; padding: 0; display: grid; gap: var(--space-2xl) var(--space-xl); }
+  .press-screen-name { margin: 0; font-size: var(--type-body); font-weight: 600; }
+  .press-pair { margin-top: var(--space-sm); display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+  .press-shot { display: grid; gap: var(--space-xs); color: var(--ink); text-decoration: none; }
+  .press-shot img { width: 100%; height: auto; border-radius: var(--radius-callout); border: 1px solid var(--hairline); }
+  .press-shot-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-xs); min-height: var(--size-tap); color: var(--action); font-weight: 500; }
+  .press-shot:hover .press-shot-label { text-decoration: underline; text-underline-offset: 3px; }
+
+  @media (min-width: 700px) {
+    .press-logos { grid-template-columns: 1fr 1fr; }
+    .press-screens { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1000px) {
+    .press-screens { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>

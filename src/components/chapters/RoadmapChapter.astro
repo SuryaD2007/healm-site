@@ -1,0 +1,48 @@
+---
+/**
+ * Where Healm is going (v3 home section 9): Now, Coming next, Later, in the approved words (docs/COPY.md). The
+ * future is always labelled as the future. Each stage carries a short row of the scan ring's ticks: filled in ink
+ * for what is in the beta now, empty for what is not built yet. Dark with grain, after the light comparison.
+ */
+const stages = [
+  { name: 'Now, in beta.', line: 'Scans, Ask (your AI coach), live steps, food, and guided sessions.', now: true },
+  { name: 'Coming next.', line: 'Book a licensed doctor online, and get prescriptions delivered.', now: false },
+  { name: 'Later.', line: 'A doctor who comes to your home.', now: false },
+];
+const ticks = Array.from({ length: 20 });
+---
+<section id="roadmap" class="chapter theme-dark grain roadmap" aria-labelledby="roadmap-title">
+  <div class="wrap">
+    <h2 id="roadmap-title" class="chapter-title">Where Healm is going</h2>
+    <ol class="roadmap-stages" role="list">
+      {stages.map((s) => (
+        <li class:list={['roadmap-stage', { 'is-now': s.now }]}>
+          <span class="roadmap-ticks" aria-hidden="true">{ticks.map(() => <i></i>)}</span>
+          <h3 class="roadmap-name">{s.name}</h3>
+          <p class="roadmap-line">{s.line}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="roadmap-note">Plans can change.</p>
+  </div>
+</section>
+
+<style>
+  .roadmap-stages { list-style: none; margin: var(--space-3xl) 0 0; padding: 0; display: grid; gap: var(--space-2xl); }
+  .roadmap-ticks { display: flex; justify-content: space-between; align-items: flex-end; height: var(--ring-tick-length); max-width: 16rem; }
+  .roadmap-ticks i { width: 2px; height: calc(var(--ring-tick-length) / 2); border-radius: 1px; background: var(--scan-tick); }
+  .roadmap-stage.is-now .roadmap-ticks i { background: var(--ink); height: var(--ring-tick-length); }
+  .roadmap-name {
+    margin: var(--space-md) 0 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(28px, 2.8vw, 38px);
+    line-height: 1.1;
+  }
+  .roadmap-stage:not(.is-now) .roadmap-name { color: var(--ink2); }
+  .roadmap-line { margin: var(--space-xs) 0 0; max-width: 22rem; font-size: var(--type-lede); line-height: 1.45; }
+  .roadmap-note { margin: var(--space-2xl) 0 0; color: var(--ink2); font-size: var(--type-secondary); }
+  @media (min-width: 900px) {
+    .roadmap-stages { grid-template-columns: repeat(3, 1fr); column-gap: var(--space-3xl); }
+  }
+</style>

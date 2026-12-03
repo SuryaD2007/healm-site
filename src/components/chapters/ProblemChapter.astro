@@ -8,6 +8,9 @@
  * the HTML (an sr-only copy for screen readers, and what shows without script or under Reduce Motion).
  */
 import TickRule from '@/components/TickRule.astro';
+import Footnotes from '@/components/Footnotes.astro';
+import FootnoteRef from '@/components/FootnoteRef.astro';
+import { SOURCES } from '@/lib/sources';
 
 type Stat = {
   target: number;
@@ -25,12 +28,7 @@ const stats: Stat[] = [
   { target: 40, decimals: 0, suffix: '%', spoken: '40%', meaning: 'of adults under 30 skipped or postponed care they needed because of cost in the past year.' },
   { target: 14.5, decimals: 1, suffix: '%', spoken: '14.5%', meaning: 'of people aged 19 to 25 had no health insurance in 2025, the highest rate of any working-age group.' },
 ];
-const sources = [
-  { name: 'Health Care Cost Institute', href: 'https://healthcostinstitute.org/all-hcci-reports/urgent-care-spending-increased-by-50-over-5-years-driven-by-higher-use/', rest: ', 2022 prices, published January 2026.' },
-  { name: 'Ray et al., American Journal of Managed Care', href: 'https://www.ajmc.com/view/opportunity-costs-of-ambulatory-medical-care-in-the-united-states', rest: ', 2015. Data from 2003 to 2010.' },
-  { name: 'KFF Survey of Health Access and Caregiving', href: 'https://www.kff.org/health-costs/americans-challenges-with-health-care-costs/', rest: ', May 2026.' },
-  { name: 'U.S. Census Bureau, Health Insurance Coverage in the United States: 2025', href: 'https://www2.census.gov/library/publications/2026/demo/p60-291.pdf', rest: ', September 2026.' },
-];
+const sources = [SOURCES.hcci, SOURCES.ray, SOURCES.kffCost, SOURCES.census];
 const shown = (s: Stat) => `${s.prefix ?? ''}${s.target.toFixed(s.decimals)}${s.suffix ?? ''}`;
 ---
 <section id="problem" class="chapter theme-dark grain problem" aria-labelledby="problem-title" data-problem>
@@ -45,16 +43,12 @@ const shown = (s: Stat) => `${s.prefix ?? ''}${s.target.toFixed(s.decimals)}${s.
             <span class="sr-only">{s.spoken}</span>
             <span class="problem-digits tabular" aria-hidden="true" data-count data-target={s.target} data-decimals={s.decimals} data-prefix={s.prefix ?? ''} data-suffix={s.suffix ?? ''}>{shown(s)}</span>{s.unit && <span class="problem-unit" aria-hidden="true">{s.unit}</span>}{s.tag && <span class="problem-tag">{s.tag}</span>}
           </p>
-          <p class="problem-meaning">{s.meaning}<a class="problem-ref" href={`#source-${i + 1}`} id={`ref-${i + 1}`} aria-label={`Source ${i + 1}`}><sup>{i + 1}</sup></a></p>
+          <p class="problem-meaning">{s.meaning}<FootnoteRef n={i + 1} prefix="source" source={sources[i]} /></p>
         </li>
       ))}
     </ul>
 
-    <ol class="problem-sources">
-      {sources.map((s, i) => (
-        <li id={`source-${i + 1}`}><a href={s.href} rel="noopener">{s.name}</a>{s.rest}</li>
-      ))}
-    </ol>
+    <Footnotes sources={sources} prefix="source" />
   </div>
 </section>
 
@@ -96,27 +90,6 @@ const shown = (s: Stat) => `${s.prefix ?? ''}${s.target.toFixed(s.decimals)}${s.
     line-height: 1.45;
     color: var(--ink);
   }
-  .problem-ref {
-    position: relative;
-    margin-left: 2px;
-    color: var(--action);
-    text-decoration: none;
-  }
-  .problem-ref sup { font-size: 0.7em; }
-  .problem-ref:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
-  /* A 44 px target around the small footnote mark, without moving the text. */
-  .problem-ref::after { content: ''; position: absolute; inset: -14px -16px; }
-  .problem-sources {
-    margin: var(--space-xl) 0 0;
-    padding-left: 1.4em;
-    max-width: 52rem;
-    color: var(--ink2);
-    font-size: var(--type-caption);
-    line-height: 1.6;
-  }
-  .problem-sources li { padding-block: 2px; }
-  .problem-sources li:target { color: var(--ink); }
-  .problem-sources a { color: inherit; text-underline-offset: 2px; }
   @media (min-width: 768px) {
     .problem-stats { grid-template-columns: 1fr 1fr; }
   }
