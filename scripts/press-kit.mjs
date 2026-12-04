@@ -3,21 +3,17 @@
 // - The app icon: the App Store icon, Healm/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-light.png,
 //   1024 x 1024, copied as it is.
 // - Twelve screenshots, light and dark, copied as they are from the Footage agent's stills
-//   (~/Developer/healm-content/stills, 1320 x 2868). Two exceptions come from a clip frame instead (1080 x 2346),
-//   until better stills land (FROM_CLIP below): stills/live-steps-light.png caught the step count mid-roll, and
-//   stills/today-dark.png is the iOS home screen, not Healm.
+//   (~/Developer/healm-content/stills, 1320 x 2868).
 // - The logo PNGs: the SVGs from scripts/press-logo.py, rendered at 2x on a transparent ground in headless
 //   Chrome (scripts/cdp.mjs).
 // Both source folders are only read.
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { launch } from './cdp.mjs';
 
 const root = new URL('../', import.meta.url).pathname;
 const out = `${root}public/press/`;
 const stills = `${homedir()}/Developer/healm-content/stills/`;
-const clips = `${homedir()}/Developer/healm-content/clips/`;
 mkdirSync(out, { recursive: true });
 
 copyFileSync(`${homedir()}/Developer/Healm/Healm/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-light.png`, `${out}healm-app-icon.png`);
@@ -31,21 +27,8 @@ export const SCREENS = [
   ['live-steps', 'live-steps'],
   ['calm-breath', 'calm-breath'],
 ];
-/** Screens taken from a clip frame: [clip, seconds]. */
-const FROM_CLIP = {
-  'live-steps-light': ['live-steps-light.mp4', 8], // the count settled at 8,440
-  'today-dark': ['today-dark.mp4', 4],
-};
 for (const [name, still] of SCREENS) {
-  for (const theme of ['light', 'dark']) {
-    const to = `${out}healm-${name}-${theme}.png`;
-    const clip = FROM_CLIP[`${name}-${theme}`];
-    if (clip) {
-      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(clip[1]), '-i', `${clips}${clip[0]}`, '-frames:v', '1', to]);
-    } else {
-      copyFileSync(`${stills}${still}-${theme}.png`, to);
-    }
-  }
+  for (const theme of ['light', 'dark']) copyFileSync(`${stills}${still}-${theme}.png`, `${out}healm-${name}-${theme}.png`);
 }
 
 // Thumbnails for the press page (public/press/thumbs/), so the page stays light: WebP, 300 and 600 wide. sharp is
