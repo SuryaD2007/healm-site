@@ -4,7 +4,8 @@ The marketing site for Healm, an iPhone app that scans your skin, hair and body,
 coaches you through the day. The idea of the site: **the site is a scan**. It must look and feel like the app.
 
 Served by GitHub Pages at https://suryad2007.github.io/healm-site/. `privacy.html` must keep loading at that exact
-URL, because App Review links to it.
+URL, because App Review links to it. Its source is `src/content/legal/privacy.html`: it must stay at exactly that
+path because the App Store links to it. Edit it in place only; never move, rename or delete it.
 
 ## Stack
 
@@ -36,6 +37,15 @@ URL, because App Review links to it.
   more strictly, so after any dependency change run `npx npm@11.19.1 install --package-lock-only` too and
   check `npm ci` from a clean clone with both before pushing to main.
 
+## Tests and build
+
+- `npm test`: runs `node --test` over `tests/scan.test.ts`, `tests/media.test.ts`, `tests/v3.test.ts` and
+  `tests/press.test.ts`.
+- `npm run build`: `astro build`, the static site into `dist/`.
+- `npm run check`: `astro check` (types and Astro diagnostics).
+- `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
+- Before merging, `npm test` and `npm run build` must both pass.
+
 ## Design rules (from the app)
 
 The app is the source of truth: `~/Developer/Healm` (read-only). Every token in `src/styles/tokens.css` names the
@@ -63,6 +73,8 @@ Swift file it came from. Change the app first, then the tokens.
   pin holds the whole hero from the first scroll, so it must fit; Hero.astro sizes the stage from what's left.
 - Budgets: Lighthouse mobile 90+ and desktop 95+ for performance, 95+ for accessibility, best practices and SEO.
   First load under 1.5 MB; the 3D chunk is lazy.
+- Run Lighthouse and accessibility checks against a local build (`npm run build && npm run preview`), never
+  against the live site.
 
 ## Contact
 
@@ -117,6 +129,20 @@ Project skills in `.claude/skills/` (sources, commits and licenses in docs/SKILL
 
 - `~/Developer/healm-site` is its own repo. **The home folder `/Users/gunnu` is a separate git repo; never commit
   to it.** Check with `git rev-parse --show-toplevel` before any commit.
-- Work on `site-v2`. Merge to `main` only after the owner approves. Never force-push. Delete the branch after merge.
+- Work on `site-v3`. Merge to `main` only after the owner approves. Never force-push. Delete the branch after merge.
 - GitHub Pages deploys from `main` through a GitHub Action.
 - Never commit `.env*`, `.claude/settings.local.json`, or anything with a key.
+- The repos stay private: never make healm-site or any other Healm repo public.
+
+## Never do
+
+- Never move, rename or delete `src/content/legal/privacy.html`.
+- Never run Lighthouse or accessibility checks against the live site; use a local build.
+- Never make healm-site or any other Healm repo public.
+- Never edit `~/Developer/Healm` or `~/Developer/healm-content`.
+- Never change anything in Supabase.
+- Never commit to the home-folder repo `/Users/gunnu`.
+- Never force-push, and never merge to `main` without the owner's approval.
+- Never commit `.env*`, `.claude/settings.local.json` or keys.
+- No medical claims, no fake testimonials, reviews or user counts.
+- No shadows, no gradients, no emoji.
