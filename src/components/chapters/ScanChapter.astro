@@ -8,15 +8,19 @@
  *
  * The three lines are the app's own (Healm/Features/Scan/ScanMode.swift, `line`), shortened.
  *
- * In the phone: a still of the scan (Reduce Motion, no script), or, with motion, a 12.6 second loop of
- * the real face scan from the Footage agent's clip (3.4 s to 16.0 s of clips/face-scan-dark.mp4: position,
- * hold still, turn, the ring completes, "Reading your skin"; it stops before the result). H.264, 720 px,
- * 150 KB, no sound, loaded only as the phone comes in. It has a pause button (WCAG 2.2.2).
+ * In the phone: the app's face scan screen (its circle and ring painted out of src/assets/chapters/scan-screen.png)
+ * with an AI-generated face in the circle, labelled on the screen as one, and the app's scan ring drawn in code
+ * round it (ScanRing). The face (Gemini, docs/AI-FACE.md) looks ahead, turns to profile and back: a 3.25 s
+ * seamless loop, WebM 165 KB and MP4 277 KB, no sound, loaded only as the phone comes in. The ring fills as the
+ * head turns, at the app's pace (src/lib/v3.ts, faceTicks; src/scripts/chapters/scan-video.ts). It has a pause
+ * button (it loops on: WCAG 2.2.2). Reduce Motion and no script: the face's first frame; Reduce Motion also
+ * draws the ring full.
  */
 import { getImage } from 'astro:assets';
 import PhoneFrame from '@/components/PhoneFrame.astro';
-import screen from '@/assets/chapters/scan-screen.png';
-import loopFirst from '@/assets/chapters/scan-loop-first.png';
+import ScanRing from '@/components/ScanRing.astro';
+import screen from '@/assets/chapters/scan-screen-clear.png';
+import face from '@/assets/chapters/ai-face-first.png';
 import { url } from '@/lib/url';
 
 const widths = [300, 450, 600, 900];
@@ -27,8 +31,16 @@ const set = async (format: 'avif' | 'webp') =>
 const avif = await set('avif');
 const webp = await set('webp');
 const fallback = await getImage({ src: screen, width: 600, format: 'png' });
-// The loop's first frame, so nothing jumps when it starts playing.
-const poster = await getImage({ src: loopFirst, width: 720, format: 'webp', quality: 75 });
+// The face loop's first frame: the poster, so nothing jumps when it starts playing.
+const faceWidths = [240, 360, 480, 680];
+const faceSet = async (format: 'avif' | 'webp') =>
+  (await Promise.all(faceWidths.map((width) => getImage({ src: face, width, format, quality: 72 }))))
+    .map((o, i) => `${o.src} ${faceWidths[i]}w`)
+    .join(', ');
+const faceAvif = await faceSet('avif');
+const faceWebp = await faceSet('webp');
+const faceFallback = await getImage({ src: face, width: 480, format: 'jpg', quality: 80 });
+const faceSizes = '(max-width: 767px) 45vw, 240px';
 
 const scans = [
   { region: 'skin', name: 'Skin', line: 'A guided scan, area by area, with a routine that fits.' },
@@ -57,15 +69,28 @@ const scans = [
     </ul>
 
     <div class="sc-device" data-sc-device>
-      <PhoneFrame class="sc-phone" label="Healm’s face scan in the app: the scan ring around the camera, with the prompt “Move your head slowly in a circle.”">
+      <PhoneFrame class="sc-phone" label="Healm’s face scan in the app, shown with an AI-generated face for demo: the scan ring fills as the face turns to the side and back.">
         <picture>
           <source type="image/avif" srcset={avif} sizes="(max-width: 767px) 70vw, 320px" />
           <source type="image/webp" srcset={webp} sizes="(max-width: 767px) 70vw, 320px" />
           <img src={fallback.src} width="1080" height="2346" alt="" loading="lazy" decoding="async" />
         </picture>
-        <video class="sc-video" data-sc-video muted playsinline loop preload="none" poster={poster.src} aria-hidden="true" hidden>
-          <source src={url('media/face-scan.mp4')} type="video/mp4" />
-        </video>
+        <div class="sc-face-at">
+          <ScanRing class="sc-face-ring" decorative>
+            <div class="sc-face">
+              <picture>
+                <source type="image/avif" srcset={faceAvif} sizes={faceSizes} />
+                <source type="image/webp" srcset={faceWebp} sizes={faceSizes} />
+                <img src={faceFallback.src} width="680" height="680" alt="" loading="lazy" decoding="async" data-sc-face-poster />
+              </picture>
+              <video class="sc-video" data-sc-video muted autoplay loop playsinline preload="none" aria-hidden="true" hidden>
+                <source data-src={url('media/ai-face.webm')} type='video/webm; codecs="vp9"' />
+                <source data-src={url('media/ai-face.mp4')} type="video/mp4" />
+              </video>
+            </div>
+          </ScanRing>
+        </div>
+        <p class="sc-ai-label">AI-generated face for demo</p>
       </PhoneFrame>
       <button type="button" class="btn-icon is-bordered sc-video-toggle" data-sc-video-toggle hidden>
         <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="3.5" height="14" rx="1" /><rect x="14.5" y="5" width="3.5" height="14" rx="1" /></svg>
@@ -95,8 +120,26 @@ const scans = [
   .sc-phone { --phone-w: min(70vw, 300px); }
   .sc-caption { margin: 0; color: var(--ink2); font-size: var(--type-caption); }
   .sc-device { position: relative; width: fit-content; justify-self: center; }
-  .sc-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* The face circle and ring, where the app draws them: the ring's middle 47.5% down the screen, its filled ticks
+     78.1% of the screen's width (scan.ts lands the hero's ring on the same place). The ring's ticks reach 86.9% of
+     its own width, so it is 78.1 / 86.9 = 89.9% of the screen wide. */
+  .sc-face-at { position: absolute; left: 50%; top: 47.49%; width: 89.87%; transform: translate(-50%, -50%); }
+  .sc-face { position: relative; background: var(--camera-backdrop); }
+  .sc-face > picture,
+  .sc-face img,
+  .sc-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .sc-video[hidden] { display: none; }
+  .sc-face-ring .ring-svg { transition: opacity 250ms var(--ease-reveal); }
+  .sc-face-ring.is-clearing .ring-svg { opacity: 0; }
+  /* The label the brief asks for on any AI-generated person, on the screen with the face. */
+  .sc-ai-label {
+    position: absolute;
+    inset: auto 0 11.5% 0; /* clear of the pause button in the phone's corner on narrow screens */
+    margin: 0;
+    text-align: center;
+    color: var(--ink2);
+    font-size: var(--type-caption);
+  }
   /* The video's pause, by the phone's lower corner. Clickable even over the pinned hero. */
   .sc-video-toggle {
     position: absolute;
@@ -169,13 +212,14 @@ const scans = [
   .sc-leaders line { stroke: var(--ink2); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .sc-leaders circle { fill: var(--scan-tick-filled); }
 
-  /* Phones: the copy goes under the ring; the three scans sit in a row under it and light in turn. */
-  @media (max-width: 767px) {
+  /* Phones and tablets (narrower than 1100 px, where scan.ts stacks the hero): the copy goes under the ring;
+     the three scans sit in a row under it and light in turn. */
+  @media (max-width: 1099px) {
     html.seq-on .sc-copy { text-align: center; transform: none; }
     html.seq-on .sc-title { max-width: none; font-size: clamp(30px, 8.4vw, 40px); }
-    html.seq-on .sc-lede { font-size: var(--type-secondary); margin-top: var(--space-sm); }
+    html.seq-on .sc-lede { font-size: var(--type-secondary); margin: var(--space-sm) auto 0; }
     html.seq-on .sc-labels {
-      inset: auto var(--gutter) auto var(--gutter);
+      inset: auto max(var(--gutter), (100% - 30rem) / 2);
       top: var(--row-y);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -219,18 +263,29 @@ const scans = [
   if (chapter) {
     if (prefersReducedMotion() || new URLSearchParams(location.search).has('poster')) {
       plain();
+      setupScanVideo(chapter, { sequenced: false }); // under Reduce Motion: the still face, the ring full
     } else {
       document.documentElement.classList.add('seq-on');
+      // The pin holds the hero still for the whole sequence, so all of it has to fit the screen. Its stage
+      // gives way first (Hero.astro); on a screen too short even for that, the chapter is a plain section.
+      const hero = document.querySelector<HTMLElement>('[data-hero]');
+      const fits = () => !hero || hero.offsetHeight <= window.innerHeight + 1;
+      const fallBack = () => {
+        plain();
+        setupScanVideo(chapter, { sequenced: false });
+      };
       const start = () =>
-        import('@/scripts/chapters/scan')
-          .then((m) => {
-            m.setupScanSequence();
-            setupScanVideo(chapter, { sequenced: true });
+        document.fonts.ready
+          .then(() => {
+            if (!fits()) return fallBack();
+            return import('@/scripts/chapters/scan').then((m) => {
+              m.setupScanSequence();
+              setupScanVideo(chapter, { sequenced: true });
+            });
           })
           .catch((error) => {
             if (import.meta.env.DEV) console.warn('[scan] sequence did not load', error);
-            plain();
-            setupScanVideo(chapter, { sequenced: false });
+            fallBack();
           });
       if (document.readyState === 'complete') requestAnimationFrame(start);
       else window.addEventListener('load', () => requestAnimationFrame(start), { once: true });

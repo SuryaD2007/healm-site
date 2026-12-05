@@ -38,7 +38,8 @@ const POSES: [number, number, number][] = [
 /** The sweep goes once round between these. */
 const SWEEP: [number, number] = [0.12, 0.8];
 
-// The app's face scan screen (src/assets/chapters/scan-screen.png): the ring's middle sits 47.5% down the
+// The app's face scan screen (src/assets/chapters/scan-screen.png; the phone shows it with the ring drawn in code
+// at the same place, ScanChapter.astro): the ring's middle sits 47.5% down the
 // screen and its ticks span 78.1% of its width. On the stage the ticks reach 173.8 of 200 from the middle.
 const SCREEN_RING_Y = 0.4749;
 const SCREEN_RING_W = 0.781;
@@ -253,6 +254,9 @@ export function setupScanSequence() {
     onRefresh: layout,
   });
   layout();
+  // A pin further down (the day strip, src/scripts/chapters/day-strip.ts) may have measured itself before this
+  // pin added its spacer; measure everything again, in page order.
+  ScrollTrigger.refresh();
 
   // "How it works" and "Scroll to scan" land a little way into the chapter, not on the hero again.
   document.querySelectorAll<HTMLAnchorElement>('a[href$="#scan"]').forEach((a) =>

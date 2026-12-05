@@ -1,0 +1,118 @@
+---
+/**
+ * Healm for investors: shared by link, so noindex, unlinked from the site, and left out of the sitemap
+ * (astro.config.mjs). The approved words (docs/COPY.md, /investors) and numbers (docs/SOURCES.md): people and
+ * behaviour only, no market dollar figure (the owner's call in v3 step 1). Every number has a numbered footnote,
+ * numbered in the order they appear, linking its source (src/lib/sources.ts). What's built is the beta today;
+ * what isn't is labelled Coming next or Later.
+ */
+import Base from '@/layouts/Base.astro';
+import SiteHeader from '@/components/SiteHeader.astro';
+import SiteFooter from '@/components/SiteFooter.astro';
+import Footnotes from '@/components/Footnotes.astro';
+import FootnoteRef from '@/components/FootnoteRef.astro';
+import { SOURCES } from '@/lib/sources';
+import { site } from '@/lib/site';
+
+const sources = [
+  SOURCES.kffCost, SOURCES.census, SOURCES.aspe, SOURCES.hcci, SOURCES.ray,
+  SOURCES.censusPop, SOURCES.pew, SOURCES.kffAi, SOURCES.jmir,
+];
+const ref = (s: (typeof sources)[number]) => ({ n: sources.indexOf(s) + 1, prefix: 'inv-source', source: s });
+const built = [
+  'A health file built in about four minutes: basics, goals, habits, history, medications, supplements, and allergies.',
+  'Apple Health, read each morning: sleep, resting heart rate, HRV, and steps.',
+  'A daily number from 0 to 100 that compares you only with your own last 28 days (with an Apple Watch).',
+  'Ask: answers from your own file, the facts each answer used, and how soon to see someone.',
+  'An emergency check on the phone before every answer, with Call 911 and the 988 Lifeline.',
+  'Face, hair, and body scans, guided by the camera and Healm’s voice.',
+  'Label and lab scans: supplements, skincare, prescription labels, and lab reports.',
+  'Food logging in plain words, with calories and protein.',
+  'Live steps on the lock screen during a walk.',
+  'Guided sessions: Calm breath, Sleep wind-down, and Morning start.',
+  'Privacy by design: the health file stays on the phone behind Face ID, and the server holds an account with no name.',
+];
+const deck = `mailto:${site.email}?subject=${encodeURIComponent('Healm deck request')}`;
+---
+<Base title="Healm for investors" description="The problem Healm works on, what’s built, where it’s going, and why now." theme="auto" noindex>
+  <SiteHeader sound={false} />
+  <main id="main" class="legal inv">
+    <h1>Healm for investors</h1>
+    <p class="lede">
+      Healm is an iPhone app that gives young adults a first place to take a health question. It reads their Apple
+      Health data, scans skin, hair, and body, and answers from their own health file, including how soon to see a
+      doctor. One founder built it, and it’s in beta now.
+    </p>
+    <p class="inv-cta"><a class="btn btn-primary" href={deck}>Request the deck</a></p>
+
+    <h2>The problem</h2>
+    <ul class="inv-stats" role="list">
+      <li><span class="inv-num tabular">40%</span> of adults under 30 skipped or postponed care they needed because of cost in the past year.<FootnoteRef {...ref(SOURCES.kffCost)} /></li>
+      <li><span class="inv-num tabular">14.5%</span> of people aged 19 to 25 had no health insurance in 2025, the highest rate of any working-age group.<FootnoteRef {...ref(SOURCES.census)} /></li>
+      <li><span class="inv-num tabular">18.8%</span> of people aged 19 to 25 have no usual place to get care.<FootnoteRef {...ref(SOURCES.aspe)} /></li>
+      <li><span class="inv-num tabular">44.1%</span> of people aged 19 to 25 worry about paying medical bills.<FootnoteRef {...ref(SOURCES.aspe)} /></li>
+      <li>An urgent care visit averages <span class="inv-num tabular">$220</span> with insurance from work.<FootnoteRef {...ref(SOURCES.hcci)} /></li>
+      <li>A doctor visit takes about <span class="inv-num tabular">2&nbsp;hours</span> with travel and waiting, for 20 minutes with the doctor.<FootnoteRef {...ref(SOURCES.ray)} /> <span class="inv-tag">2015 study</span></li>
+    </ul>
+    <p>For a sore throat or a bad week of sleep, that’s a lot of time and money to find out you’re fine.</p>
+
+    <h2>What’s built today</h2>
+    <p>Everything here is in the beta now.</p>
+    <ul>
+      {built.map((b) => <li>{b}</li>)}
+    </ul>
+
+    <h2>Where it’s going</h2>
+    <ul class="inv-road" role="list">
+      <li><strong>Now, in beta:</strong> scans, Ask, live steps, food, and guided sessions.</li>
+      <li><strong>Coming next:</strong> book a licensed doctor online, and get prescriptions delivered.</li>
+      <li><strong>Later:</strong> a doctor who comes to your home.</li>
+    </ul>
+    <p class="meta">Plans can change.</p>
+
+    <h2>Who it’s for</h2>
+    <p>Young adults in the U.S., starting with 18 to 24 year olds.</p>
+    <ul class="inv-stats" role="list">
+      <li><span class="inv-num tabular">31.9&nbsp;million</span> people aged 18 to 24 live in the U.S.<FootnoteRef {...ref(SOURCES.censusPop)} /></li>
+      <li><span class="inv-num tabular">97%</span> of adults 18 to 29 own a smartphone.<FootnoteRef {...ref(SOURCES.pew)} /></li>
+    </ul>
+
+    <h2>Why now</h2>
+    <ul class="inv-stats" role="list">
+      <li><span class="inv-num tabular">36%</span> of adults 18 to 29 used AI for information about their physical health in the past year.<FootnoteRef {...ref(SOURCES.kffAi)} /></li>
+      <li><span class="inv-num tabular">38%</span> of those young AI users said a major reason was having no regular provider or not getting an appointment.<FootnoteRef {...ref(SOURCES.kffAi)} /></li>
+      <li><span class="inv-num tabular">36%</span> of U.S. adults used a wearable health device in 2022, up from 28 to 30% in 2019.<FootnoteRef {...ref(SOURCES.jmir)} /></li>
+    </ul>
+    <p>
+      Young adults already ask AI about their health, and many of them wear a device that measures it. Healm answers
+      from their own data and says when it’s time to see a doctor.
+    </p>
+
+    <h2>Built by</h2>
+    <p>Surya, a UT Austin student building Healm solo.</p>
+    <p class="inv-cta"><a class="btn btn-primary" href={deck}>Request the deck</a></p>
+
+    <h2 id="inv-sources-title">Sources</h2>
+    <Footnotes sources={sources} prefix="inv-source" class="inv-sources" />
+  </main>
+  <SiteFooter />
+</Base>
+
+<style>
+  .inv-cta { margin-top: var(--space-xl); }
+  .inv-stats { list-style: none; padding: 0; display: grid; gap: var(--space-md); }
+  .inv-stats li { margin: 0; padding-top: var(--space-md); border-top: 1px solid var(--hairline); }
+  .inv-stats li + li { margin-top: 0; }
+  .inv-num { font-family: var(--font-serif); font-size: clamp(28px, 3.4vw, 36px); line-height: 1; margin-right: 2px; }
+  .inv-tag {
+    display: inline-block;
+    padding: 2px var(--space-sm);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    color: var(--ink2);
+    font-size: var(--type-caption);
+    white-space: nowrap;
+  }
+  .inv-road { list-style: none; padding: 0; }
+  .inv :global(.inv-sources) { margin-top: var(--space-sm); }
+</style>

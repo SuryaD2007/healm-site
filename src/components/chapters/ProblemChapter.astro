@@ -1,0 +1,100 @@
+---
+/**
+ * The problem, in numbers (v3 home section 3). Four approved numbers (docs/SOURCES.md P1 to P4) with the
+ * approved words (docs/COPY.md), each with a numbered footnote that links its source. Each source's own age range
+ * is kept; the visit time carries "2015 study". Dark, after the light story.
+ *
+ * The numbers count up once as the grid comes into view (src/scripts/chapters/problem.ts). The final value is in
+ * the HTML (an sr-only copy for screen readers, and what shows without script or under Reduce Motion).
+ */
+import TickRule from '@/components/TickRule.astro';
+import Footnotes from '@/components/Footnotes.astro';
+import FootnoteRef from '@/components/FootnoteRef.astro';
+import { SOURCES } from '@/lib/sources';
+
+type Stat = {
+  target: number;
+  decimals: number;
+  prefix?: string;
+  suffix?: string;
+  unit?: string;
+  spoken: string;
+  tag?: string;
+  meaning: string;
+};
+const stats: Stat[] = [
+  { target: 220, decimals: 0, prefix: '$', spoken: '$220', meaning: 'The average price of one urgent care visit, for people with insurance from work.' },
+  { target: 121, decimals: 0, unit: 'min', spoken: '121 minutes', tag: '2015 study', meaning: 'How long a doctor visit takes on average, with the drive and the wait. About 20 minutes of it is with the doctor.' },
+  { target: 40, decimals: 0, suffix: '%', spoken: '40%', meaning: 'of adults under 30 skipped or postponed care they needed because of cost in the past year.' },
+  { target: 14.5, decimals: 1, suffix: '%', spoken: '14.5%', meaning: 'of people aged 19 to 25 had no health insurance in 2025, the highest rate of any working-age group.' },
+];
+const sources = [SOURCES.hcci, SOURCES.ray, SOURCES.kffCost, SOURCES.census];
+const shown = (s: Stat) => `${s.prefix ?? ''}${s.target.toFixed(s.decimals)}${s.suffix ?? ''}`;
+---
+<section id="problem" class="chapter theme-dark grain problem" aria-labelledby="problem-title" data-problem>
+  <div class="wrap">
+    <TickRule class="problem-rule" />
+    <h2 id="problem-title" class="chapter-title problem-title">Finding out you’re fine is expensive.</h2>
+
+    <ul class="problem-stats" role="list" data-problem-stats>
+      {stats.map((s, i) => (
+        <li class="problem-stat">
+          <p class="problem-num">
+            <span class="sr-only">{s.spoken}</span>
+            <span class="problem-digits tabular" aria-hidden="true" data-count data-target={s.target} data-decimals={s.decimals} data-prefix={s.prefix ?? ''} data-suffix={s.suffix ?? ''}>{shown(s)}</span>{s.unit && <span class="problem-unit" aria-hidden="true">{s.unit}</span>}{s.tag && <span class="problem-tag">{s.tag}</span>}
+          </p>
+          <p class="problem-meaning">{s.meaning}<FootnoteRef n={i + 1} prefix="source" source={sources[i]} /></p>
+        </li>
+      ))}
+    </ul>
+
+    <Footnotes sources={sources} prefix="source" />
+  </div>
+</section>
+
+<style>
+  :global(.problem-rule) { margin-bottom: var(--space-3xl); }
+  .problem-title { max-width: 18ch; }
+  .problem-stats {
+    list-style: none;
+    margin: var(--space-3xl) 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0 var(--space-3xl);
+  }
+  .problem-stat { padding-block: var(--space-xl) var(--space-2xl); border-top: 1px solid var(--hairline); }
+  .problem-num {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: var(--space-sm);
+    font-family: var(--font-serif);
+    line-height: 1;
+  }
+  .problem-digits { font-size: clamp(64px, 8vw, 112px); letter-spacing: -0.01em; }
+  .problem-unit { font-size: clamp(28px, 3vw, 40px); }
+  .problem-tag {
+    font-family: var(--font-sans);
+    font-size: var(--type-caption);
+    color: var(--ink2);
+    align-self: center;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    padding: 2px var(--space-sm);
+  }
+  .problem-meaning {
+    margin: var(--space-md) 0 0;
+    max-width: 30rem;
+    font-size: var(--type-lede);
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  @media (min-width: 768px) {
+    .problem-stats { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+
+<script>
+  import '@/scripts/chapters/problem';
+</script>

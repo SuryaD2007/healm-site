@@ -1,0 +1,88 @@
+---
+/**
+ * Who it's for (v3 home section 6): four real situations in the visitor's own words (docs/COPY.md), each linking
+ * to the chapter that helps. Light, after the dark day. The app's surface cards (HealmCard: surface ground, card
+ * radius, no shadow); the whole card is the link's target, and the focus ring goes round the card.
+ */
+const cards = [
+  {
+    title: 'Finals week and running on 4 hours of sleep',
+    line: 'Ask what short nights are doing to you, then take two minutes of Calm breath before you sleep.',
+    href: '#breathe',
+    link: 'See Calm breath',
+  },
+  {
+    title: 'Lifting and trying to hit your protein',
+    line: 'Type meals the way you’d say them, and Healm keeps count of your protein for the day.',
+    href: '#food',
+    link: 'See food',
+  },
+  {
+    title: 'Your skin’s been breaking out and you don’t know why',
+    line: 'Scan your face and Healm describes your skin area by area, so you can see what changes week to week.',
+    href: '#scan',
+    link: 'See the scan',
+  },
+  {
+    title: 'You feel off and don’t want to pay for a clinic to find out',
+    line: 'Ask Healm first. It answers from your health file and says how soon to see someone, if you need to.',
+    href: '#ask',
+    link: 'See Ask',
+  },
+];
+---
+<section id="who" class="chapter theme-light who" aria-labelledby="who-title">
+  <div class="wrap">
+    <h2 id="who-title" class="chapter-title">Made for weeks like these</h2>
+    <ul class="who-grid" role="list">
+      {cards.map((c) => (
+        <li class="card who-card">
+          <h3 class="who-title">{c.title}</h3>
+          <p class="who-line">{c.line}</p>
+          <a class="who-link" href={c.href}>{c.link}</a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .who-grid {
+    list-style: none;
+    margin: var(--space-3xl) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-md);
+  }
+  .who-card { position: relative; display: flex; flex-direction: column; min-height: 15rem; padding: var(--space-xl); }
+  .who-title {
+    margin: 0;
+    max-width: 18ch;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(26px, 2.4vw, 34px);
+    line-height: 1.12;
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+  .who-line { margin: var(--space-md) 0 0; max-width: 32rem; color: var(--ink2); font-size: var(--type-body); line-height: 1.5; }
+  .who-link {
+    margin-top: auto;
+    padding-top: var(--space-lg);
+    align-self: flex-start;
+    min-height: var(--size-tap);
+    display: inline-flex;
+    align-items: center;
+    color: var(--action);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  /* The whole card answers the link. */
+  .who-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
+  .who-link:focus-visible { outline: none; }
+  .who-link:focus-visible::after { outline: 2px solid var(--action); outline-offset: 2px; }
+  .who-card:has(.who-link:hover) .who-link { text-decoration: underline; text-underline-offset: 3px; }
+  @media (min-width: 768px) {
+    .who-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>

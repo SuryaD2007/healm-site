@@ -10,6 +10,14 @@ import FoodChapter from '@/components/chapters/FoodChapter.astro';
 import BreathChapter from '@/components/chapters/BreathChapter.astro';
 import PrivacyChapter from '@/components/chapters/PrivacyChapter.astro';
 import DownloadChapter from '@/components/chapters/DownloadChapter.astro';
+import StoryChapter from '@/components/chapters/StoryChapter.astro';
+import ProblemChapter from '@/components/chapters/ProblemChapter.astro';
+import DayChapter from '@/components/chapters/DayChapter.astro';
+import WhoChapter from '@/components/chapters/WhoChapter.astro';
+import TryChapter from '@/components/chapters/TryChapter.astro';
+import CompareChapter from '@/components/chapters/CompareChapter.astro';
+import RoadmapChapter from '@/components/chapters/RoadmapChapter.astro';
+import BuiltByChapter from '@/components/chapters/BuiltByChapter.astro';
 import Faq from '@/components/Faq.astro';
 import { faqs } from '@/lib/faqs';
 import { appStoreUrl } from '@/lib/site';
@@ -49,13 +57,26 @@ const structured = [
       <Hero />
       <ScanChapter />
     </div>
+    <StoryChapter />
+    <ProblemChapter />
     <AskChapter />
     <StepsChapter />
     <FoodChapter />
     <BreathChapter />
     <PrivacyChapter />
-    <DownloadChapter />
+    <DayChapter />
+    <WhoChapter />
+    <TryChapter />
+    <CompareChapter />
+    <RoadmapChapter />
+    <BuiltByChapter />
     <Faq />
+    <DownloadChapter />
   </main>
   <SiteFooter />
 </Base>
+
+<script>
+  import { startTilt } from '@/scripts/tilt';
+  startTilt();
+</script>

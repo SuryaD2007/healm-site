@@ -59,6 +59,8 @@ Swift file it came from. Change the app first, then the tokens.
 - Reduce Motion: no 3D motion, no pinning, no smooth scroll, only fades. The ring becomes a progress stroke.
 - Low power or no WebGL: the static render of the scene and plain fades.
 - Mobile first: perfect at 375 px with no sideways scroll. Fewer points and shorter pins on phones.
+  Test phones at real browser heights, not only 375 x 812: Safari leaves about 550 (SE) to 750 px of page. The
+  pin holds the whole hero from the first scroll, so it must fit; Hero.astro sizes the stage from what's left.
 - Budgets: Lighthouse mobile 90+ and desktop 95+ for performance, 95+ for accessibility, best practices and SEO.
   First load under 1.5 MB; the 3D chunk is lazy.
 
@@ -77,10 +79,13 @@ Swift file it came from. Change the app first, then the tokens.
   that folder at the start of each session and swap in what has landed (AVIF/WebP with fallbacks).
 
 - Clips are cut and encoded with ffmpeg (installed with Homebrew). Screen recordings compress very well
-  as H.264, so no other codec is needed. The scan loop in chapter 1 is:
-  `ffmpeg -i clips/face-scan-dark.mp4 -ss 3.4 -to 16.0 -an -vf "scale=720:-2:flags=lanczos,fps=30" -c:v libx264 -preset veryslow -tune animation -crf 26 -profile:v high -pix_fmt yuv420p -movflags +faststart public/media/face-scan.mp4`
-  (about 150 KB). Never show a result screen with a severity, a face map or a product pick: those read as
-  medical claims on a marketing page. Any looping video longer than 5 seconds gets a pause button.
+  as H.264. The face in chapter 1 is AI-generated (source in `ai-face-source/`, not committed; recipe in
+  docs/AI-FACE.md): a 3.25 s seamless loop at 680 px square, WebM (VP9, about 165 KB) first and MP4 (H.264,
+  about 277 KB), on the app's scan screen with its circle painted out (`src/assets/chapters/scan-screen-clear.png`),
+  the ring drawn in code and labelled "AI-generated face for demo" on the screen. Any AI-generated person is labelled as one and never
+  presented as a real user. Never show a result screen with a severity, a face map or a product pick: those read
+  as medical claims on a marketing page. Any looping video longer than 5 seconds, or looping on, gets a pause
+  button.
 
 ## Words
 

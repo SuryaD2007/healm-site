@@ -1,0 +1,39 @@
+---
+/**
+ * A section's opening line, drawn as the scan ring's ticks laid flat: they fill, mint, as the section scrolls in,
+ * the way the ring fills as you scan. Dark grounds only (mint is 1.49:1 on white). Used sparingly: the problem
+ * section and the day section. Decorative. Behaviour: src/scripts/tick-rule.ts. Reduce Motion: shown full.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+<healm-tick-rule class:list={['tick-rule', className]} aria-hidden="true"></healm-tick-rule>
+
+<style is:global>
+  .tick-rule {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: calc(var(--ring-tick-length) * var(--ring-tick-filled-length));
+  }
+  .tick-rule > i {
+    width: var(--ring-tick-width);
+    height: var(--ring-tick-length);
+    border-radius: calc(var(--ring-tick-width) / 2);
+    background: var(--scan-tick);
+    transition: background-color var(--dur-tick-glow) var(--ease-reveal), transform 280ms var(--ease-reveal);
+  }
+  .tick-rule > i.is-on {
+    background: var(--scan-tick-filled);
+    transform: scaleY(var(--ring-tick-filled-length));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tick-rule > i { transition: none; }
+  }
+</style>
+
+<script>
+  import '@/scripts/tick-rule';
+</script>

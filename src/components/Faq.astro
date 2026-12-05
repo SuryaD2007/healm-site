@@ -25,6 +25,8 @@ import { faqs } from '@/lib/faqs';
 
 <style is:global>
   .faq { padding-block: var(--space-5xl); }
+  /* Built by and the questions share the light ground: a hairline between them. */
+  .built + .faq { border-top: 1px solid var(--hairline); }
   .faq-grid { display: grid; gap: var(--space-2xl); }
   .faq-list { border-top: 1px solid var(--hairline); }
   .faq-item { border-bottom: 1px solid var(--hairline); }

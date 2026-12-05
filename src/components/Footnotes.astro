@@ -1,0 +1,19 @@
+---
+/**
+ * A section's sources, numbered in the order its marks appear (FootnoteRef.astro). Each item's id is
+ * `${prefix}-${n}`, which the marks link to. Sources come from src/lib/sources.ts.
+ */
+import type { Source } from '@/lib/sources';
+
+interface Props {
+  sources: readonly Source[];
+  prefix: string;
+  class?: string;
+}
+const { sources, prefix, class: className } = Astro.props;
+---
+<ol class:list={['fn-list', className]}>
+  {sources.map((s, i) => (
+    <li id={`${prefix}-${i + 1}`}><a href={s.href} rel="noopener">{s.name}</a>{s.rest}</li>
+  ))}
+</ol>

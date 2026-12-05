@@ -1,0 +1,71 @@
+---
+/**
+ * Built by (v3 home section 10), in the approved words (docs/COPY.md). The Healm mark stands where a photo will go.
+ *
+ * To add a photo: put one image (jpg, png, webp or avif, square or close to it) in src/assets/founder/. It replaces
+ * the mark on the next build, cropped to the same rounded square, with "Surya, Healm's founder" as its alt text.
+ * No code change needed.
+ */
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+import HealmMark from '@/components/HealmMark.astro';
+import { site } from '@/lib/site';
+
+const found = import.meta.glob<{ default: ImageMetadata }>('/src/assets/founder/*.{jpg,jpeg,png,webp,avif}', { eager: true });
+const photo = Object.values(found)[0]?.default;
+---
+<section id="built-by" class="chapter theme-light built" aria-labelledby="built-title">
+  <div class="wrap built-grid">
+    <div class="built-figure">
+      {photo ? (
+        <Picture src={photo} alt="Surya, Healm’s founder" widths={[200, 400]} sizes="200px" formats={['avif', 'webp']} class="built-photo" />
+      ) : (
+        <span class="built-mark"><HealmMark size={72} /></span>
+      )}
+    </div>
+    <div class="built-copy">
+      <h2 id="built-title" class="chapter-title built-title">Built by Surya</h2>
+      <p class="built-who">A UT Austin student building Healm solo.</p>
+      <p class="built-quote">I’m building the first stop I wish I’d had before that clinic visit.</p>
+      <p class="built-mail">Write to me at <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .built { padding-block: var(--space-4xl); }
+  .built-grid { display: grid; gap: var(--space-xl); align-items: center; }
+  .built-figure { width: 160px; aspect-ratio: 1; }
+  .built-mark {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .built-figure :global(.built-photo),
+  .built-figure :global(.built-photo img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+  }
+  .built-title { font-size: clamp(32px, 4vw, 52px); }
+  .built-who { margin: var(--space-sm) 0 0; color: var(--ink2); font-size: var(--type-lede); }
+  .built-quote {
+    margin: var(--space-lg) 0 0;
+    max-width: 30rem;
+    font-family: var(--font-serif);
+    font-size: clamp(22px, 2.2vw, 30px);
+    line-height: 1.3;
+  }
+  .built-mail { margin: var(--space-lg) 0 0; font-size: var(--type-body); }
+  .built-mail a { color: var(--action); text-underline-offset: 3px; }
+  @media (min-width: 768px) {
+    .built-grid { grid-template-columns: auto 1fr; column-gap: var(--space-3xl); }
+    .built-figure { width: 200px; }
+  }
+</style>

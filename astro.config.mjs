@@ -20,9 +20,10 @@ export default defineConfig({
     // preamble there. Vite compiles its JSX itself (tsconfig: react-jsx). No component on the site is a
     // React island today; add an island's folder to `include` if one appears.
     react({ exclude: ['**/src/three/**'] }),
-    // The style preview and the share image's page are tools, not pages.
+    // The style preview and the share image's page are tools, not pages. /investors is shared by link only
+    // (noindex), and the press kit's zip is a file, not a page.
     sitemap({
-      filter: (page) => !/styleguide|share-card/.test(page),
+      filter: (page) => !/styleguide|share-card|investors|\.zip/.test(page),
       // The pages are files (privacy.html), the same addresses the canonical links and App Review use.
       serialize: (item) => ({ ...item, url: item.url.endsWith('/') ? item.url : `${item.url}.html` }),
     }),
