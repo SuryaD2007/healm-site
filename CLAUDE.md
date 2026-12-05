@@ -59,6 +59,8 @@ Swift file it came from. Change the app first, then the tokens.
 - Reduce Motion: no 3D motion, no pinning, no smooth scroll, only fades. The ring becomes a progress stroke.
 - Low power or no WebGL: the static render of the scene and plain fades.
 - Mobile first: perfect at 375 px with no sideways scroll. Fewer points and shorter pins on phones.
+  Test phones at real browser heights, not only 375 x 812: Safari leaves about 550 (SE) to 750 px of page. The
+  pin holds the whole hero from the first scroll, so it must fit; Hero.astro sizes the stage from what's left.
 - Budgets: Lighthouse mobile 90+ and desktop 95+ for performance, 95+ for accessibility, best practices and SEO.
   First load under 1.5 MB; the 3D chunk is lazy.
 
