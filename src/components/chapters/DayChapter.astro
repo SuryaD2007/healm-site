@@ -168,7 +168,7 @@ const railTicks = Array.from({ length: 61 }, (_, i) => i);
       padding-block: var(--space-xl);
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: safe center;
     }
     :global(html.seq-on) .day:not(.is-vertical) :global(.day-rule) { margin-bottom: var(--space-xl); }
     :global(html.seq-on) .day:not(.is-vertical) .day-viewport {
@@ -176,7 +176,8 @@ const railTicks = Array.from({ length: 61 }, (_, i) => i);
       padding-inline: 0;
       overflow-x: auto;
     }
-    :global(html.seq-on) .day.is-pinned .day-viewport { overflow: hidden; }
+    /* Clip only sideways (the strip slides), so taller words (larger text or spacing) are never cut off. */
+    :global(html.seq-on) .day.is-pinned .day-viewport { overflow-x: clip; overflow-y: visible; }
     :global(html.seq-on) .day:not(.is-vertical) .day-strip {
       display: flex;
       width: max-content;

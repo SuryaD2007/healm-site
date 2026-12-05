@@ -212,13 +212,14 @@ const scans = [
   .sc-leaders line { stroke: var(--ink2); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .sc-leaders circle { fill: var(--scan-tick-filled); }
 
-  /* Phones: the copy goes under the ring; the three scans sit in a row under it and light in turn. */
-  @media (max-width: 767px) {
+  /* Phones and tablets (narrower than 1100 px, where scan.ts stacks the hero): the copy goes under the ring;
+     the three scans sit in a row under it and light in turn. */
+  @media (max-width: 1099px) {
     html.seq-on .sc-copy { text-align: center; transform: none; }
     html.seq-on .sc-title { max-width: none; font-size: clamp(30px, 8.4vw, 40px); }
-    html.seq-on .sc-lede { font-size: var(--type-secondary); margin-top: var(--space-sm); }
+    html.seq-on .sc-lede { font-size: var(--type-secondary); margin: var(--space-sm) auto 0; }
     html.seq-on .sc-labels {
-      inset: auto var(--gutter) auto var(--gutter);
+      inset: auto max(var(--gutter), (100% - 30rem) / 2);
       top: var(--row-y);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -265,16 +266,26 @@ const scans = [
       setupScanVideo(chapter, { sequenced: false }); // under Reduce Motion: the still face, the ring full
     } else {
       document.documentElement.classList.add('seq-on');
+      // The pin holds the hero still for the whole sequence, so all of it has to fit the screen. Its stage
+      // gives way first (Hero.astro); on a screen too short even for that, the chapter is a plain section.
+      const hero = document.querySelector<HTMLElement>('[data-hero]');
+      const fits = () => !hero || hero.offsetHeight <= window.innerHeight + 1;
+      const fallBack = () => {
+        plain();
+        setupScanVideo(chapter, { sequenced: false });
+      };
       const start = () =>
-        import('@/scripts/chapters/scan')
-          .then((m) => {
-            m.setupScanSequence();
-            setupScanVideo(chapter, { sequenced: true });
+        document.fonts.ready
+          .then(() => {
+            if (!fits()) return fallBack();
+            return import('@/scripts/chapters/scan').then((m) => {
+              m.setupScanSequence();
+              setupScanVideo(chapter, { sequenced: true });
+            });
           })
           .catch((error) => {
             if (import.meta.env.DEV) console.warn('[scan] sequence did not load', error);
-            plain();
-            setupScanVideo(chapter, { sequenced: false });
+            fallBack();
           });
       if (document.readyState === 'complete') requestAnimationFrame(start);
       else window.addEventListener('load', () => requestAnimationFrame(start), { once: true });

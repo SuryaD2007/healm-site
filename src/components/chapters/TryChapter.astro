@@ -67,7 +67,7 @@ const samples = [
 
       <div class="try-panels">
         {samples.map((s, i) => (
-          <article class="try-panel" id={`try-panel-${i}`} aria-labelledby={`try-q-${i}`} data-try-panel>
+          <div class="try-panel" role="group" id={`try-panel-${i}`} aria-labelledby={`try-q-${i}`} data-try-panel>
             <p class="try-bubble" id={`try-q-${i}`}>{s.q}</p>
             <p class="try-label">Sample answer, not medical advice</p>
             <p class="try-answer">{s.answer}</p>
@@ -77,7 +77,7 @@ const samples = [
             <ul class="try-chips" aria-label="Questions Healm suggests next">
               {s.followups.map((f) => <li class="try-chip">{f}</li>)}
             </ul>
-          </article>
+          </div>
         ))}
       </div>
     </healm-try>

@@ -109,9 +109,16 @@ const desktopSizes = '(min-width: 1100px) min(62vh, 600px), min(56vh, 520px)';
 
 <style>
   /* Below 1100 px everything stacks, and it must fit one screen: the Scan chapter pins the hero from the
-     first scroll, so anything under the fold would never be seen. The stage gives way on short screens. */
+     first scroll, so anything under the fold would never be seen. So the stage takes the room the rest
+     leaves: --rest is everything but the stage (the header's room, the scan bar, the two lines of the title,
+     the lede, the button and its note, and the cue), measured at each width in headless Chrome. On a screen
+     shorter than 800 px the cue goes first. Where even a 200 px stage won't fit (a small phone with Safari's
+     bars showing, a phone on its side), ScanChapter.astro shows the chapter as a plain section instead. */
   .hero {
-    --stage: min(88vw, 440px, 44svh);
+    --title: clamp(36px, 9.6vw, 56px);
+    --cue: 60px;
+    --rest: calc(346px + 2.04 * var(--title) + var(--cue));
+    --stage: min(88vw, 440px, 44svh, max(200px, 100svh - var(--rest)));
     position: relative;
     min-height: 100svh;
     display: flex;
@@ -228,12 +235,13 @@ const desktopSizes = '(min-width: 1100px) min(62vh, 600px), min(56vh, 520px)';
     text-align: center;
     font-family: var(--font-serif);
     font-weight: 400;
-    font-size: clamp(36px, 9.6vw, 56px);
+    font-size: var(--title);
     line-height: 1.02;
     letter-spacing: var(--tracking-display);
   }
-  /* Stacked: one line for each half. */
-  .hero-l, .hero-r { display: block; white-space: nowrap; }
+  /* Stacked: one line for each half. If a half doesn't fit (larger text, wider spacing), it wraps evenly
+     instead of being cut off. */
+  .hero-l, .hero-r { display: block; text-wrap: balance; }
 
   .hero-aside {
     grid-row: 4;
@@ -296,9 +304,20 @@ const desktopSizes = '(min-width: 1100px) min(62vh, 600px), min(56vh, 520px)';
     from { opacity: 0; transform: translateY(var(--motion-rise)); }
   }
 
+  /* Narrower than 360 px the lede takes four lines. */
+  @media (max-width: 359px) {
+    .hero { --rest: calc(369px + 2.04 * var(--title) + var(--cue)); }
+  }
   @media (min-width: 768px) {
-    .hero { --stage: min(50svh, 520px); }
-    .hero-title { font-size: clamp(48px, 6.4vw, 72px); }
+    .hero {
+      --title: clamp(48px, 6.4vw, 72px);
+      --rest: calc(332px + 2.04 * var(--title) + var(--cue));
+      --stage: min(50svh, 520px, max(200px, 100svh - var(--rest)));
+    }
+  }
+  @media (max-width: 1099px) and (max-height: 799px) {
+    .hero { --cue: 0px; }
+    .hero-foot { display: none; }
   }
 
   /* Wide: the two halves of the headline sit on one line across the ring, and the lede and button sit
@@ -345,7 +364,7 @@ const desktopSizes = '(min-width: 1100px) min(62vh, 600px), min(56vh, 520px)';
       padding-right: var(--side-gap);
     }
     .hero-r { grid-column: 3; max-width: calc(4.45em + var(--side-gap)); padding-left: var(--side-gap); }
-    .hero-l, .hero-r { white-space: normal; }
+    .hero-l, .hero-r { text-wrap: wrap; }
     .hero-aside {
       grid-row: 3;
       grid-column: 3;

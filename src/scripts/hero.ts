@@ -28,12 +28,18 @@ const PHONE_POINTS = 10000;
 const hero = document.querySelector<HTMLElement>('[data-hero]');
 const posterMode = new URLSearchParams(location.search).get('poster');
 
-function canRun3D() {
+/** What can be known without touching the GPU. */
+function mayRun3D() {
   const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
   if (prefersReducedMotion()) return false;
   if (nav.connection?.saveData) return false;
   if ((nav.hardwareConcurrency ?? 4) <= 2) return false;
   if (nav.deviceMemory !== undefined && nav.deviceMemory < 2) return false;
+  return true;
+}
+
+/** The first WebGL context starts the GPU process, which can hold up the page, so this runs after first paint. */
+function hasWebGL2() {
   try {
     return !!document.createElement('canvas').getContext('webgl2');
   } catch {
@@ -159,8 +165,11 @@ if (hero) {
     document.documentElement.classList.add('poster-mode', `poster-${posterMode}`);
     loadScene(posterMode === 'mobile' ? PHONE_POINTS : DESKTOP_POINTS, true);
   } else if (scan) {
-    const with3D = canRun3D();
-    const ready = with3D ? new Promise<void>((resolve) => afterLoad(() => loadScene(phone ? PHONE_POINTS : DESKTOP_POINTS).then(resolve))) : Promise.resolve();
+    const ready = mayRun3D()
+      ? new Promise<void>((resolve) =>
+          afterLoad(() => (hasWebGL2() ? loadScene(phone ? PHONE_POINTS : DESKTOP_POINTS) : Promise.resolve()).then(resolve)),
+        )
+      : Promise.resolve();
     if (reduced) {
       // Nothing moves by itself. Auto scan is there for anyone who wants to see the ring fill.
     } else if (mouse) {
