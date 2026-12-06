@@ -1,0 +1,24 @@
+# Gitleaks config for healm-site. Run by .githooks/pre-commit (staged changes) and `npm run secrets:scan`
+# (whole branch history). Starts from gitleaks' default rules; the allowlist below only skips paths that
+# cannot hold a real secret and only make noise. Never allowlist src/ or a whole content folder, and never
+# allowlist a real-looking secret: rotate it instead.
+
+title = "healm-site gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Paths that cannot hold real secrets in this repo"
+paths = [
+  '''(^|/)node_modules/''',                    # installed packages, gitignored; their fixtures are full of fake keys
+  '''(^|/)dist/''',                            # Astro build output, gitignored and regenerated from src/
+  '''(^|/)\.astro/''',                         # Astro's generated types and cache, gitignored
+  '''(^|/)package-lock\.json$''',              # npm lockfile: integrity hashes look like high-entropy tokens
+  '''(?i)\.(png|jpe?g|webp|avif|gif|ico)$''',  # raster images: binary data, no text secrets
+  '''(?i)\.svg$''',                            # vector images: long path data trips the generic entropy rules
+  '''(?i)\.woff2?$''',                         # web fonts: binary data
+  '''(?i)\.(mp4|webm)$''',                     # video loops: binary data
+  '''(?i)\.(glb|gltf)$''',                     # 3D models: binary meshes and base64 buffers
+  '''(?i)\.(zip|pdf)$''',                      # archives and documents (press kit): binary data
+]

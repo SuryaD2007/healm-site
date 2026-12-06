@@ -1,0 +1,37 @@
+#!/bin/sh
+# Blocks a commit when gitleaks finds a secret in the staged changes. Turn it on once per clone with:
+#   git config core.hooksPath .githooks
+# Fails closed: if gitleaks is missing, the commit is blocked until it is installed.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed; install it with 'brew install gitleaks' and commit again." >&2
+  exit 1
+fi
+
+config=""
+root=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -n "$root" ] && [ -f "$root/.gitleaks.toml" ]; then
+  config="$root/.gitleaks.toml"
+fi
+
+# gitleaks 8.19 added `gitleaks git --pre-commit --staged`; older versions use `gitleaks protect --staged`.
+version=$(gitleaks version 2>/dev/null | sed 's/^[^0-9]*//')
+major=$(echo "$version" | cut -d. -f1)
+minor=$(echo "$version" | cut -d. -f2)
+case "$major" in ''|*[!0-9]*) major=8 ;; esac
+case "$minor" in ''|*[!0-9]*) minor=19 ;; esac
+
+if [ "$major" -gt 8 ] || { [ "$major" -eq 8 ] && [ "$minor" -ge 19 ]; }; then
+  set -- git --pre-commit --staged --redact
+else
+  set -- protect --staged --redact
+fi
+if [ -n "$config" ]; then
+  set -- "$@" --config "$config"
+fi
+
+if ! gitleaks "$@"; then
+  echo "pre-commit: gitleaks found a possible secret in the staged changes (shown redacted above). Commit blocked." >&2
+  exit 1
+fi
+exit 0
