@@ -80,9 +80,11 @@ Swift file it came from. Change the app first, then the tokens.
 
 - Clips are cut and encoded with ffmpeg (installed with Homebrew). Screen recordings compress very well
   as H.264. The face in chapter 1 is AI-generated (source in `ai-face-source/`, not committed; recipe in
-  docs/AI-FACE.md): a 3.25 s seamless loop at 680 px square, WebM (VP9, about 165 KB) first and MP4 (H.264,
-  about 277 KB), on the app's scan screen with its circle painted out (`src/assets/chapters/scan-screen-clear.png`),
-  the ring drawn in code and labelled "AI-generated face for demo" on the screen. Any AI-generated person is labelled as one and never
+  docs/AI-FACE.md, `scripts/encode-face-loop.sh`): `face-circle.mp4`, a seamless square loop in which she turns
+  left, up, right and down, WebM (VP9) first and MP4 (H.264), each under 1,500,000 bytes, no sound, on the app's
+  scan screen with its circle painted out (`src/assets/chapters/scan-screen-clear.png`). The ring is drawn in code
+  and follows her head on the video's own clock (`FACE_LOOP` in src/lib/v3.ts); `node scripts/check-face-loop.mjs`
+  checks the files, and the face is labelled "AI-generated face for demo" on the screen. Any AI-generated person is labelled as one and never
   presented as a real user. Never show a result screen with a severity, a face map or a product pick: those read
   as medical claims on a marketing page. Any looping video longer than 5 seconds, or looping on, gets a pause
   button.

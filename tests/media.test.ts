@@ -22,8 +22,9 @@ for (const name of ['today', 'ask', 'food-first', 'steps-first', 'breath-first']
 }
 
 // The Scan chapter's AI face (ScanChapter.astro, docs/AI-FACE.md): MP4 and WebM, each under 1.5 MB as the
-// brief asks, no sound track, and the poster in place.
-const FACE_LIMIT = 1.5 * 1024 * 1024;
+// brief asks (1,500,000 bytes), no sound track, and the poster in place. scripts/check-face-loop.mjs checks
+// the same with ffprobe, and that both are square and as long as the ring's timing table (src/lib/v3.ts).
+const FACE_LIMIT = 1_500_000;
 for (const name of ['ai-face.mp4', 'ai-face.webm']) {
   test(`${name} is under 1.5 MB and has no sound`, () => {
     const file = `${root}public/media/${name}`;

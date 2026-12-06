@@ -10,10 +10,10 @@
  *
  * In the phone: the app's face scan screen (its circle and ring painted out of src/assets/chapters/scan-screen.png)
  * with an AI-generated face in the circle, labelled on the screen as one, and the app's scan ring drawn in code
- * round it (ScanRing). The face (Gemini, docs/AI-FACE.md) looks ahead, turns to profile and back: a 3.25 s
- * seamless loop, WebM 165 KB and MP4 277 KB, no sound, loaded only as the phone comes in. The ring fills as the
- * head turns, at the app's pace (src/lib/v3.ts, faceTicks; src/scripts/chapters/scan-video.ts). It has a pause
- * button (it loops on: WCAG 2.2.2). Reduce Motion and no script: the face's first frame; Reduce Motion also
+ * round it (ScanRing). The face (docs/AI-FACE.md) turns her head left, up, right and down and back to center:
+ * a seamless square loop, no sound, loaded only as the phone comes in. The ring follows her side by side, on the
+ * video's own clock (src/lib/v3.ts, FACE_LOOP; src/scripts/chapters/scan-video.ts). It has a pause button (it
+ * loops on: WCAG 2.2.2). Reduce Motion and no script: the face's front-facing first frame; Reduce Motion also
  * draws the ring full.
  */
 import { getImage } from 'astro:assets';
@@ -69,7 +69,7 @@ const scans = [
     </ul>
 
     <div class="sc-device" data-sc-device>
-      <PhoneFrame class="sc-phone" label="Healm’s face scan in the app, shown with an AI-generated face for demo: the scan ring fills as the face turns to the side and back.">
+      <PhoneFrame class="sc-phone" label="Healm’s face scan in the app, shown with an AI-generated face for demo: the scan ring fills side by side as the face turns left, up, right and down.">
         <picture>
           <source type="image/avif" srcset={avif} sizes="(max-width: 767px) 70vw, 320px" />
           <source type="image/webp" srcset={webp} sizes="(max-width: 767px) 70vw, 320px" />
