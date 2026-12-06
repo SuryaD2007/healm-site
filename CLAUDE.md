@@ -70,6 +70,8 @@ Swift file it came from. Change the app first, then the tokens.
   old `index.html`, `privacy.html` and `terms.html`).
 - **When the owner buys a domain, switch to an address on it**: change `src/lib/site.ts`, search the repo for
   `gethealm@gmail.com`, and update the app repo's `docs/site/` and in-app contact to match.
+- The public TestFlight link goes in `testFlightUrl` in `src/lib/site.ts` (`https://testflight.apple.com/join/<code>`);
+  it shows in the Download chapter above the waitlist until `appStoreId` is set.
 
 ## App footage
 
