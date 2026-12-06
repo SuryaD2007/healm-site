@@ -36,6 +36,9 @@ URL, because App Review links to it.
   more strictly, so after any dependency change run `npx npm@11.19.1 install --package-lock-only` too and
   check `npm ci` from a clean clone with both before pushing to main.
 
+- Checking the build: `npm run build && node scripts/check-dist.mjs` (pages, internal links, image alt text, one h1,
+  waitlist form labels). It warns, not fails, while the waitlist URL is the REPLACE-WITH placeholder.
+
 ## Design rules (from the app)
 
 The app is the source of truth: `~/Developer/Healm` (read-only). Every token in `src/styles/tokens.css` names the
