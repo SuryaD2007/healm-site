@@ -1,0 +1,146 @@
+// The words rules for the built pages (src/lib/words.ts).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { AI_LABEL, checkPage, decodeEntities, extractPage, type RuleId } from '../src/lib/words.ts';
+
+const check = (html: string, file = 'page.html') => checkPage(file, extractPage(html));
+const rules = (html: string, file?: string): RuleId[] => check(html, file).map((p) => p.rule);
+const fails = (rule: RuleId, sentences: string[]) => {
+  for (const s of sentences) assert.ok(rules(`<p>${s}</p>`).includes(rule), `should be ${rule}: ${s}`);
+};
+const passes = (sentences: string[]) => {
+  for (const s of sentences) assert.deepEqual(check(`<p>${s}</p>`), [], s);
+};
+
+test('affirmative medical claims are flagged', () => {
+  fails('medical-claim', [
+    'Healm diagnoses skin problems.',
+    'It diagnoses your skin in seconds.',
+    'The app that cures acne.',
+    'Healm treats your eczema.',
+    'Clinically proven.',
+    'FDA approved and FDA-cleared.',
+    'It replaces your doctor.',
+    'Meet your AI doctor.',
+    'A doctor in your pocket.',
+    'Healm is your doctor.',
+    'Not just a tracker: it diagnoses your rash.',
+    'It doesn’t just diagnose your skin.',
+    'No. Healm cures it.',
+    'No waiting, Healm diagnoses you.',
+  ]);
+});
+
+test('negated and honest forms pass, with either apostrophe', () => {
+  passes([
+    'Healm gives health information, not diagnosis or treatment.',
+    'It doesn’t diagnose, treat, or prescribe.',
+    "It doesn't diagnose, treat, or prescribe.",
+    'It does not diagnose, treat, or prescribe, and it is not a substitute for a clinician.',
+    'It isn’t a substitute for a clinician.',
+    'Results are not a diagnosis.',
+    'Healm does not diagnose, treat or cure.',
+    'Healm is not a doctor.',
+    'Healm is not your doctor yet.',
+    'It never replaces your doctor and is not FDA approved.',
+    'Is Healm a doctor?',
+    'For emergencies or anything serious, see a doctor. Healm tells you when.',
+    'Book a licensed doctor online, and get prescriptions delivered.',
+    'Should I see a doctor for this sore throat? Colds usually get better on their own.',
+    'Keep your Apple ID secure. An accurate, curated record.',
+    'The medicine and the FDA label Healm looked up for it.',
+  ]);
+});
+
+test('fake social proof is flagged', () => {
+  fails('social-proof', [
+    '★★★★★',
+    '☆',
+    'Rated by thousands.',
+    'Top-rated.',
+    '5 stars on day one.',
+    'A five-star app.',
+    '2,000 reviews',
+    'Read the reviews',
+    'Testimonials',
+    'Users love Healm.',
+    'The #1 health app.',
+    'Trusted by students.',
+    '10,000+ users',
+    '50k downloads',
+    'Thousands of members',
+    '500+ people',
+    '12,000 people use Healm.',
+    'Join thousands already scanning.',
+  ]);
+});
+
+test('reviews and numbers that are not social proof pass', () => {
+  passes([
+    'Longer only if a request is flagged for a safety review.',
+    'These terms were reviewed by a lawyer.',
+    '38% of those young AI users said so.',
+    'A survey of 1,309 people found it.',
+    'Healm keeps your last 20 face and hair scans on your phone.',
+    'Integrated with Apple Health.',
+  ]);
+});
+
+test('emoji are flagged; copyright marks and punctuation are not', () => {
+  fails('emoji', ['Scan today ✨', 'Hi \u{1F600}', '\u{1F1FA}\u{1F1F8}', 'Great &#x1F525;']);
+  passes(['© 2026 Healm. Apple® and Healm™ — “quoted”, 5 h 40 m, 100%.']);
+});
+
+test('entities are decoded and spaces collapsed before the rules run', () => {
+  assert.equal(decodeEntities('it&#39;s &rsquo; &#x41; &copy; &unknown;'), "it's ’ A © &unknown;");
+  assert.equal(extractPage('<p>a&nbsp;&nbsp;b\n  c</p>').text, 'a b c');
+  assert.deepEqual(rules('<p>FDA&nbsp;approved</p>'), ['medical-claim']);
+  assert.deepEqual(rules('<p>&#9733;</p>'), ['social-proof', 'emoji']);
+  assert.deepEqual(rules('<p>It doesn&#39;t diagnose, treat, or prescribe. Not&nbsp;a cure.</p>'), []);
+  assert.deepEqual(rules('<p>It diagn<em>oses</em> your skin.</p>'), ['medical-claim']);
+});
+
+test('scripts, styles, JSON-LD and comments are not page text', () => {
+  const html = `<!-- cures --><style>.a::after { content: "★" }</style><script>"<!--"; const rated = 1;</script>
+    <script type="application/ld+json">{"a":"FDA approved"}</script><p data-note="testimonial">Hello</p>`;
+  assert.equal(extractPage(html).text, 'Hello');
+  assert.deepEqual(check(html), []);
+});
+
+test('descriptions, titles, alt and aria-label are checked too', () => {
+  for (const html of [
+    '<meta name="description" content="Your AI doctor">',
+    '<meta property="og:description" content="Your AI doctor">',
+    '<meta name="twitter:title" content="Your AI doctor">',
+    '<img src="a.png" alt="Your AI doctor">',
+    '<div aria-label="Your AI doctor"></div>',
+    "<abbr title='Your > AI doctor'>x</abbr>",
+  ]) {
+    assert.deepEqual(rules(html), ['medical-claim'], html);
+  }
+  assert.deepEqual(check('<meta name="description" content="Not a diagnosis"><img alt="The scan ring">'), []);
+});
+
+test('a snippet carries the match and about 40 characters around it', () => {
+  const [problem] = check(`<p>${'a '.repeat(60)}FDA approved${' b'.repeat(60)}</p>`);
+  assert.match(problem!.snippet, /a FDA approved b/);
+  assert.ok(problem!.snippet.length <= 'FDA approved'.length + 80);
+});
+
+const footer = (line: string) => `<footer class="site-footer theme-dark"><p>${line}</p></footer>`;
+const SAFETY = 'Healm gives health information, not diagnosis or treatment. In an emergency, call 911.';
+
+test('the site footer must carry the safety line itself', () => {
+  assert.deepEqual(check(`<main></main>${footer(SAFETY)}`), []);
+  // The body saying it does not count.
+  assert.deepEqual(rules(`<p>${SAFETY}</p>${footer('© Healm')}`), ['safety-line', 'safety-line']);
+  assert.deepEqual(rules(footer('Information, not diagnosis or treatment.')), ['safety-line']);
+  // Pages without the site footer are not asked for it.
+  assert.deepEqual(check('<footer class="card-foot">x</footer>'), []);
+});
+
+test('index.html must show the AI face label as visible text', () => {
+  assert.deepEqual(check(`<p>${AI_LABEL}</p>`, 'index.html'), []);
+  assert.deepEqual(rules(`<div aria-label="${AI_LABEL}"></div>`, 'index.html'), ['ai-label']);
+  assert.deepEqual(check('<p>Support</p>', 'support.html'), []);
+});
