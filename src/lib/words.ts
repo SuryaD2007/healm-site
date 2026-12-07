@@ -1,0 +1,182 @@
+/**
+ * The words every built page must keep to (CLAUDE.md, "Words" and "App footage"): no medical claims, no fake
+ * social proof, no emoji, the safety line in the footer, and the AI face labelled as one. Pure, with no file
+ * system access: scripts/check-words.mjs reads dist/ and tests/words.test.ts feeds it samples.
+ */
+
+export type RuleId = 'medical-claim' | 'social-proof' | 'emoji' | 'safety-line' | 'ai-label';
+
+export interface Problem {
+  rule: RuleId;
+  snippet: string;
+}
+
+export interface PageWords {
+  /** The visible text. */
+  text: string;
+  /** Descriptions, titles, alt and aria-label values: read or shown to people, outside the visible text. */
+  attributes: string[];
+  /** The visible text of the site footer, or null when the page has none. */
+  footerText: string | null;
+}
+
+export const AI_LABEL = 'AI-generated face for demo';
+
+const CONTEXT = 40;
+
+const ENTITIES: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ',
+  shy: '­', num: '#', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—',
+  hellip: '…', middot: '·', bull: '•', times: '×', deg: '°', copy: '©', reg: '®', trade: '™', larr: '←',
+  rarr: '→', star: '☆', starf: '★', hearts: '♥',
+};
+
+export function decodeEntities(s: string): string {
+  return s.replace(/&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (whole, body: string) => {
+    if (body[0] !== '#') return ENTITIES[body] ?? whole;
+    const code = /^#x/i.test(body) ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+}
+
+const clean = (s: string) => decodeEntities(s).replace(/[­​]/g, '').replace(/\s+/g, ' ').trim();
+
+// A tag, allowing ">" inside quoted attribute values.
+const TAG = /<[a-zA-Z/!](?:[^<>"']|"[^"]*"|'[^']*')*>/g;
+// Formatting tags sit inside words and sentences; every other tag separates them.
+const INLINE = /^<\/?(?:b|i|em|strong|u|mark|small)[\s/>]/i;
+
+const visible = (html: string) => clean(html.replace(TAG, (tag) => (INLINE.test(tag) ? '' : ' ')));
+
+function attributesOf(tag: string): Map<string, string> {
+  const found = new Map<string, string>();
+  const body = tag.replace(/^<[^\s/>]+/, '');
+  for (const m of body.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+    found.set(m[1]!.toLowerCase(), m[2] ?? m[3] ?? m[4] ?? '');
+  }
+  return found;
+}
+
+const META_WORDS = /^(?:description|title|(?:og|twitter):(?:description|title|image:alt|site_name))$/i;
+
+export function extractPage(html: string): PageWords {
+  // One pass, so a "<!--" inside a script cannot swallow the page. JSON-LD is a script.
+  const body = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ');
+
+  const attributes: string[] = [];
+  for (const [tag] of body.matchAll(TAG)) {
+    if (tag.startsWith('</')) continue;
+    const found = attributesOf(tag);
+    const values = [found.get('alt'), found.get('aria-label'), found.get('title')];
+    if (/^<meta\b/i.test(tag) && META_WORDS.test(found.get('name') ?? found.get('property') ?? '')) {
+      values.push(found.get('content'));
+    }
+    for (const value of values) if (value) attributes.push(clean(value));
+  }
+
+  let footerText: string | null = null;
+  for (const m of body.matchAll(TAG)) {
+    if (!/^<footer\b/i.test(m[0])) continue;
+    if (!(attributesOf(m[0]).get('class') ?? '').split(/\s+/).includes('site-footer')) continue;
+    const rest = body.slice(m.index);
+    const end = rest.search(/<\/footer\s*>/i);
+    footerText = visible(end < 0 ? rest : rest.slice(0, end));
+    break;
+  }
+
+  return { text: visible(body), attributes, footerText };
+}
+
+// Patterns are matched against text with curly apostrophes made straight.
+
+/**
+ * A negation that governs the claim right after it: "not a", "doesn't", "does not diagnose, treat, or".
+ * Anything else in between ("not only", "No waiting:") leaves the claim standing.
+ */
+const NEGATED =
+  /(?:\b(?:not|never|no|cannot)|n't)\s+(?:(?:a|an|your|the|be|being|meant to|intended to|designed to|able to)\s+)*(?:(?:diagnose|treat|cure|prevent|prescribe|replace)(?:\s*,\s*|\s+)(?:(?:or|and|nor)\s+)?)*$/i;
+
+const CLINICIAN = '(?:doctor|clinician|physician|dermatologist|therapist)';
+
+export const MEDICAL_CLAIMS: RegExp[] = [
+  /\bHealm\s+(?:(?:can|will|now|also)\s+)?(?:diagnos(?:e|es)|treats?|cures?|prescribes?|heals?)\b/gi,
+  /\bdiagnos(?:e|es|ing)\s+(?:you|your|my|any|skin|acne|conditions?|symptoms?|disease|illness)\b/gi,
+  /\b(?:instant|AI|get a|get your)\s+diagnos[ie]s\b/gi,
+  /\bcur(?:e|es|ed|ing)\b/gi,
+  /\b(?:treats?|treating|heals?|healing)\s+(?:your|my|acne|eczema|rosacea|psoriasis|hair loss|conditions?|symptoms?|disease|illness)\b/gi,
+  /\bclinically[\s-]+(?:proven|validated|tested)\b/gi,
+  /\bFDA[\s-]+(?:approved|cleared)\b/gi,
+  new RegExp(`\\breplac(?:e|es|ing|ement for)\\s+(?:(?:your|a|the|seeing a|seeing your)\\s+)?${CLINICIAN}\\b`, 'gi'),
+  new RegExp(`\\bsubstitute for\\s+(?:(?:your|a|the)\\s+)?${CLINICIAN}\\b`, 'gi'),
+  new RegExp(`\\b(?:AI|pocket|virtual)[\\s-]+${CLINICIAN}\\b`, 'gi'),
+  new RegExp(`\\b${CLINICIAN} in your pocket\\b`, 'gi'),
+  new RegExp(`\\bHealm is (?:a|an|your)\\s+(?:[\\w-]+\\s+)?${CLINICIAN}\\b`, 'gi'),
+];
+
+const COUNT = '(?:\\b\\d{1,3}(?:,\\d{3})+|\\b\\d+(?:\\.\\d+)?(?:\\s?[km]\\b|\\s(?:thousand|million))?|\\b(?:thousands|millions) of)';
+
+export const SOCIAL_PROOF: RegExp[] = [
+  /[★☆⭐✩✪✭✮✯]/g,
+  /\brated\b/gi,
+  /\b(?:[1-5](?:\.\d)?|five)[\s-]*stars?\b/gi,
+  /\btestimonials?\b/gi,
+  // "reviews" as proof only: "a safety review" and "reviewed by a lawyer" are not.
+  /\b(?:\d[\d,.]*[km]?\+?|rave|glowing|user|customer|app store|our|read the|see the)\s+reviews\b/gi,
+  /\breviews\s+(?:from|by)\s+(?:our\s+)?(?:users|people|customers|members)\b/gi,
+  /\b(?:users|people|customers|members)\s+(?:love|adore|rave)\b/gi,
+  /\b(?:loved|trusted) by\b/gi,
+  /(?<![\w&/])#\s?1(?![\w.])|\bnumber[\s-]one\s+(?:health\s+)?app\b/gi,
+  new RegExp(`${COUNT}\\+?\\s+(?:(?:happy|active)\\s+)?(?:users|members|customers|downloads|ratings)\\b`, 'gi'),
+  // "people" alone is how sourced statistics talk, so it counts only with a "+" or with Healm's own use.
+  new RegExp(`${COUNT}\\+\\s*people\\b|${COUNT}\\+?\\s+people\\s+(?:use|trust|love|have joined|joined)\\b`, 'gi'),
+  /\bjoin\s+(?:thousands|millions|\d[\d,]*)\b/gi,
+];
+
+// © ® ™ are pictographic to Unicode but plain punctuation here. Flags and keycaps are not, so add them.
+const EMOJI = /(?![©®™])[\p{Extended_Pictographic}\p{Regional_Indicator}⃣]/gu;
+
+const snippetAt = (s: string, start: number, length: number) =>
+  s.slice(Math.max(0, start - CONTEXT), start + length + CONTEXT).trim();
+
+function banned(s: string): Problem[] {
+  const straight = s.replace(/[‘’]/g, "'");
+  const problems: Problem[] = [];
+  const add = (rule: RuleId, m: RegExpExecArray) =>
+    problems.push({ rule, snippet: snippetAt(s, m.index, m[0].length) });
+
+  // One claim can match two patterns ("Healm cures"); report it once.
+  const claimed: [number, number][] = [];
+  for (const pattern of MEDICAL_CLAIMS) {
+    for (const m of straight.matchAll(pattern)) {
+      const end = m.index + m[0].length;
+      if (claimed.some(([from, to]) => m.index < to && end > from)) continue;
+      if (NEGATED.test(straight.slice(0, m.index))) continue;
+      claimed.push([m.index, end]);
+      add('medical-claim', m);
+    }
+  }
+  for (const pattern of SOCIAL_PROOF) {
+    for (const m of straight.matchAll(pattern)) add('social-proof', m);
+  }
+  for (const m of straight.matchAll(EMOJI)) add('emoji', m);
+  return problems;
+}
+
+/** Every problem on one page. `file` is its path inside dist/. */
+export function checkPage(file: string, { text, attributes, footerText }: PageWords): Problem[] {
+  const problems = [text, ...attributes].flatMap(banned);
+
+  if (footerText !== null) {
+    for (const needed of ['not diagnosis or treatment', '911']) {
+      if (!footerText.includes(needed)) {
+        problems.push({ rule: 'safety-line', snippet: `the site footer is missing "${needed}"` });
+      }
+    }
+  }
+  if (file === 'index.html' && !text.includes(AI_LABEL)) {
+    problems.push({ rule: 'ai-label', snippet: `the visible text is missing "${AI_LABEL}"` });
+  }
+
+  // The same words in a description and its og: copy are one problem.
+  return [...new Map(problems.map((p) => [`${p.rule} ${p.snippet}`, p])).values()];
+}
