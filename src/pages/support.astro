@@ -2,12 +2,13 @@
 /**
  * Support: how to reach Healm, how to export or delete your data, and short answers. App Store Connect needs
  * this page's URL. Every answer is in the terms, the privacy policy, or the app's own settings; change them
- * together.
+ * together. The exception is "The beta": its answers describe Apple's TestFlight.
  */
 import Base from '@/layouts/Base.astro';
 import SiteHeader from '@/components/SiteHeader.astro';
 import SiteFooter from '@/components/SiteFooter.astro';
 import { site } from '@/lib/site';
+import { url } from '@/lib/url';
 
 const questions = [
   {
@@ -62,6 +63,27 @@ const questions = [
         <p>{x.a}</p>
       </>
     ))}
+
+    <h2>The beta</h2>
+    <h3>How do I join?</h3>
+    <p>
+      The beta runs through TestFlight, Apple’s free app for trying early builds. When the beta opens, its link
+      will be on the home page. Until then, you can <a href={`${url()}#download`}>join the waitlist</a> there.
+    </p>
+    <h3>What is a beta build?</h3>
+    <p>
+      An early version of the app, so it can have bugs. A TestFlight build stops working 90 days after it’s
+      uploaded. When there’s a newer one, install it in TestFlight.
+    </p>
+    <h3>How do I send feedback?</h3>
+    <p>
+      Take a screenshot in the app and share it as beta feedback, or open TestFlight, choose Healm and use Send
+      Beta Feedback. You can also email <a href={`mailto:${site.email}`}>{site.email}</a>.
+    </p>
+    <h3>How do I leave the beta?</h3>
+    <p>Open TestFlight, choose Healm and tap Stop Testing. To remove the app from your phone, delete it.</p>
+    <h3>Can I use it in an emergency?</h3>
+    <p>No. Healm isn’t for emergencies, beta or not. In an emergency, call 911.</p>
 
     <h2>Elsewhere</h2>
     <ul>
