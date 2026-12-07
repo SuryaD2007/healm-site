@@ -1,8 +1,10 @@
 /**
  * <healm-waitlist>: posts {email, source: "web", website} to the web-waitlist endpoint and shows what
  * happened. Errors say what to do next, sit right under the field, and move focus to it. Success swaps
- * the form for a small ring that fills and checks, and moves focus to the confirmation.
+ * the form for a small ring that fills and checks, and moves focus to the confirmation. Under Reduce Motion
+ * the ring shows full and checked at once.
  */
+import { prefersReducedMotion } from '@/lib/motion';
 import type { HealmScanRing } from '@/scripts/scan-ring';
 
 // The server's own check (the app's waitlist uses the same pattern).
@@ -104,7 +106,11 @@ class HealmWaitlist extends HTMLElement {
     done.hidden = false;
     this.querySelector<HTMLElement>('[data-done-title]')?.focus();
     // The ring needs a frame to lay out before it fills.
-    requestAnimationFrame(() => done.querySelector<HealmScanRing>('healm-scan-ring')?.play());
+    requestAnimationFrame(() => {
+      const ring = done.querySelector<HealmScanRing>('healm-scan-ring');
+      if (prefersReducedMotion()) ring?.setProgress(1);
+      else ring?.play();
+    });
   }
 }
 
