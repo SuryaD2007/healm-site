@@ -144,3 +144,33 @@ test('index.html must show the AI face label as visible text', () => {
   assert.deepEqual(rules(`<div aria-label="${AI_LABEL}"></div>`, 'index.html'), ['ai-label']);
   assert.deepEqual(check('<p>Support</p>', 'support.html'), []);
 });
+
+test('non-wellness wording is flagged', () => {
+  fails('wellness-wording', [
+    'This looks abnormal.',
+    'An abnormality in your skin.',
+    'You have a condition.',
+    'You have eczema.',
+    'you have an infection',
+    'You have the flu.',
+    'You’re sick.',
+    'You are sick.',
+    'You may have rosacea.',
+    'You might have a deficiency.',
+    'Your results are dangerous.',
+    'Your results are worrying.',
+    'ABNORMAL readings',
+  ]);
+});
+
+test('wellness wording passes, and negated forms pass', () => {
+  passes([
+    'See a doctor today if it’s hard to swallow, you have a high fever, or it isn’t getting better.',
+    'Only add information and photos that are yours, or that you have the right to share.',
+    'Healm is not your doctor yet.',
+    'Colds usually get better on their own.',
+    'outside the report’s range',
+    'Nothing here is not abnormal.',
+    'You have a question? Ask.',
+  ]);
+});
