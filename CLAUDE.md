@@ -49,6 +49,8 @@ path because the App Store links to it. Edit it in place only; never move, renam
 - `npm run check`: `astro check` (types and Astro diagnostics).
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
 - Before merging, `npm test` and `npm run build` must both pass.
+- Checking the build: `npm run build && node scripts/check-dist.mjs` (pages, internal links, image alt text, one h1,
+  waitlist form labels). It warns, not fails, while the waitlist URL is the REPLACE-WITH placeholder.
 
 ## Design rules (from the app)
 
