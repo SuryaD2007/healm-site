@@ -41,11 +41,14 @@ path because the App Store links to it. Edit it in place only; never move, renam
 ## Tests and build
 
 - `npm test`: runs `node --test` over `tests/scan.test.ts`, `tests/media.test.ts`, `tests/v3.test.ts`,
-  `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts` and
-  `tests/support-beta.test.ts`.
+  `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts`,
+  `tests/support-beta.test.ts` and `tests/head.test.ts`.
 - `npm run build`: `astro build`, the static site into `dist/`.
 - `node scripts/check-words.mjs` (run after `npm run build`): checks the built pages for medical claims, fake
   social proof, emoji, the footer's safety line and the AI face label (rules in `src/lib/words.ts`).
+- `node scripts/check-head.mjs` (run after `npm run build`): checks each built page's share and search tags (title,
+  description, canonical, Open Graph, JSON-LD without ratings, sitemap, robots.txt; rules in `src/lib/head-check.ts`,
+  which names the site's address, so change it there too for a custom domain).
 - `npm run check`: `astro check` (types and Astro diagnostics).
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
 - Before merging, `npm test` and `npm run build` must both pass.
