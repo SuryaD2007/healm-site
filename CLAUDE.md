@@ -49,6 +49,8 @@ path because the App Store links to it. Edit it in place only; never move, renam
 - `node scripts/check-head.mjs` (run after `npm run build`): checks each built page's share and search tags (title,
   description, canonical, Open Graph, JSON-LD without ratings, sitemap, robots.txt; rules in `src/lib/head-check.ts`,
   which names the site's address, so change it there too for a custom domain).
+- `node scripts/check-third-party.mjs` (run after `npm run build`): fails if a built page would load anything from
+  another server; only the waitlist's `fetch` is allowed (rules in `src/lib/third-party.ts`).
 - `npm run check`: `astro check` (types and Astro diagnostics).
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
 - Before merging, `npm test` and `npm run build` must both pass.
