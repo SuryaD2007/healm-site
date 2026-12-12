@@ -109,6 +109,16 @@ Swift file it came from. Change the app first, then the tokens.
 - No fake testimonials, reviews, ratings or user counts.
 - Apple's App Store badge only as Apple supplies it (`public/badges/`), at least 40 px tall.
 - Privacy page words change only with the owner's approval. The app repo's `docs/site/` is their source.
+- **No prices on the site.** Healm's prices live only in the app repo (`docs/PRICING.md`, `plans.json`,
+  `Healm.storekit`) and App Store Connect. The site shows no plan, Cuff, doctor-review or video-visit price, no
+  "$0" and no discount. Video visits have no price yet: never write one. The only dollar figures allowed are the
+  cited facts already on the page: urgent care's average $220 and the founder's own $300 story.
+- **Wellness wording only.** Never say "abnormal". Never say "you have X" or name a disease or condition as the
+  reader's. Never say "you're sick". Healm gives information, not diagnosis or treatment, and never talks anyone
+  out of the ER: emergencies mean call 911.
+- **Describe only what exists.** The Healm Cuff, booking a doctor, video visits and home visits are not launched.
+  They may appear only as future items on the roadmap ("Coming next" or "Later"), never as something you can do
+  today.
 
 ## Skills
 
@@ -149,3 +159,6 @@ Project skills in `.claude/skills/` (sources, commits and licenses in docs/SKILL
 - Never commit `.env*`, `.claude/settings.local.json` or keys.
 - No medical claims, no fake testimonials, reviews or user counts.
 - No shadows, no gradients, no emoji.
+- Never show a price on the site: prices live in the app repo and App Store Connect only.
+- Never say "abnormal", "you have X" or "you're sick", and never talk anyone out of the ER: emergencies mean call 911.
+- Never describe the Cuff, doctor booking, video visits or home visits as available today; only as "Coming next" or "Later".
