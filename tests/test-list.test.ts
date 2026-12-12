@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url).pathname;
 
 export function checkTestList(script: string, files: string[]): string[] {
-  const listed = script.match(/tests\/[\w.-]+\.test\.ts/g) ?? [];
+  const listed: string[] = script.match(/tests\/[\w.-]+\.test\.ts/g) ?? [];
   const problems: string[] = [];
   for (const f of files) {
     if (!listed.includes(f)) problems.push(`${f} is not in package.json's test script: add it`);
