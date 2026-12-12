@@ -59,11 +59,36 @@ function attributesOf(tag: string): Map<string, string> {
 
 const META_WORDS = /^(?:description|title|(?:og|twitter):(?:description|title|image:alt|site_name))$/i;
 
-export function extractPage(html: string): PageWords {
-  // One pass, so a "<!--" inside a script cannot swallow the page. JSON-LD is a script.
-  const body = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ');
+const JSON_LD_TEXT_KEYS = new Set(['name', 'description', 'text', 'headline', 'alternativeName']);
 
+/** Pushes the string values of the text keys, at any depth. URLs, @type, @context and prices are not text keys. */
+function collectJsonLd(value: unknown, out: string[]): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectJsonLd(item, out);
+  } else if (value && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      if (JSON_LD_TEXT_KEYS.has(key) && typeof item === 'string') out.push(clean(item));
+      else collectJsonLd(item, out);
+    }
+  }
+}
+
+export function extractPage(html: string): PageWords {
+  // One pass, so a "<!--" inside a script cannot swallow the page. JSON-LD is a script: its text
+  // (what search results show) is read first, then the script is stripped like any other.
   const attributes: string[] = [];
+  const body = html.replace(/<!--[\s\S]*?-->|<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi, (_all, tag, attrs, inner) => {
+    if (tag?.toLowerCase() === 'script' && /\btype\s*=\s*["']?application\/ld\+json\b/i.test(attrs)) {
+      try {
+        collectJsonLd(JSON.parse(inner), attributes);
+      } catch {
+        // Not valid JSON: say so, so the page gets fixed rather than silently unchecked.
+        attributes.push('invalid JSON-LD');
+      }
+    }
+    return ' ';
+  });
+
   for (const [tag] of body.matchAll(TAG)) {
     if (tag.startsWith('</')) continue;
     const found = attributesOf(tag);
