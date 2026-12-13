@@ -11,6 +11,12 @@ export const site = {
    */
   appStoreId: null as string | null,
   /**
+   * The public TestFlight link (https://testflight.apple.com/join/<code>). While it is null nothing shows; once
+   * set (and valid, see src/lib/testflight.ts) the Download chapter adds "Try the beta on TestFlight" above the
+   * waitlist. Ignored once appStoreId is set: the App Store wins.
+   */
+  testFlightUrl: null as string | null,
+  /**
    * The `web-waitlist` endpoint the Healm app project is building. POST JSON
    * {email, source: "web", website} (website is the honeypot); it answers {ok: true} or {ok: false, error}.
    * A placeholder until the owner sends the real URL; while it is, the form says to email instead.
