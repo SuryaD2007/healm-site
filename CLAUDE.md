@@ -43,6 +43,7 @@ path because the App Store links to it. Edit it in place only; never move, renam
 - `npm test`: runs `node --test` over `tests/scan.test.ts`, `tests/media.test.ts`, `tests/v3.test.ts`,
   `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts`,
   `tests/support-beta.test.ts` and `tests/head.test.ts`.
+- Every `tests/*.test.ts` must be listed in package.json's test script; `tests/test-list.test.ts` enforces it.
 - `npm run build`: `astro build`, the static site into `dist/`.
 - `node scripts/check-words.mjs` (run after `npm run build`): checks the built pages for medical claims, fake
   social proof, emoji, the footer's safety line and the AI face label (rules in `src/lib/words.ts`).
