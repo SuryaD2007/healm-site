@@ -4,7 +4,7 @@
  * system access: scripts/check-words.mjs reads dist/ and tests/words.test.ts feeds it samples.
  */
 
-export type RuleId = 'medical-claim' | 'social-proof' | 'emoji' | 'safety-line' | 'ai-label';
+export type RuleId = 'medical-claim' | 'social-proof' | 'emoji' | 'safety-line' | 'ai-label' | 'wellness-wording';
 
 export interface Problem {
   rule: RuleId;
@@ -113,6 +113,18 @@ export const MEDICAL_CLAIMS: RegExp[] = [
   new RegExp(`\\bHealm is (?:a|an|your)\\s+(?:[\\w-]+\\s+)?${CLINICIAN}\\b`, 'gi'),
 ];
 
+const CONDITION =
+  '(?:diseases?|conditions?|disorders?|infections?|illness(?:es)?|syndromes?|deficienc(?:y|ies)|cancer|diabetes|depression|anxiety disorders?|the flu|strep|covid|eczema|acne|rosacea|psoriasis|alopecia)';
+
+/** Wellness wording only: never name a condition as the reader's, never "abnormal". */
+export const NON_WELLNESS: RegExp[] = [
+  /\babnormal(?:ity|ities)?\b/gi,
+  new RegExp(`\\byou have\\s+(?:(?:a|an)\\s+)?${CONDITION}\\b`, 'gi'),
+  /\byou(?:'re| are) sick\b/gi,
+  new RegExp(`\\byou (?:may|might) have\\s+(?:(?:a|an)\\s+)?${CONDITION}\\b`, 'gi'),
+  /\byour results are (?:bad|dangerous|worrying)\b/gi,
+];
+
 const COUNT = '(?:\\b\\d{1,3}(?:,\\d{3})+|\\b\\d+(?:\\.\\d+)?(?:\\s?[km]\\b|\\s(?:thousand|million))?|\\b(?:thousands|millions) of)';
 
 export const SOCIAL_PROOF: RegExp[] = [
@@ -155,6 +167,12 @@ function banned(s: string): Problem[] {
       add('medical-claim', m);
     }
   }
+  for (const pattern of NON_WELLNESS) {
+    for (const m of straight.matchAll(pattern)) {
+      if (NEGATED.test(straight.slice(0, m.index))) continue;
+      add('wellness-wording', m);
+    }
+  }
   for (const pattern of SOCIAL_PROOF) {
     for (const m of straight.matchAll(pattern)) add('social-proof', m);
   }
@@ -167,7 +185,7 @@ export function checkPage(file: string, { text, attributes, footerText }: PageWo
   const problems = [text, ...attributes].flatMap(banned);
 
   if (footerText !== null) {
-    for (const needed of ['not diagnosis or treatment', '911']) {
+    for (const needed of ['not diagnosis or treatment', '911', '988']) {
       if (!footerText.includes(needed)) {
         problems.push({ rule: 'safety-line', snippet: `the site footer is missing "${needed}"` });
       }
