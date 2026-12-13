@@ -216,7 +216,7 @@ Write to me at gethealm@gmail.com.
     the day's food can arrive in the evening on days you log something, and you can turn that off too. Any other
     reminder, like bedtime, a rescan, a walk, or Check on me tomorrow, comes only if you ask for it.
 12. **When is it out?**
-    Healm is in beta now. Join the waitlist and you'll get an email the day it's in the App Store.
+    Healm is in testing now. Join the waitlist and you'll get an email the day it's in the App Store.
 
 ---
 
