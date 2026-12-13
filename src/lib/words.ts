@@ -4,7 +4,15 @@
  * system access: scripts/check-words.mjs reads dist/ and tests/words.test.ts feeds it samples.
  */
 
-export type RuleId = 'medical-claim' | 'social-proof' | 'emoji' | 'safety-line' | 'ai-label' | 'wellness-wording';
+export type RuleId =
+  | 'medical-claim'
+  | 'social-proof'
+  | 'emoji'
+  | 'safety-line'
+  | 'ai-label'
+  | 'wellness-wording'
+  | 'retired-wording'
+  | 'free-offer';
 
 export interface Problem {
   rule: RuleId;
@@ -18,6 +26,8 @@ export interface PageWords {
   attributes: string[];
   /** The visible text of the site footer, or null when the page has none. */
   footerText: string | null;
+  /** True when the page's JSON-LD has a `price` of 0 (a free offer: paid plans are coming). */
+  zeroPrice?: boolean;
 }
 
 export const AI_LABEL = 'AI-generated face for demo';
@@ -62,13 +72,16 @@ const META_WORDS = /^(?:description|title|(?:og|twitter):(?:description|title|im
 const JSON_LD_TEXT_KEYS = new Set(['name', 'description', 'text', 'headline', 'alternativeName']);
 
 /** Pushes the string values of the text keys, at any depth. URLs, @type, @context and prices are not text keys. */
-function collectJsonLd(value: unknown, out: string[]): void {
+function collectJsonLd(value: unknown, out: string[], flags: { zeroPrice: boolean }): void {
   if (Array.isArray(value)) {
-    for (const item of value) collectJsonLd(item, out);
+    for (const item of value) collectJsonLd(item, out, flags);
   } else if (value && typeof value === 'object') {
     for (const [key, item] of Object.entries(value)) {
+      if (key === 'price' && (typeof item === 'string' || typeof item === 'number') && /^0*(?:\.0*)?$/.test(String(item).trim()) && String(item).trim() !== '') {
+        flags.zeroPrice = true;
+      }
       if (JSON_LD_TEXT_KEYS.has(key) && typeof item === 'string') out.push(clean(item));
-      else collectJsonLd(item, out);
+      else collectJsonLd(item, out, flags);
     }
   }
 }
@@ -77,10 +90,11 @@ export function extractPage(html: string): PageWords {
   // One pass, so a "<!--" inside a script cannot swallow the page. JSON-LD is a script: its text
   // (what search results show) is read first, then the script is stripped like any other.
   const attributes: string[] = [];
+  const flags = { zeroPrice: false };
   const body = html.replace(/<!--[\s\S]*?-->|<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi, (_all, tag, attrs, inner) => {
     if (tag?.toLowerCase() === 'script' && /\btype\s*=\s*["']?application\/ld\+json\b/i.test(attrs)) {
       try {
-        collectJsonLd(JSON.parse(inner), attributes);
+        collectJsonLd(JSON.parse(inner), attributes, flags);
       } catch {
         // Not valid JSON: say so, so the page gets fixed rather than silently unchecked.
         attributes.push('invalid JSON-LD');
@@ -109,7 +123,7 @@ export function extractPage(html: string): PageWords {
     break;
   }
 
-  return { text: visible(body), attributes, footerText };
+  return { text: visible(body), attributes, footerText, zeroPrice: flags.zeroPrice };
 }
 
 // Patterns are matched against text with curly apostrophes made straight.
@@ -150,7 +164,20 @@ export const NON_WELLNESS: RegExp[] = [
   /\byour results are (?:bad|dangerous|worrying)\b/gi,
 ];
 
-const COUNT = '(?:\\b\\d{1,3}(?:,\\d{3})+|\\b\\d+(?:\\.\\d+)?(?:\\s?[km]\\b|\\s(?:thousand|million))?|\\b(?:thousands|millions) of)';
+/**
+ * Wording the December 12, 2026 audit removed: a stand-in for a doctor, features that do not exist, and a free
+ * offer (paid plans are coming). "see a doctor" and "call 911" stay allowed.
+ */
+export const RETIRED_WORDING: RegExp[] = [
+  /\bnot your doctor\b/gi,
+  /\bfind(?:ing)? out you(?:'re| are) fine\b/gi,
+  /\bprescriptions? delivered\b/gi,
+  /\bcomes? to your (?:home|house|door)\b/gi,
+  // Not the terms' "free to use in this version": that is true today and tied to a version.
+  /\bfree to use\b(?! in this version)/gi,
+];
+
+const COUNT ='(?:\\b\\d{1,3}(?:,\\d{3})+|\\b\\d+(?:\\.\\d+)?(?:\\s?[km]\\b|\\s(?:thousand|million))?|\\b(?:thousands|millions) of)';
 
 export const SOCIAL_PROOF: RegExp[] = [
   /[★☆⭐✩✪✭✮✯]/g,
@@ -201,13 +228,17 @@ function banned(s: string): Problem[] {
   for (const pattern of SOCIAL_PROOF) {
     for (const m of straight.matchAll(pattern)) add('social-proof', m);
   }
+  for (const pattern of RETIRED_WORDING) {
+    for (const m of straight.matchAll(pattern)) add('retired-wording', m);
+  }
   for (const m of straight.matchAll(EMOJI)) add('emoji', m);
   return problems;
 }
 
 /** Every problem on one page. `file` is its path inside dist/. */
-export function checkPage(file: string, { text, attributes, footerText }: PageWords): Problem[] {
+export function checkPage(file: string, { text, attributes, footerText, zeroPrice }: PageWords): Problem[] {
   const problems = [text, ...attributes].flatMap(banned);
+  if (zeroPrice) problems.push({ rule: 'free-offer', snippet: 'the structured data has an offer with a price of 0' });
 
   if (footerText !== null) {
     for (const needed of ['not diagnosis or treatment', '911', '988']) {
