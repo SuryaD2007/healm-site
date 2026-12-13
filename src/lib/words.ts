@@ -4,7 +4,7 @@
  * system access: scripts/check-words.mjs reads dist/ and tests/words.test.ts feeds it samples.
  */
 
-export type RuleId = 'medical-claim' | 'social-proof' | 'emoji' | 'safety-line' | 'ai-label';
+export type RuleId = 'medical-claim' | 'social-proof' | 'emoji' | 'safety-line' | 'ai-label' | 'wellness-wording';
 
 export interface Problem {
   rule: RuleId;
@@ -59,11 +59,36 @@ export function attributesOf(tag: string): Map<string, string> {
 
 const META_WORDS = /^(?:description|title|(?:og|twitter):(?:description|title|image:alt|site_name))$/i;
 
-export function extractPage(html: string): PageWords {
-  // One pass, so a "<!--" inside a script cannot swallow the page. JSON-LD is a script.
-  const body = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ');
+const JSON_LD_TEXT_KEYS = new Set(['name', 'description', 'text', 'headline', 'alternativeName']);
 
+/** Pushes the string values of the text keys, at any depth. URLs, @type, @context and prices are not text keys. */
+function collectJsonLd(value: unknown, out: string[]): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectJsonLd(item, out);
+  } else if (value && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      if (JSON_LD_TEXT_KEYS.has(key) && typeof item === 'string') out.push(clean(item));
+      else collectJsonLd(item, out);
+    }
+  }
+}
+
+export function extractPage(html: string): PageWords {
+  // One pass, so a "<!--" inside a script cannot swallow the page. JSON-LD is a script: its text
+  // (what search results show) is read first, then the script is stripped like any other.
   const attributes: string[] = [];
+  const body = html.replace(/<!--[\s\S]*?-->|<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi, (_all, tag, attrs, inner) => {
+    if (tag?.toLowerCase() === 'script' && /\btype\s*=\s*["']?application\/ld\+json\b/i.test(attrs)) {
+      try {
+        collectJsonLd(JSON.parse(inner), attributes);
+      } catch {
+        // Not valid JSON: say so, so the page gets fixed rather than silently unchecked.
+        attributes.push('invalid JSON-LD');
+      }
+    }
+    return ' ';
+  });
+
   for (const [tag] of body.matchAll(TAG)) {
     if (tag.startsWith('</')) continue;
     const found = attributesOf(tag);
@@ -113,6 +138,18 @@ export const MEDICAL_CLAIMS: RegExp[] = [
   new RegExp(`\\bHealm is (?:a|an|your)\\s+(?:[\\w-]+\\s+)?${CLINICIAN}\\b`, 'gi'),
 ];
 
+const CONDITION =
+  '(?:diseases?|conditions?|disorders?|infections?|illness(?:es)?|syndromes?|deficienc(?:y|ies)|cancer|diabetes|depression|anxiety disorders?|the flu|strep|covid|eczema|acne|rosacea|psoriasis|alopecia)';
+
+/** Wellness wording only: never name a condition as the reader's, never "abnormal". */
+export const NON_WELLNESS: RegExp[] = [
+  /\babnormal(?:ity|ities)?\b/gi,
+  new RegExp(`\\byou have\\s+(?:(?:a|an)\\s+)?${CONDITION}\\b`, 'gi'),
+  /\byou(?:'re| are) sick\b/gi,
+  new RegExp(`\\byou (?:may|might) have\\s+(?:(?:a|an)\\s+)?${CONDITION}\\b`, 'gi'),
+  /\byour results are (?:bad|dangerous|worrying)\b/gi,
+];
+
 const COUNT = '(?:\\b\\d{1,3}(?:,\\d{3})+|\\b\\d+(?:\\.\\d+)?(?:\\s?[km]\\b|\\s(?:thousand|million))?|\\b(?:thousands|millions) of)';
 
 export const SOCIAL_PROOF: RegExp[] = [
@@ -155,6 +192,12 @@ function banned(s: string): Problem[] {
       add('medical-claim', m);
     }
   }
+  for (const pattern of NON_WELLNESS) {
+    for (const m of straight.matchAll(pattern)) {
+      if (NEGATED.test(straight.slice(0, m.index))) continue;
+      add('wellness-wording', m);
+    }
+  }
   for (const pattern of SOCIAL_PROOF) {
     for (const m of straight.matchAll(pattern)) add('social-proof', m);
   }
@@ -167,7 +210,7 @@ export function checkPage(file: string, { text, attributes, footerText }: PageWo
   const problems = [text, ...attributes].flatMap(banned);
 
   if (footerText !== null) {
-    for (const needed of ['not diagnosis or treatment', '911']) {
+    for (const needed of ['not diagnosis or treatment', '911', '988']) {
       if (!footerText.includes(needed)) {
         problems.push({ rule: 'safety-line', snippet: `the site footer is missing "${needed}"` });
       }
