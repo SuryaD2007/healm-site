@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findPrices } from '../src/lib/prices.ts';
 import { checkPage, extractPage } from '../src/lib/words.ts';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
@@ -23,8 +24,15 @@ if (pages.length === 0) {
 
 let count = 0;
 for (const file of pages) {
-  for (const { rule, snippet } of checkPage(file, extractPage(readFileSync(join(dist, file), 'utf8')))) {
+  const words = extractPage(readFileSync(join(dist, file), 'utf8'));
+  for (const { rule, snippet } of checkPage(file, words)) {
     console.log(`${file}: ${rule}: ${snippet}`);
+    count += 1;
+  }
+  // Prices live in the app and the App Store only (src/lib/prices.ts).
+  const prices = new Set([words.text, ...words.attributes].flatMap((t) => findPrices(t).map((p) => p.snippet)));
+  for (const snippet of prices) {
+    console.log(`${file}: price: ${snippet}`);
     count += 1;
   }
 }
