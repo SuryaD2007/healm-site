@@ -42,13 +42,13 @@ export function decodeEntities(s: string): string {
 const clean = (s: string) => decodeEntities(s).replace(/[­​]/g, '').replace(/\s+/g, ' ').trim();
 
 // A tag, allowing ">" inside quoted attribute values.
-const TAG = /<[a-zA-Z/!](?:[^<>"']|"[^"]*"|'[^']*')*>/g;
+export const TAG = /<[a-zA-Z/!](?:[^<>"']|"[^"]*"|'[^']*')*>/g;
 // Formatting tags sit inside words and sentences; every other tag separates them.
 const INLINE = /^<\/?(?:b|i|em|strong|u|mark|small)[\s/>]/i;
 
 const visible = (html: string) => clean(html.replace(TAG, (tag) => (INLINE.test(tag) ? '' : ' ')));
 
-function attributesOf(tag: string): Map<string, string> {
+export function attributesOf(tag: string): Map<string, string> {
   const found = new Map<string, string>();
   const body = tag.replace(/^<[^\s/>]+/, '');
   for (const m of body.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
@@ -192,7 +192,7 @@ export function checkPage(file: string, { text, attributes, footerText }: PageWo
   const problems = [text, ...attributes].flatMap(banned);
 
   if (footerText !== null) {
-    for (const needed of ['not diagnosis or treatment', '911']) {
+    for (const needed of ['not diagnosis or treatment', '911', '988']) {
       if (!footerText.includes(needed)) {
         problems.push({ rule: 'safety-line', snippet: `the site footer is missing "${needed}"` });
       }
