@@ -1,6 +1,8 @@
 // The words rules for the built pages (src/lib/words.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { AI_LABEL, checkPage, decodeEntities, extractPage, type RuleId } from '../src/lib/words.ts';
 
 const check = (html: string, file = 'page.html') => checkPage(file, extractPage(html));
@@ -143,4 +145,20 @@ test('index.html must show the AI face label as visible text', () => {
   assert.deepEqual(check(`<p>${AI_LABEL}</p>`, 'index.html'), []);
   assert.deepEqual(rules(`<div aria-label="${AI_LABEL}"></div>`, 'index.html'), ['ai-label']);
   assert.deepEqual(check('<p>Support</p>', 'support.html'), []);
+});
+
+test('CLAUDE.md Words section states the December 12 rules', () => {
+  const claude = readFileSync(fileURLToPath(new URL('../CLAUDE.md', import.meta.url)), 'utf8');
+  const start = claude.indexOf('## Words');
+  const end = claude.indexOf('## Skills');
+  assert.ok(start >= 0 && end > start, 'CLAUDE.md must have a Words section before Skills');
+  const words = claude.slice(start, end);
+  const phrases: Array<[string, string]> = [
+    ['No prices on the site', 'rule 1 (no prices on the site)'],
+    ['Wellness wording only', 'rule 2 (wellness wording only)'],
+    ['Describe only what exists', 'rule 3 (describe only what exists)'],
+  ];
+  for (const [phrase, rule] of phrases) {
+    assert.ok(words.includes(phrase), `CLAUDE.md Words section is missing ${rule}: "${phrase}"`);
+  }
 });

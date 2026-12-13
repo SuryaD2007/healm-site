@@ -20,6 +20,7 @@ path because the App Store links to it. Edit it in place only; never move, renam
 - No other heavy library without asking the owner.
 - Commands: `npm run dev` (Astro 7 runs it as a daemon: `npx astro dev stop` / `status` / `logs`),
   `npm run build`, `npm run check`, `npm run poster` (with the dev server running).
+- Bundle check: `npm run build && node scripts/check-bundle.mjs` fails if three.js loads before first paint or the eager JS passes its gzip budget.
 - The hero's 3D: `src/three/head.ts` builds a generic bust from simple shapes and samples it as scan lines
   (seeded, so it is the same every time); `src/three/HeadScene.tsx` draws it; `src/scripts/hero.ts` decides
   when to load it. Change anything that affects the first frame (shape, camera, light, point size), then run
@@ -40,14 +41,21 @@ path because the App Store links to it. Edit it in place only; never move, renam
 ## Tests and build
 
 - `npm test`: runs `node --test` over `tests/scan.test.ts`, `tests/media.test.ts`, `tests/v3.test.ts`,
-  `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts` and
-  `tests/support-beta.test.ts`.
+  `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts`,
+  `tests/support-beta.test.ts` and `tests/head.test.ts`.
 - `npm run build`: `astro build`, the static site into `dist/`.
 - `node scripts/check-words.mjs` (run after `npm run build`): checks the built pages for medical claims, fake
   social proof, emoji, the footer's safety line and the AI face label (rules in `src/lib/words.ts`).
+- `node scripts/check-head.mjs` (run after `npm run build`): checks each built page's share and search tags (title,
+  description, canonical, Open Graph, JSON-LD without ratings, sitemap, robots.txt; rules in `src/lib/head-check.ts`,
+  which names the site's address, so change it there too for a custom domain).
+- `node scripts/check-third-party.mjs` (run after `npm run build`): fails if a built page would load anything from
+  another server; only the waitlist's `fetch` is allowed (rules in `src/lib/third-party.ts`).
 - `npm run check`: `astro check` (types and Astro diagnostics).
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
 - Before merging, `npm test` and `npm run build` must both pass.
+- Checking the build: `npm run build && node scripts/check-dist.mjs` (pages, internal links, image alt text, one h1,
+  waitlist form labels). It warns, not fails, while the waitlist URL is the REPLACE-WITH placeholder.
 
 ## Design rules (from the app)
 
@@ -111,6 +119,16 @@ Swift file it came from. Change the app first, then the tokens.
 - No fake testimonials, reviews, ratings or user counts.
 - Apple's App Store badge only as Apple supplies it (`public/badges/`), at least 40 px tall.
 - Privacy page words change only with the owner's approval. The app repo's `docs/site/` is their source.
+- **No prices on the site.** Healm's prices live only in the app repo (`docs/PRICING.md`, `plans.json`,
+  `Healm.storekit`) and App Store Connect. The site shows no plan, Cuff, doctor-review or video-visit price, no
+  "$0" and no discount. Video visits have no price yet: never write one. The only dollar figures allowed are the
+  cited facts already on the page: urgent care's average $220 and the founder's own $300 story.
+- **Wellness wording only.** Never say "abnormal". Never say "you have X" or name a disease or condition as the
+  reader's. Never say "you're sick". Healm gives information, not diagnosis or treatment, and never talks anyone
+  out of the ER: emergencies mean call 911.
+- **Describe only what exists.** The Healm Cuff, booking a doctor, video visits and home visits are not launched.
+  They may appear only as future items on the roadmap ("Coming next" or "Later"), never as something you can do
+  today.
 
 ## Skills
 
@@ -151,3 +169,6 @@ Project skills in `.claude/skills/` (sources, commits and licenses in docs/SKILL
 - Never commit `.env*`, `.claude/settings.local.json` or keys.
 - No medical claims, no fake testimonials, reviews or user counts.
 - No shadows, no gradients, no emoji.
+- Never show a price on the site: prices live in the app repo and App Store Connect only.
+- Never say "abnormal", "you have X" or "you're sick", and never talk anyone out of the ER: emergencies mean call 911.
+- Never describe the Cuff, doctor booking, video visits or home visits as available today; only as "Coming next" or "Later".
