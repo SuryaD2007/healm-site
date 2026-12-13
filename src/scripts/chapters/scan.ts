@@ -10,12 +10,18 @@
  * Words and the phone move on one GSAP timeline, scrubbed by the scroll. The head, the regions, the Body
  * view, the sweep and the ring are pure functions of the timeline's progress (drive), so scrolling back
  * up plays everything in reverse. The pin is shorter on narrow screens.
+ *
+ * The camera eases in on each scan (src/lib/scan-focus.ts: FOCUS, focusAt) and the rest of the head dims
+ * while one is lit (the scene's shader). With a mouse, the points near the cursor move away from it and
+ * drift back: the pointer handler only hands the scene the cursor, once a frame.
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { REGION } from '@/three/head';
 import { heroState } from '@/scripts/hero-state';
 import { startSmoothScroll } from '@/scripts/smooth';
+import { prefersReducedMotion } from '@/lib/motion';
+import { FOCUS, FOCUS_HOME, focusAt, mapAnchor, type Focus } from '@/lib/scan-focus';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,6 +30,11 @@ type Scan = 'skin' | 'hair' | 'body';
 
 /** Where each label points, as a share of the stage: points on the head's right side, so leaders run right. */
 const ANCHORS: Record<Scan, [number, number]> = { skin: [0.6, 0.5], hair: [0.56, 0.21], body: [0.74, 0.82] };
+/** The camera each anchor was placed under (the hero framing, or the Body view); leaders follow the camera
+ * from there to the scan's focus. */
+const ANCHOR_VIEW: Record<Scan, Focus> = { skin: FOCUS_HOME, hair: FOCUS_HOME, body: FOCUS.body };
+/** While the head is on the stage and the chapter has it: the hover ripple's window, as progress. */
+const RIPPLE_WINDOW: [number, number] = [0.03, 0.82];
 /** When each scan has the stage, as timeline progress: rise, hold, fall. */
 const PHASES: Record<Scan, [number, number, number, number]> = {
   skin: [0.16, 0.22, 0.34, 0.42],
@@ -90,7 +101,7 @@ export function setupScanSequence() {
   })) as Record<Scan, SVGGElement>;
   svg.append(sweep, ...Object.values(leaders));
 
-  const geo = { cx: 0, cy: 0, ss: 0, end: { dx: 0, dy: 0, s: 1 }, leaderLen: { skin: 0, hair: 0, body: 0 } as Record<Scan, number> };
+  const geo = { cx: 0, cy: 0, ss: 0, vx: 0, vy: 0, end: { dx: 0, dy: 0, s: 1 }, leaderLen: { skin: 0, hair: 0, body: 0 } as Record<Scan, number> };
   const wide = () => window.innerWidth >= 1100;
 
   /** Measures the stage and places everything round it. Runs on every refresh (load, resize). */
@@ -102,7 +113,8 @@ export function setupScanSequence() {
     const vh = Math.min(box.height, window.innerHeight);
     const sx = r.left - box.left, sy = r.top - box.top, ss = r.width;
     const cx = sx + ss / 2, cy = sy + ss / 2;
-    Object.assign(geo, { cx, cy, ss });
+    // Where the stage sits on screen while the pin holds the sequence at the top (for the hover ripple).
+    Object.assign(geo, { cx, cy, ss, vx: r.left, vy: sy });
     const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter')) || 16;
     const css = chapter.style;
 
@@ -120,7 +132,7 @@ export function setupScanSequence() {
 
     // Labels to the right of the ring, level with what they point at, and a leader from the head to each.
     for (const k of ['skin', 'hair', 'body'] as Scan[]) {
-      const [ax, ay] = ANCHORS[k];
+      const [ax, ay] = mapAnchor(ANCHORS[k], ANCHOR_VIEW[k], FOCUS[k]);
       const x1 = sx + ax * ss, y1 = sy + ay * ss;
       const lx = sx + ss + 28, ly = y1;
       labels[k].style.setProperty('--lx', `${lx}px`);
@@ -164,6 +176,8 @@ export function setupScanSequence() {
 
   /** The 3D head, the regions, the Body view, the sweep and the ring, from the timeline's progress. */
   let lastSweep = -1;
+  const focus = new Float64Array(6);
+  const hover = matchMedia('(hover: hover) and (pointer: fine)').matches && !prefersReducedMotion();
   const drive = (p: number) => {
     // The phone's video (src/scripts/chapters/scan-video.ts) starts once the phone is in.
     chapter.dispatchEvent(new CustomEvent('scanprogress', { detail: p }));
@@ -179,6 +193,8 @@ export function setupScanSequence() {
     scene?.setRegion(REGION.ears, 0.4 * hair);
     scene?.setRegion(REGION.body, 0.75 * body);
     scene?.setBody(body);
+    scene?.setFocus(focusAt(p, focus));
+    if (hover) scene?.setRipple(p > RIPPLE_WINDOW[0] && p < RIPPLE_WINDOW[1]);
 
     const a = clamp((p - SWEEP[0]) / (SWEEP[1] - SWEEP[0])) * 360;
     sweep.setAttribute('transform', `rotate(${a.toFixed(2)} ${geo.cx} ${geo.cy})`);
@@ -257,6 +273,29 @@ export function setupScanSequence() {
   // A pin further down (the day strip, src/scripts/chapters/day-strip.ts) may have measured itself before this
   // pin added its spacer; measure everything again, in page order.
   ScrollTrigger.refresh();
+
+  // The hover ripple: only with a mouse (or a trackpad) and not under Reduce Motion; touch never sets it up.
+  // The handler keeps the last position; one frame callback hands it to the scene, from the measured stage
+  // (no layout reads here).
+  if (hover) {
+    let x = 0, y = 0, queued = false;
+    const flush = () => {
+      queued = false;
+      if (!geo.ss) return;
+      heroState.scene?.setCursor(((x - geo.vx) / geo.ss) * 2 - 1, 1 - ((y - geo.vy) / geo.ss) * 2);
+    };
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const p = tl.progress();
+      if (p <= RIPPLE_WINDOW[0] || p >= RIPPLE_WINDOW[1]) return;
+      x = e.clientX;
+      y = e.clientY;
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(flush);
+      }
+    }, { passive: true });
+  }
 
   // "How it works" and "Scroll to scan" land a little way into the chapter, not on the hero again.
   document.querySelectorAll<HTMLAnchorElement>('a[href$="#scan"]').forEach((a) =>
