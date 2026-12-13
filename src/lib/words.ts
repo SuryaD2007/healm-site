@@ -185,7 +185,7 @@ export function checkPage(file: string, { text, attributes, footerText }: PageWo
   const problems = [text, ...attributes].flatMap(banned);
 
   if (footerText !== null) {
-    for (const needed of ['not diagnosis or treatment', '911']) {
+    for (const needed of ['not diagnosis or treatment', '911', '988']) {
       if (!footerText.includes(needed)) {
         problems.push({ rule: 'safety-line', snippet: `the site footer is missing "${needed}"` });
       }
