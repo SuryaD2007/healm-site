@@ -17,7 +17,7 @@ const textProblems = (s: Record<string, Src>) =>
   Object.entries(s).filter(([, v]) => !v.name.trim() || !v.rest.trim().endsWith('.')).map(([id]) => id);
 const unusedIds = (s: Record<string, Src>, src: string) => Object.keys(s).filter((id) => !new RegExp(`SOURCES\\.${id}\\b`).test(src));
 const unknownCites = (s: Record<string, Src>, src: string) =>
-  [...new Set([...src.matchAll(/SOURCES\.([A-Za-z0-9_]+)/g)].map((m) => m[1]))].filter((id) => !(id in s));
+  [...new Set([...src.matchAll(/SOURCES\.(?!md\b)([A-Za-z0-9_]+)/g)].map((m) => m[1]))].filter((id) => !(id in s));
 
 const good: Src = { name: 'Made Up Institute', href: 'https://example.test/a', rest: ', 2020.' };
 
