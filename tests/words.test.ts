@@ -43,12 +43,11 @@ test('negated and honest forms pass, with either apostrophe', () => {
     'Results are not a diagnosis.',
     'Healm does not diagnose, treat or cure.',
     'Healm is not a doctor.',
-    'Healm is not your doctor yet.',
     'It never replaces your doctor and is not FDA approved.',
     'Is Healm a doctor?',
-    'For emergencies or anything serious, see a doctor. Healm tells you when.',
-    'Book a licensed doctor online, and get prescriptions delivered.',
-    'Should I see a doctor for this sore throat? Colds usually get better on their own.',
+    'For emergencies or anything serious, see a doctor or call 911.',
+    'Video visits with a licensed clinician, through a telehealth partner.',
+    'Should I see a doctor for this sore throat? Most sore throats get better on their own.',
     'Keep your Apple ID secure. An accurate, curated record.',
     'The medicine and the FDA label Healm looked up for it.',
   ]);
@@ -202,12 +201,32 @@ test('wellness wording passes, and negated forms pass', () => {
   passes([
     'See a doctor today if it’s hard to swallow, you have a high fever, or it isn’t getting better.',
     'Only add information and photos that are yours, or that you have the right to share.',
-    'Healm is not your doctor yet.',
-    'Colds usually get better on their own.',
+    'Most sore throats get better on their own.',
+    'A quick health question can cost a clinic visit.',
     'outside the report’s range',
     'Nothing here is not abnormal.',
     'You have a question? Ask.',
   ]);
+});
+
+test('wording the December 12 audit removed is flagged', () => {
+  fails('retired-wording', [
+    'Healm is not your doctor yet.',
+    'Finding out you’re fine is expensive.',
+    'A lot of time and money to find out you’re fine.',
+    'Book a licensed doctor online, and get prescriptions delivered.',
+    'A doctor who comes to your home.',
+    'Coming to the App Store. Free to use.',
+  ]);
+  fails('retired-wording', ['Free to use']);
+  assert.deepEqual(rules('<meta name="description" content="Free to use">'), ['retired-wording']);
+  passes(['Healm is not a doctor.', 'Free while in beta.', 'Healm is free to use in this version.', 'If you can’t breathe, call 911.']);
+});
+
+test('a price of 0 in structured data is flagged, real prices are not', () => {
+  const offer = (price: unknown) => ld(JSON.stringify({ '@type': 'MobileApplication', name: 'Healm', offers: { '@type': 'Offer', price, priceCurrency: 'USD' } }));
+  for (const price of ['0', 0, '0.00']) assert.deepEqual(rules(offer(price)), ['free-offer'], String(price));
+  for (const price of ['4.99', 10, '10.00', '']) assert.deepEqual(rules(offer(price)), [], String(price));
 });
 
 test('CLAUDE.md Words section states the December 12 rules', () => {

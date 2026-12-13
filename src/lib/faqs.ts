@@ -51,6 +51,6 @@ export const faqs = [
   },
   {
     q: 'When is it out?',
-    a: 'Healm is in beta now. Join the waitlist and you’ll get an email the day it’s in the App Store.',
+    a: 'Healm is in testing now. Join the waitlist and you’ll get an email the day it’s in the App Store.',
   },
 ] as const;
