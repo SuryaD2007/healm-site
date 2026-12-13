@@ -180,6 +180,36 @@ test('a comment opener inside a JSON-LD string does not swallow the page', () =>
   assert.ok(rules(html).includes('medical-claim'));
 });
 
+test('non-wellness wording is flagged', () => {
+  fails('wellness-wording', [
+    'This looks abnormal.',
+    'An abnormality in your skin.',
+    'You have a condition.',
+    'You have eczema.',
+    'you have an infection',
+    'You have the flu.',
+    'You’re sick.',
+    'You are sick.',
+    'You may have rosacea.',
+    'You might have a deficiency.',
+    'Your results are dangerous.',
+    'Your results are worrying.',
+    'ABNORMAL readings',
+  ]);
+});
+
+test('wellness wording passes, and negated forms pass', () => {
+  passes([
+    'See a doctor today if it’s hard to swallow, you have a high fever, or it isn’t getting better.',
+    'Only add information and photos that are yours, or that you have the right to share.',
+    'Healm is not your doctor yet.',
+    'Colds usually get better on their own.',
+    'outside the report’s range',
+    'Nothing here is not abnormal.',
+    'You have a question? Ask.',
+  ]);
+});
+
 test('CLAUDE.md Words section states the December 12 rules', () => {
   const claude = readFileSync(fileURLToPath(new URL('../CLAUDE.md', import.meta.url)), 'utf8');
   const start = claude.indexOf('## Words');
