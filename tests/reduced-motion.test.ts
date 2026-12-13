@@ -86,12 +86,6 @@ const sources = new Map(
  * Add a file here only if no path loads it without passing that check.
  */
 const CHECKED_BY_CALLER: Record<string, { caller: string; specifier: string; gate: RegExp }> = {
-  // GSAP pin, scrub and the smooth scroll to #scan. ScanChapter shows the plain section instead.
-  'src/scripts/chapters/scan.ts': {
-    caller: 'src/components/chapters/ScanChapter.astro',
-    specifier: '@/scripts/chapters/scan',
-    gate: /if \(prefersReducedMotion\(\)/,
-  },
   // GSAP pin and scrub of the day strip. day.ts returns before it loads anything.
   'src/scripts/chapters/day-strip.ts': {
     caller: 'src/scripts/chapters/day.ts',
