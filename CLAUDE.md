@@ -52,6 +52,8 @@ path because the App Store links to it. Edit it in place only; never move, renam
   which names the site's address, so change it there too for a custom domain).
 - `node scripts/check-third-party.mjs` (run after `npm run build`): fails if a built page would load anything from
   another server; only the waitlist's `fetch` is allowed (rules in `src/lib/third-party.ts`).
+- `node scripts/check-hidden-links.mjs` (run after `npm run build`): fails if a public page links to a noindex page
+  (investors, the tools; rules in `src/lib/hidden-links.ts`, known exceptions in the script's `KNOWN` list).
 - `npm run check`: `astro check` (types and Astro diagnostics).
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
 - Before merging, `npm test` and `npm run build` must both pass.
