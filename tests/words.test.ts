@@ -130,13 +130,14 @@ test('a snippet carries the match and about 40 characters around it', () => {
 });
 
 const footer = (line: string) => `<footer class="site-footer theme-dark"><p>${line}</p></footer>`;
-const SAFETY = 'Healm gives health information, not diagnosis or treatment. In an emergency, call 911.';
+const SAFETY = 'Healm gives health information, not diagnosis or treatment. In an emergency, call 911. If you are thinking about harming yourself, call or text 988.';
 
 test('the site footer must carry the safety line itself', () => {
   assert.deepEqual(check(`<main></main>${footer(SAFETY)}`), []);
   // The body saying it does not count.
-  assert.deepEqual(rules(`<p>${SAFETY}</p>${footer('© Healm')}`), ['safety-line', 'safety-line']);
-  assert.deepEqual(rules(footer('Information, not diagnosis or treatment.')), ['safety-line']);
+  assert.deepEqual(rules(`<p>${SAFETY}</p>${footer('© Healm')}`), ['safety-line', 'safety-line', 'safety-line']);
+  assert.deepEqual(rules(footer('Information, not diagnosis or treatment.')), ['safety-line', 'safety-line']);
+  assert.deepEqual(rules(footer('Healm gives health information, not diagnosis or treatment. In an emergency, call 911.')), ['safety-line']);
   // Pages without the site footer are not asked for it.
   assert.deepEqual(check('<footer class="card-foot">x</footer>'), []);
 });
