@@ -38,7 +38,6 @@ const structured = [
     description,
     url: home,
     image: new URL(url('apple-touch-icon.png'), Astro.site).href,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     ...(appStoreUrl ? { downloadUrl: appStoreUrl, installUrl: appStoreUrl } : {}),
   },
   {
