@@ -93,7 +93,7 @@ export function extractPage(html: string): PageWords {
  * A negation that governs the claim right after it: "not a", "doesn't", "does not diagnose, treat, or".
  * Anything else in between ("not only", "No waiting:") leaves the claim standing.
  */
-const NEGATED =
+export const NEGATED =
   /(?:\b(?:not|never|no|cannot)|n't)\s+(?:(?:a|an|your|the|be|being|meant to|intended to|designed to|able to)\s+)*(?:(?:diagnose|treat|cure|prevent|prescribe|replace)(?:\s*,\s*|\s+)(?:(?:or|and|nor)\s+)?)*$/i;
 
 const CLINICIAN = '(?:doctor|clinician|physician|dermatologist|therapist)';

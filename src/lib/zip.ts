@@ -23,7 +23,48 @@ export function crc32(data: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** The archive's bytes. `date` is every entry's modified time (local, as zip stores it). */
+/** Reads an archive made by zip(): stored entries only. Throws on a bad signature, compression or a CRC mismatch. */
+export function readZip(bytes: Uint8Array): ZipEntry[] {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const dec = new TextDecoder();
+  let end = -1;
+  for (let i = bytes.length - 22; i >= 0; i--) {
+    if (v.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new Error('not a zip: no end-of-central-directory record');
+  const count = v.getUint16(end + 10, true);
+  let at = v.getUint32(end + 16, true);
+  const out: ZipEntry[] = [];
+  for (let n = 0; n < count; n++) {
+    if (at + 46 > bytes.length || v.getUint32(at, true) !== 0x02014b50) {
+      throw new Error(`bad zip: central directory header ${n} has a wrong signature`);
+    }
+    const method = v.getUint16(at + 10, true);
+    const crc = v.getUint32(at + 16, true);
+    const size = v.getUint32(at + 24, true);
+    const nameLen = v.getUint16(at + 28, true);
+    const extraLen = v.getUint16(at + 30, true);
+    const commentLen = v.getUint16(at + 32, true);
+    const local = v.getUint32(at + 42, true);
+    const name = dec.decode(bytes.subarray(at + 46, at + 46 + nameLen));
+    if (method !== 0) throw new Error(`unsupported zip: ${name} uses compression method ${method}, only stored (0) is read`);
+    if (local + 30 > bytes.length || v.getUint32(local, true) !== 0x04034b50) {
+      throw new Error(`bad zip: ${name} has a wrong local header signature`);
+    }
+    const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    if (start + size > bytes.length) throw new Error(`bad zip: ${name} runs past the end of the file`);
+    const data = bytes.slice(start, start + size);
+    if (crc32(data) !== crc) throw new Error(`bad zip: CRC mismatch for ${name}`);
+    out.push({ name, data });
+    at += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}
+
+/** The archive's bytes.`date` is every entry's modified time (local, as zip stores it). */
 export function zip(entries: ZipEntry[], date = new Date(2026, 11, 1, 12, 0, 0)): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder();
   const dosTime = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
