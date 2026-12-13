@@ -148,6 +148,38 @@ test('index.html must show the AI face label as visible text', () => {
   assert.deepEqual(check('<p>Support</p>', 'support.html'), []);
 });
 
+const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
+
+test('JSON-LD names, descriptions and answers are read', () => {
+  const page = ld(
+    JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'MobileApplication', name: 'Healm', description: 'Scans your skin.', url: 'https://example.com/a', offers: { price: '0', priceCurrency: 'USD' } },
+        { '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: 'Is it free?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, to start.' } }] },
+      ],
+    }),
+  );
+  const { attributes } = extractPage(page);
+  for (const s of ['Healm', 'Scans your skin.', 'Is it free?', 'Yes, to start.']) assert.ok(attributes.includes(s), s);
+  assert.ok(!attributes.some((a) => a.includes('http') || a === '0' || a === 'USD' || a === 'FAQPage'));
+});
+
+test('a medical claim in JSON-LD is flagged', () => {
+  const html = ld('{"@type":"Answer","text":"Healm diagnoses your skin"}');
+  assert.ok(rules(html).includes('medical-claim'));
+});
+
+test('invalid JSON-LD does not throw', () => {
+  assert.deepEqual(extractPage(ld('{ nope')).attributes, ['invalid JSON-LD']);
+});
+
+test('a comment opener inside a JSON-LD string does not swallow the page', () => {
+  const html = `${ld('{"description":"a <!-- b"}')}<p>Healm diagnoses your skin.</p>`;
+  assert.ok(extractPage(html).attributes.includes('a <!-- b'));
+  assert.ok(rules(html).includes('medical-claim'));
+});
+
 test('non-wellness wording is flagged', () => {
   fails('wellness-wording', [
     'This looks abnormal.',

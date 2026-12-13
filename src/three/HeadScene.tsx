@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { createRoot } from 'react-dom/client';
 import * as THREE from 'three';
 import type { HeadPoints } from './head';
+import { DIM, REGION_FULL, RIPPLE, rippleStrength } from '../lib/scan-focus';
 
 /** Where the head rests: facing forward, a touch off square so it does not look frozen. */
 const BASE_YAW = -0.1;
@@ -38,8 +39,17 @@ export interface SceneHandle {
   setRegion(region: number, amount: number): void;
   /** Hold the head still on its current frame (the pause button, WCAG 2.2.2), or let it move again. */
   setPaused(paused: boolean): void;
-  /** The Body view, 0 to 1: the camera pulls back and the shoulders come up out of the fade. */
+  /** The Body view, 0 to 1: the camera pulls back and the shoulders come up out of the fade. Once setFocus has
+   * been called the camera follows the focus instead (its body target is this pull-back) and this only lifts
+   * the shoulders. */
   setBody(amount: number): void;
+  /** The scan chapter's camera, [px, py, pz, tx, ty, tz] (src/lib/scan-focus.ts, focusAt). Copied, not kept. */
+  setFocus(focus: ArrayLike<number>): void;
+  /** The hover ripple on or off (a fine pointer that hovers, no Reduce Motion, inside the chapter). Off lets the
+   * points drift back. */
+  setRipple(on: boolean): void;
+  /** The cursor, in the stage's normalized device units (-1 to 1, y up). Call at most once a frame. */
+  setCursor(x: number, y: number): void;
   destroy(): void;
 }
 
@@ -76,6 +86,14 @@ function createBus(poster: boolean) {
     look: { yaw: 0, pitch: 0 },
     /** The Body view, 0 to 1. */
     body: 0,
+    /** The scan chapter's camera, once it drives it (src/lib/scan-focus.ts). */
+    focus: new Float32Array([0, 1.4, 6.4, 0, -0.14, 0]),
+    focusOn: false,
+    /** The hover ripple: the cursor (a vec2 uniform as is), whether it may push, whether it moved this frame. */
+    cursor: new Float32Array(2),
+    rippleOn: false,
+    cursorMoved: false,
+    ripple: 0,
   };
 }
 type Bus = ReturnType<typeof createBus>;
@@ -127,6 +145,12 @@ const vertexShader = /* glsl */ `
   uniform float uScanned;
   uniform float uGain;
   uniform float uBody;
+  uniform float uActive;
+  uniform float uDim;
+  uniform vec2 uCursor;
+  uniform float uRipple;
+  uniform float uRippleRadius;
+  uniform float uRippleAmp;
   uniform vec3 uInk;
   uniform vec3 uCool;
   uniform vec3 uMint;
@@ -157,7 +181,8 @@ const vertexShader = /* glsl */ `
     float filled = uTicks[tick];
     // A bright flash as the tick fills, settling to a faint tint for as long as the scan runs.
     float glow = filled < 0.0 ? 0.0 : max(exp(-max(uTime - filled, 0.0) * 1.7), uScanned) * step(filled, uTime + 0.001);
-    glow = max(glow, uRegions[int(aRegion + 0.5)]);
+    float own = uRegions[int(aRegion + 0.5)];
+    glow = max(glow, own);
     glow = max(glow, uPulse * (0.35 + 0.65 * front));
 
     // The shoulders fade out below the ring.
@@ -171,6 +196,22 @@ const vertexShader = /* glsl */ `
     float strength = mix(0.32, 1.0, aLine);
     vAlpha = clamp(light * mix(0.05, 1.0, front) * shimmer * strength * uGain, 0.0, 1.0) * fade * (0.7 + 0.3 * glow)
       + glow * 0.25 * front;
+    // While a scan is lit, the rest of the head steps back (scan-focus.ts, dimFor).
+    if (uActive > 0.0) {
+      vAlpha *= 1.0 - uDim * clamp(uActive / ${REGION_FULL.toFixed(4)}, 0.0, 1.0) * (1.0 - clamp(own / uActive, 0.0, 1.0));
+    }
+
+    // The hover ripple: points near the cursor move away from it on the stage (scan-focus.ts, rippleOffset).
+    if (uRipple > 0.0) {
+      vec2 away = ndc - uCursor;
+      away.x *= uAspect;
+      float d = length(away);
+      float q = clamp(1.0 - (d * d) / (uRippleRadius * uRippleRadius), 0.0, 1.0);
+      float push = uRippleAmp * q * q * uRipple;
+      away = d > 1e-5 ? away / d : vec2(0.0);
+      away.x /= uAspect;
+      gl_Position.xy += away * push * gl_Position.w;
+    }
 
     float size = uSize * mix(0.7 + 0.5 * aSeed, 0.85, aLine) * (0.75 + 0.55 * lambert) * (1.0 + 0.7 * glow);
     gl_PointSize = size * (6.6 / -mv.z);
@@ -201,6 +242,8 @@ function Head({ data, bus, onFirstFrame }: { data: HeadPoints; bus: Bus; onFirst
   const group = useRef<THREE.Group>(null);
   const firstFrame = useRef(false);
   const look = useRef({ yaw: 0, pitch: 0 });
+  /** The camera last set from the focus, so it is only set when it moves. */
+  const cam = useRef(new Float32Array(6).fill(NaN));
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
 
@@ -239,6 +282,12 @@ function Head({ data, bus, onFirstFrame }: { data: HeadPoints; bus: Bus; onFirst
           uOpacity: { value: 1 },
           uGain: { value: 1 },
           uBody: { value: 0 },
+          uActive: { value: 0 },
+          uDim: { value: DIM },
+          uCursor: { value: bus.cursor },
+          uRipple: { value: 0 },
+          uRippleRadius: { value: RIPPLE.radius },
+          uRippleAmp: { value: RIPPLE.amp },
           // The app's ink, action and scanTickFilled (src/styles/tokens.css).
           uInk: { value: color('#ECF2EF') },
           uCool: { value: color('#7FB6D1') },
@@ -262,15 +311,32 @@ function Head({ data, bus, onFirstFrame }: { data: HeadPoints; bus: Bus; onFirst
     material.dispose();
   }, [geometry, material]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, delta) => {
     const t = bus.now();
     // The Body view: the camera pulls back and down a little, so the bust fits inside the ring.
     const b = bus.poster ? 0 : bus.body;
     material.uniforms.uBody.value = b;
-    if (Math.abs(camera.position.z - (6.4 + 2.4 * b)) > 1e-4) {
+    if (bus.focusOn && !bus.poster) {
+      // The scan chapter's camera: it eases in on each scan (src/lib/scan-focus.ts). Set only when it moves.
+      const f = bus.focus, c = cam.current;
+      if (Math.abs(f[0] - c[0]) + Math.abs(f[1] - c[1]) + Math.abs(f[2] - c[2]) + Math.abs(f[3] - c[3]) + Math.abs(f[4] - c[4]) + Math.abs(f[5] - c[5]) > 1e-5) {
+        c.set(f);
+        camera.position.set(f[0], f[1], f[2]);
+        camera.lookAt(f[3], f[4], f[5]);
+      }
+    } else if (Math.abs(camera.position.z - (6.4 + 2.4 * b)) > 1e-4) {
       camera.position.set(0, 1.4 + 0.2 * b, 6.4 + 2.4 * b);
       camera.lookAt(0, -0.14 - 0.62 * b, 0);
+      cam.current.fill(NaN);
     }
+    // The brightest region, for the dimming.
+    let active = 0;
+    for (let i = 0; i < 8; i++) active = Math.max(active, bus.regions[i]);
+    material.uniforms.uActive.value = bus.poster ? 0 : active;
+    // The ripple builds while the cursor moves and fades once it rests, so the points drift back.
+    bus.ripple = bus.poster ? 0 : rippleStrength(bus.ripple, Math.min(delta, 0.1), bus.rippleOn && bus.cursorMoved);
+    bus.cursorMoved = false;
+    material.uniforms.uRipple.value = bus.ripple;
     material.uniforms.uTime.value = t;
     const sincePulse = t - bus.pulseAt;
     material.uniforms.uPulse.value = sincePulse >= 0 ? 0.55 * Math.exp(-sincePulse * 2.4) : 0;
@@ -360,6 +426,18 @@ export function mountHeadScene(opts: SceneOptions): SceneHandle {
     },
     setBody(amount) {
       bus.body = Math.min(Math.max(amount, 0), 1);
+    },
+    setFocus(focus) {
+      for (let i = 0; i < 6; i++) bus.focus[i] = focus[i];
+      bus.focusOn = true;
+    },
+    setRipple(on) {
+      bus.rippleOn = on;
+    },
+    setCursor(x, y) {
+      bus.cursor[0] = x;
+      bus.cursor[1] = y;
+      bus.cursorMoved = true;
     },
     setPaused(paused) {
       bus.hold(paused);
