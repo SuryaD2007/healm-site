@@ -4,49 +4,35 @@
  * with its footnote, and the visit time keeps its "2015 study". Then the line every comparison needs: for anything
  * serious, a doctor. A real table, so screen readers read it as one; on phones it stays three narrow columns.
  */
-import Footnotes from '@/components/Footnotes.astro';
-import FootnoteRef from '@/components/FootnoteRef.astro';
-import { SOURCES } from '@/lib/sources';
-
-const sources = [SOURCES.ray, SOURCES.hcci];
 ---
 <section id="compare" class="chapter theme-light compare" aria-labelledby="compare-title">
   <div class="wrap">
-    <h2 id="compare-title" class="chapter-title compare-title">A clinic visit or Healm, for everyday questions</h2>
+    <h2 id="compare-title" class="chapter-title compare-title">Everyday questions, any time</h2>
 
     <table class="compare-table">
       <thead>
         <tr>
           <td></td>
-          <th scope="col">A clinic visit</th>
           <th scope="col" class="is-healm">Healm</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <th scope="row">Where you are</th>
-          <td>A waiting room</td>
           <td class="is-healm">Your couch</td>
         </tr>
         <tr>
           <th scope="row">Time</th>
-          <td>
-            About 2 hours, for 20 minutes with the doctor<FootnoteRef n={1} prefix="compare-source" source={sources[0]} />
-            <span class="compare-tag">2015 study</span>
-          </td>
           <td class="is-healm">Any time, day or night</td>
         </tr>
         <tr>
           <th scope="row">Cost</th>
-          <td>About <span class="tabular">$220</span> at urgent care<FootnoteRef n={2} prefix="compare-source" source={sources[1]} /></td>
           <td class="is-healm">Free while in beta</td>
         </tr>
       </tbody>
     </table>
 
-    <Footnotes sources={sources} prefix="compare-source" />
-
-    <p class="compare-line">For emergencies or anything serious, see a doctor. Healm tells you when.</p>
+    <p class="compare-line">For emergencies or anything serious, see a doctor or call 911.</p>
   </div>
 </section>
 
