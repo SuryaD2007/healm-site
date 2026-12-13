@@ -16,7 +16,7 @@ const ticks = Array.from({ length: 20 });
     <h2 id="roadmap-title" class="chapter-title">Where Healm is going</h2>
     <ol class="roadmap-stages" role="list">
       {stages.map((s) => (
-        <li class:list={['roadmap-stage', { 'is-now': s.now }]}>
+        <li class:list={['roadmap-stage', { 'is-now': s.now }]} data-future={s.now ? undefined : true}>
           <span class="roadmap-ticks" aria-hidden="true">{ticks.map(() => <i></i>)}</span>
           <h3 class="roadmap-name">{s.name}</h3>
           <p class="roadmap-line">{s.line}</p>
