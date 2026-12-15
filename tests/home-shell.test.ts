@@ -1,7 +1,7 @@
-// The homepage v4 shell (docs/superpowers/plans/2026-12-14-homepage-v4.md, Task 2): the ten sections in the owner's
-// order, the shared custom properties in src/styles/home.css, one display font and one body font, both loaded from
-// this site, and the design rules every later section keeps (no shadows, no gradients, motion only when welcome).
-// Each rule is a pure function, run on the real files and on a short string that breaks it.
+// The homepage v4 shell (docs/superpowers/plans/2026-12-14-homepage-v4.md, Tasks 2 and 13): the twelve sections in
+// the owner's order, the shared custom properties in src/styles/home.css, one display font and one body font, both
+// loaded from this site, and the design rules every later section keeps (no shadows, no gradients, motion only when
+// welcome). Each rule is a pure function, run on the real files and on a short string that breaks it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -145,7 +145,28 @@ test('fragments: catches a link to a missing section, ignores other pages and sc
   assert.deepEqual(fragmentProblems('<a href="/healm-site/index.html#top">x</a><div id="top"></div>'), []);
 });
 
-test('index.astro renders the ten sections in the owner order inside <main id="main">, and nothing else', () => {
+// The owner's order, written out so a change to src/lib/home.ts cannot move a section unnoticed: the afternoon's ten
+// sections plus the evening's two (Task 13). The lifestyle strip carries the dark hero into the light page; What the
+// Cuff tracks follows Sick Warning, the feature it leads with.
+const OWNER_ORDER = [
+  'PromoBar', // promo bar
+  'HomeHero', // hero
+  'LifestyleStrip', // lifestyle strip
+  'InsideStory', // inside story
+  'SickWarningStory', // Sick Warning
+  'CuffTracks', // What the Cuff tracks
+  'WhatHealmDoes', // What Healm does
+  'CuffLineup', // lineup
+  'Membership', // membership
+  'Students', // students
+  'HowItKnows', // how the Cuff knows
+  'FaqWaitlist', // FAQ and waitlist
+];
+test('the home sections are the owner order: the lifestyle strip after the hero, What the Cuff tracks after Sick Warning', () => {
+  assert.deepEqual([...HOME_SECTIONS], OWNER_ORDER);
+});
+
+test('index.astro renders the twelve sections in the owner order inside <main id="main">, and nothing else', () => {
   assert.deepEqual(orderProblems(index), []);
 });
 test('order: catches a swapped section, an extra element and an old chapter', () => {

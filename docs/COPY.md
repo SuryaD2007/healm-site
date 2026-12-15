@@ -3,7 +3,7 @@
 Status: **homepage v4, in progress** (December 14, 2026; plan: `docs/superpowers/plans/2026-12-14-homepage-v4.md`).
 Built on its own branch and shown to the owner before anything goes live.
 
-The home page is ten sections, each a component in `src/components/home/`, in the owner's order
+The home page is twelve sections, each a component in `src/components/home/`, in the owner's order
 (`src/lib/home.ts`). Each has its own section below, named after its component, and the task that builds a section
 writes its words there and nowhere else. `tests/copy-sync.test.ts` checks that every heading on the built home page
 is in its own section here; Task 11 widens that to every word.
@@ -11,8 +11,11 @@ is in its own section here; Task 11 widens that to every word.
 - Prices are never typed, here or on the page: name them by their `src/lib/pricing.ts` field
   (for example `pricing.founding.yearlyCents`), which reads `vendor/healm/PRICING.md`.
 - The Cuff, video visits and doctor reviews are not launched: on the page they sit inside a block marked
-  `data-future` with a visible "Coming 2027", "Coming later" or "Coming soon". Wherever the Cuff is shown:
-  **Coming 2027. Renders are concept designs.**
+  `data-future` with a visible "Coming 2027", "Coming with the Cuff in 2027", "Coming later" or "Coming soon".
+  Wherever the Cuff is shown: **Coming 2027. Renders are concept designs.** Cuff features: **Coming with the Cuff
+  in 2027.**
+- Every image of the Cuff is a `<figure data-cuff-image>` with its note in the figcaption: a render's says
+  **Concept design**, a lifestyle photo's says **Concept design. AI-generated image.** (`src/lib/cuff-images.ts`).
 - Wellness wording only. No competitor names. No testimonials, press logos, athletes or member stats.
 
 The v3 home page's words (the story, the problem, the seven chapters, a day with Healm, who it's for, try a question,
@@ -41,6 +44,19 @@ concept label in place of the one above: Coming 2027. Renders are concept design
 
 ---
 
+## LifestyleStrip
+
+**Heading:** From first coffee to last set.
+
+**Line:** The Healm Cuff in gold, silver or black, each in Slim, Pro and Max.
+
+**Label:** Coming with the Cuff in 2027.
+
+Task 17 adds the nine lifestyle photos below the line, grouped by finish (gold at the café, silver at the desk,
+black at the gym), each with its note: Concept design. AI-generated image.
+
+---
+
 ## InsideStory
 
 Task 5 writes these words. The brief: the Cuff opens up as you scroll, and four parts are named in this order, each
@@ -54,6 +70,19 @@ Task 6 writes these words. The brief: four steps, in order. 1 AM: the Cuff notic
 drifting from your normal. Morning: a calm alert explains why, with your own numbers. A care plan. A doctor video
 visit in one tap. Sample numbers are labelled "Example numbers", an emergency line says to call 911, and the
 section is labelled Coming 2027.
+
+---
+
+## CuffTracks
+
+**Heading:** What the Cuff tracks
+
+**Line:** Heart rate, breathing, skin temperature and sleep, read day and night from the inside of the band.
+
+**Label:** Coming with the Cuff in 2027.
+
+Tasks 18 and 19 add the pinned Cuff whose parts light up, the owner's 14 features in order (each with its icon, its
+line and a small chart, and "Illustrations, not real data" said once), and a compact grid of all 14.
 
 ---
 

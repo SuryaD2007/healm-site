@@ -1,0 +1,28 @@
+---
+/**
+ * What the Cuff tracks (homepage v4, the evening additions): right after the Sick Warning story, the feature it leads
+ * with. A placeholder until Tasks 18 and 19 build it: the pinned 3D Cuff whose parts light up as each of the owner's
+ * 14 features comes in beside it (src/lib/cuff-features.ts), each with its icon, its line and a small chart, then a
+ * compact grid of all 14. Any Cuff render here sits in a figure[data-cuff-image] noted "Concept design"
+ * (src/lib/cuff-images.ts).
+ *
+ * The Cuff is not launched, so the section is a data-future block labelled "Coming with the Cuff in 2027"
+ * (src/lib/future.ts). Wellness words only: nothing here detects or diagnoses. Words: docs/COPY.md, ## CuffTracks.
+ * Keep data-home on the root element.
+ */
+---
+<section id="cuff-tracks" class="home-section tracks" data-home="CuffTracks" data-future aria-labelledby="tracks-title">
+  <div class="wrap tracks-head">
+    <h2 id="tracks-title" class="home-title">What the Cuff tracks</h2>
+    <p class="home-lede">Heart rate, breathing, skin temperature and sleep, read day and night from the inside of the band.</p>
+    <p class="home-note tracks-note">Coming with the Cuff in 2027.</p>
+  </div>
+</section>
+
+<style>
+  .tracks-head {
+    display: grid;
+    justify-items: start;
+  }
+  .tracks-note { margin-top: var(--space-4); }
+</style>
