@@ -1,222 +1,115 @@
-# Healm site v3: the words
+# Healm site: the words
 
-Status: **approved with edits** (v3, step 2, 2026-11-29). Facts come from the app's listing (Healm
-`docs/LISTING.md`), its code, the privacy policy and terms, and the approved numbers in `docs/SOURCES.md`. Footnotes
-name the source; the site links each one.
+Status: **homepage v4, in progress** (December 14, 2026; plan: `docs/superpowers/plans/2026-12-14-homepage-v4.md`).
+Built on its own branch and shown to the owner before anything goes live.
 
-Every FAQ answer was checked against the app's code and its privacy source, Healm `docs/site/privacy.html` (updated
-2026-11-20). FAQ 2 (photos) and 11 (reminders) describe that version, which the site's privacy page now carries
-(synced with the owner's approval, live since v2).
+The home page is ten sections, each a component in `src/components/home/`, in the owner's order
+(`src/lib/home.ts`). Each has its own section below, named after its component, and the task that builds a section
+writes its words there and nowhere else. `tests/copy-sync.test.ts` checks that every heading on the built home page
+is in its own section here; Task 11 widens that to every word.
 
----
+- Prices are never typed, here or on the page: name them by their `src/lib/pricing.ts` field
+  (for example `pricing.founding.yearlyCents`), which reads `vendor/healm/PRICING.md`.
+- The Cuff, video visits and doctor reviews are not launched: on the page they sit inside a block marked
+  `data-future` with a visible "Coming 2027", "Coming later" or "Coming soon". Wherever the Cuff is shown:
+  **Coming 2027. Renders are concept designs.**
+- Wellness wording only. No competitor names. No testimonials, press logos, athletes or member stats.
 
-## 2. The story
-
-**Heading:** Why I'm building Healm
-
-> I had a sore throat and a cough. I drove 25 minutes to a clinic, paid about $300 with insurance, got tested for
-> flu and strep, and was told I was fine. That's when I started building Healm.
-
-Surya, founder
-
-**Line below:** Healm is the first place to ask, from your couch.
-
-(Beside it: the app's Today screen.)
+The v3 home page's words (the story, the problem, the seven chapters, a day with Healm, who it's for, try a question,
+Healm or a clinic visit, where Healm is going, built by, and the twelve questions) left the page with homepage v4.
+They are in git history: `docs/COPY.md` at commit 199c146.
 
 ---
 
-## 3. The problem
+## PromoBar
 
-**Heading:** Finding out you're fine is expensive.
-
-**$220**
-The average price of one urgent care visit, for people with insurance from work.
-Footnote: Health Care Cost Institute, 2022 prices, published January 2026.
-
-**121 min** (2015 study)
-How long a doctor visit takes on average, with the drive and the wait. About 20 minutes of it is with the doctor.
-Footnote: Ray et al., American Journal of Managed Care, 2015. Data from 2003 to 2010.
-
-**40%**
-of adults under 30 skipped or postponed care they needed because of cost in the past year.
-Footnote: KFF Survey of Health Access and Caregiving, May 2026.
-
-**14.5%**
-of people aged 19 to 25 had no health insurance in 2025, the highest rate of any working-age group.
-Footnote: U.S. Census Bureau, Health Insurance Coverage in the United States: 2025, September 2026.
+Task 9 writes these words. The brief: the founding offer, Pro for the founding yearly price
+(`pricing.founding.yearlyCents`) for as long as you stay subscribed, and a link to the waitlist.
 
 ---
 
-## 4. The seven chapters
+## HomeHero
 
-Unchanged, except the label under the Scan chapter's phone: **AI-generated face for demo**
+**Heading (the page's one h1):** Know before you feel it. A doctor in one tap.
 
----
+**Label:** Coming 2027.
 
-## 5. A day with Healm
+**Button:** Join the waitlist (to the waitlist below)
 
-**Heading:** A day with Healm
-**Line:** Five moments from one day, all on real screens from the app.
-
-- **8 AM.** Your number for today, from last night's sleep and your heart, then a one-minute Morning start.
-  Small note: The number needs an Apple Watch.
-- **12 PM.** Type lunch the way you'd say it, and Healm adds the calories and protein to your day.
-- **4 PM.** Start a walk and your steps count up on your lock screen.
-- **9 PM.** Ask about your sleep, and the answer shows the facts from your file it used.
-- **11 PM.** Two minutes of Calm breath before bed: in for four, hold for four, out for four, hold for four.
+Task 4 adds the turning Cuff, the finish picker (Gold, Silver, Black), the size picker (Slim, Pro, Max), and the
+concept label in place of the one above: Coming 2027. Renders are concept designs.
 
 ---
 
-## 6. Who it's for
+## InsideStory
 
-**Heading:** Made for weeks like these
-
-1. **Finals week and running on 4 hours of sleep**
-   Ask what short nights are doing to you, then take two minutes of Calm breath before you sleep.
-   Link: See Calm breath
-2. **Lifting and trying to hit your protein**
-   Type meals the way you'd say them, and Healm keeps count of your protein for the day.
-   Link: See food
-3. **Your skin's been breaking out and you don't know why**
-   Scan your face and Healm describes your skin area by area, so you can see what changes week to week.
-   Link: See the scan
-4. **You feel off and don't want to pay for a clinic to find out**
-   Ask Healm first. It answers from your health file and says how soon to see someone, if you need to.
-   Link: See Ask
+Task 5 writes these words. The brief: the Cuff opens up as you scroll, and four parts are named in this order, each
+with a one-line caption in wellness words: Heart and oxygen sensor, Temperature sensor, Main chip, Battery.
 
 ---
 
-## 7. Try it yourself
+## SickWarningStory
 
-**Heading:** Try a question
-**Line:** Pick one. The answers are samples written ahead of time for a made-up health file, and nothing you tap
-leaves this page.
-
-Each answer is labeled **Sample answer, not medical advice**. Each one is laid out exactly like an answer in the
-app's Ask (`AskResponse`): the answer in one sentence, More (up to five sentences), the triage line in the app's own
-words ("Worth watching" / "Ask again if ...", "See a clinician this week.", "See a clinician today.", "Call 911
-now."; none when no action is needed), the Because line, and three follow-up questions.
-
-**Why am I tired after 9 hours of sleep?**
-Answer: You were in bed for 9 hours but asleep for 7 h 10 m, and you woke up 4 times.
-More: Your resting heart rate was 61, above your usual 55. That often follows a late drink, a late meal, or a cold
-coming on.
-Triage line: Ask again if you keep waking up tired.
-Because: asleep 7 h 10 m of 9 h in bed · woke 4 times · resting HR 61 vs your usual 55
-Follow-ups: How do I sleep through the night? / Does a late meal change my sleep? / What's my usual resting heart
-rate?
-
-**Why is my resting heart rate up today?**
-Answer: It's 63 this morning, against your usual 55.
-More: You slept 5 h 40 m and logged two drinks last night, and both tend to push it up for a day or so. If it comes
-with chest pain or trouble breathing, call 911.
-Triage line: Ask again if it stays up for a few days.
-Because: resting HR 63 vs your usual 55 · slept 5 h 40 m · 2 drinks yesterday
-Follow-ups: How long do drinks change my heart rate? / What's my usual range? / How can I sleep better tonight?
-
-**Did I get enough protein today?**
-Answer: Not yet: you've logged 85 g of your 120 g goal, so 35 g to go.
-More: Dinner is usually your biggest meal, so it's a good place to make it up.
-Triage line: none.
-Because: 85 g logged of your 120 g goal · dinner is your biggest meal most days
-Follow-ups: What's high in protein for dinner? / Should I change my protein goal? / How much protein did I average
-this week?
-
-**Should I see a doctor for this sore throat?**
-Answer: A sore throat and a cough for two days, with no fever logged, often comes with a cold.
-More: Colds usually get better on their own. See a doctor today if it's hard to swallow, you have a high fever, or it
-isn't getting better. If you can't breathe, call 911.
-Triage line: Ask again if it gets worse or you get a fever.
-Because: sore throat and cough for 2 days · no fever logged
-Follow-ups: What helps a sore throat? / How is strep different from a cold? / Should I stay home today?
-
-**After the answers:** Ask your own when Healm is out. Button: **Join the waitlist**
+Task 6 writes these words. The brief: four steps, in order. 1 AM: the Cuff notices breathing and resting heart rate
+drifting from your normal. Morning: a calm alert explains why, with your own numbers. A care plan. A doctor video
+visit in one tap. Sample numbers are labelled "Example numbers", an emergency line says to call 911, and the
+section is labelled Coming 2027.
 
 ---
 
-## 8. Healm or a clinic visit
+## WhatHealmDoes
 
-**Heading:** A clinic visit or Healm, for everyday questions
-
-| | A clinic visit | Healm |
-|---|---|---|
-| Where you are | A waiting room | Your couch |
-| Time | About 2 hours, for 20 minutes with the doctor (2015 study) | Any time, day or night |
-| Cost | About $220 at urgent care | Free while in beta |
-
-Footnotes: Health Care Cost Institute (2022 prices); Ray et al., 2015.
-
-**Line:** For emergencies or anything serious, see a doctor. Healm tells you when.
+Task 7 writes these words. The brief: a carousel of six cards, in this order: Ask Healm, Sick Warning, Sleep and
+stress, Skin, hair and food scans, Exam mode for students. A card for something not in the app today is labelled
+as coming.
 
 ---
 
-## 9. Where Healm is going
+## CuffLineup
 
-**Heading:** Where Healm is going
-
-- **Now, in beta.** Scans, Ask (your AI coach), live steps, food, and guided sessions.
-- **Coming next.** Book a licensed doctor online, and get prescriptions delivered.
-- **Later.** A doctor who comes to your home.
-
-Small: Plans can change.
+Task 8 writes these words. The brief: Slim with a year of Plus, Pro with a year of Pro, Max with a year of Max, each
+price from `pricing.cuff`; the Cuff on its ceramic charging dish; the label Coming 2027. Renders are concept
+designs. The waitlist is the only action: no buying, no deposit.
 
 ---
 
-## 10. Built by
+## Membership
 
-(The Healm mark. A photo can replace it later.)
-
-**Heading:** Built by Surya
-A UT Austin student building Healm solo.
-I'm building the first stop I wish I'd had before that clinic visit.
-Write to me at gethealm@gmail.com.
+Task 9 writes these words. The brief: Free; Plus, a month; Pro, a month or a year, with the badge "Our pick"; Max, a
+month or a year, with "up to 4 family profiles". Doctor reviews: an add-on per review
+(`pricing.doctorReviewCents`), coming later. Usage refills every 5 hours (`pricing.usageWindowHours`). Student Pro
+(`pricing.student`), labelled as coming at launch. The waitlist is the only button.
 
 ---
 
-## 11. Questions
+## Students
 
-1. **Is Healm a doctor?**
-   No. Healm gives health information based on what you tell it and what Apple Health records. It doesn't diagnose,
-   treat, or prescribe, and it isn't a substitute for a clinician. When something may need care, it says so under the
-   answer: worth watching, see a clinician this week, see a clinician today, or call 911 now.
-2. **Is my data safe?**
-   Your health file lives on your iPhone, protected by iOS file encryption and Healm's Face ID lock. It isn't synced
-   to iCloud or copied to Healm's server. Face and hair scan photos stay on your phone, encrypted, and never go to our
-   servers except for analysis, where they are not kept. Body scan photos never leave your phone. When you ask
-   something, only what that one answer needs goes to the AI model, with your permission, and Healm keeps none of it.
-3. **What does it cost?**
-   Healm is free while it's in beta. Pricing comes at launch, and you'll be told in the app before you're asked to
-   pay for anything.
-4. **Who is it for?**
-   Adults 18 and older in the United States with an iPhone who want to understand their own health: their sleep,
-   their skin, their habits.
-5. **Do I need an Apple Watch?**
-   No. Without one, Healm counts your steps from your iPhone, and Ask, scans, food, and guided sessions all work.
-   With an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and gives you a number each morning.
-6. **Which phones does it work on?**
-   iPhones with iOS 17 or later.
-7. **What does a scan look at?**
-   The face scan takes five photos as you turn your head and reads your skin, area by area. The hair scan takes
-   photos of your hairline, the top of your head, and your part, plus the back of your head if someone takes it for
-   you. The body scan reads your posture, and measurements once you add your height. Results describe what a photo
-   looks like. They're not a diagnosis.
-8. **What happens in an emergency?**
-   Before any question is sent, and when you answer "I feel sick", Healm checks your words on your phone against a
-   list of warning signs. If they suggest an emergency, it shows a Call 911 button at once. If they suggest thoughts
-   of self-harm, it shows the 988 Suicide and Crisis Lifeline, to call or text. If you think you're having an
-   emergency, call 911.
-9. **Can I delete my data?**
-   Yes, any time. In Healm, open You, then Settings. Export everything gives you a zip of your file. Delete
-   everything removes your account from Healm's server and everything from your phone.
-10. **Which AI writes the answers?**
-    Claude, an AI model made by Anthropic. Healm asks your permission before the first answer, sends only what each
-    answer needs, and keeps none of it. You can turn AI answers off in Settings.
-11. **Will it send me a lot of notifications?**
-    One a day at most, with your daily note, and you can switch it off in Settings. If you track food, one line about
-    the day's food can arrive in the evening on days you log something, and you can turn that off too. Any other
-    reminder, like bedtime, a rescan, a walk, or Check on me tomorrow, comes only if you ask for it.
-12. **When is it out?**
-    Healm is in testing now. Join the waitlist and you'll get an email the day it's in the App Store.
+Task 10 writes these words. The brief: "UT Austin first" and "Founding members shape the product", with no logo and
+nothing that implies UT Austin endorses or partners with Healm.
+
+---
+
+## HowItKnows
+
+Task 10 writes these words. The brief: three beats, in our own words: a green light shines into the skin; every
+heartbeat is timed; breathing is read from the small gaps between beats. Labelled Coming 2027.
+
+---
+
+## FaqWaitlist
+
+Until Task 11 adds the questions, this is the waitlist the v3 Download chapter carried, in its approved words.
+
+**Heading:** Get Healm first.
+
+**Line:** Leave your email and you'll hear the day Healm lands.
+
+**Form:** Email. Button: Join the waitlist. Below it: We'll email you when Healm is on the App Store.
+
+**Done:** You're on the list. We'll email you when Healm is on the App Store.
+
+When there is a TestFlight link (`src/lib/site.ts`), a button above the form: Try the beta on TestFlight. Once there
+is an App Store ID, the App Store badge takes the form's place.
 
 ---
 

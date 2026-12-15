@@ -22,6 +22,10 @@ if (pages.length === 0) {
   process.exit(1);
 }
 
+// The pages that carry sourced numbers, so a build where they lost their marks (or the counter broke) fails. Until
+// homepage v4 that was the home page (its Problem and Compare chapters); now every source is on investors.html.
+const MARKED = ['investors.html'];
+
 let count = 0;
 let marks = 0;
 for (const { rule, snippet } of checkSources(SOURCES)) {
@@ -33,8 +37,8 @@ for (const file of pages) {
   const html = readFileSync(join(dist, file), 'utf8');
   const n = countMarks(html);
   marks += n;
-  if (file === 'index.html' && n === 0) {
-    console.log('index.html: no-marks: the home page has no footnote marks');
+  if (MARKED.includes(file) && n === 0) {
+    console.log(`${file}: no-marks: the page has no footnote marks`);
     count += 1;
   }
   for (const { rule, snippet } of checkFootnotes(html, sources)) {
@@ -42,8 +46,8 @@ for (const file of pages) {
     count += 1;
   }
 }
-if (!pages.includes('index.html')) {
-  console.log('index.html: no-marks: the page is missing from dist/');
+for (const file of MARKED.filter((f) => !pages.includes(f))) {
+  console.log(`${file}: no-marks: the page is missing from dist/`);
   count += 1;
 }
 
