@@ -5,11 +5,13 @@ Built on its own branch and shown to the owner before anything goes live.
 
 The home page is ten sections, each a component in `src/components/home/`, in the owner's order
 (`src/lib/home.ts`). Each has its own section below, named after its component, and the task that builds a section
-writes its words there and nowhere else. `tests/copy-sync.test.ts` checks that every heading on the built home page
-is in its own section here; Task 11 widens that to every word.
+writes its words there and nowhere else. `tests/copy-sync.test.ts` checks that every heading and every visible line
+of the built home page is in its own section here (on a build newer than the sources), and that every question and
+answer in `src/lib/faqs.ts` is in ## FaqWaitlist.
 
-- Prices are never typed, here or on the page: name them by their `src/lib/pricing.ts` field
-  (for example `pricing.founding.yearlyCents`), which reads `vendor/healm/PRICING.md`.
+- Prices are never typed, here or on the page: name them by their `src/lib/pricing.ts` field in backticks
+  (for example `pricing.founding.yearlyCents`), which reads `vendor/healm/PRICING.md`. The check reads a backticked
+  pricing field and a figure on the page as the same thing.
 - The Cuff, video visits and doctor reviews are not launched: on the page they sit inside a block marked
   `data-future` with a visible "Coming 2027", "Coming later" or "Coming soon". Wherever the Cuff is shown:
   **Coming 2027. Renders are concept designs.**
@@ -98,7 +100,73 @@ heartbeat is timed; breathing is read from the small gaps between beats. Labelle
 
 ## FaqWaitlist
 
-Until Task 11 adds the questions, this is the waitlist the v3 Download chapter carried, in its approved words.
+The questions, then the waitlist (Task 11). The questions live in `src/lib/faqs.ts`, one list for the page and its
+FAQPage structured data (which holds only the launched questions and parts: a search result has no room for a
+label). Answers that were in the v3 questions keep their approved words. A question or part about
+something not launched is a `data-future` block with its label in view, shown here before a colon.
+
+### The questions
+
+**Heading:** Questions
+
+**Line:** Something else? Email gethealm@gmail.com.
+
+**What is the Healm Cuff?** Label: Coming 2027
+A slim metal band for your wrist, in gold, silver or black, and in three widths: Slim, Pro and Max. Sensors on the
+inside read your heart rate, heart rate variability, blood oxygen and skin temperature, and Healm tells you when they
+drift from your normal.
+You don't need it to use Healm. The app works with your iPhone today, and with an Apple Watch if you have one.
+Note: Coming 2027. Renders are concept designs.
+
+**Is Healm a doctor?**
+No. Healm gives health information based on what you tell it and what Apple Health records. It doesn't diagnose,
+treat, or prescribe, and it isn't a substitute for a clinician. When something may need care, it says so under the
+answer: worth watching, see a clinician this week, see a clinician today, or call 911 now.
+
+**What does it cost?**
+The app is free while it's in beta. When membership starts, you'll see the price in the app before you're asked to
+pay for anything. Emergency warnings and crisis help stay free on every plan.
+Coming 2027: Each Cuff comes with a year of membership: Cuff Slim `formatUsd(pricing.cuff.slim.cents)` with 1 year
+of Plus, Cuff Pro `formatUsd(pricing.cuff.pro.cents)` with 1 year of Pro, and Cuff Max
+`formatUsd(pricing.cuff.max.cents)` with 1 year of Max.
+Coming later: Doctor reviews: a `formatUsd(pricing.doctorReviewCents)` add-on, per review.
+Coming later: Video visits with a doctor don't have a price yet.
+
+The plan in each "1 year of" is `pricing.cuff.<width>.includes`. The Cuff and doctor-review lines show only once
+`src/lib/pricing.ts` (Task 1) exists; until then the answer is its first paragraph and the video-visit line. Video
+visits have no price: never write one.
+
+**How does the waitlist work?**
+Leave your email below and we'll email you when Healm is on the App Store. It's a waitlist only. We don't take
+deposits, and we never ask for a card.
+
+**Do I need an Apple Watch?**
+No. Without one, Healm counts your steps from your iPhone, and Ask, scans, food, and guided sessions all work. With
+an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and gives you a number each morning.
+
+**Is my data safe?**
+Your health file lives on your iPhone, protected by iOS file encryption and Healm's Face ID lock. It isn't synced to
+iCloud or copied to Healm's server. Face and hair scan photos stay on your phone, encrypted, and never go to our
+servers except for analysis, where they are not kept. Body scan photos never leave your phone. When you ask
+something, only what that one answer needs goes to the AI model, with your permission, and Healm keeps none of it.
+
+**What happens in an emergency?**
+Before any question is sent, and when you answer "I feel sick", Healm checks your words on your phone against a list
+of warning signs. If they suggest an emergency, it shows a Call 911 button at once. If they suggest thoughts of
+self-harm, it shows the 988 Suicide and Crisis Lifeline, to call or text. If you think you're having an emergency,
+call 911.
+
+**Can I delete my data?**
+Yes, any time. In Healm, open You, then Settings. Export everything gives you a zip of your file. Delete everything
+removes your account from Healm's server and everything from your phone.
+
+**Who is it for?**
+Adults 18 and older in the United States who want to understand their own health: their sleep, their skin, their
+habits. You need an iPhone with iOS 17 or later.
+
+### The waitlist
+
+The waitlist the v3 Download chapter carried, in its approved words, in one mist panel that closes the page.
 
 **Heading:** Get Healm first.
 
@@ -109,7 +177,15 @@ Until Task 11 adds the questions, this is the waitlist the v3 Download chapter c
 **Done:** You're on the list. We'll email you when Healm is on the App Store.
 
 When there is a TestFlight link (`src/lib/site.ts`), a button above the form: Try the beta on TestFlight. Once there
-is an App Store ID, the App Store badge takes the form's place.
+is an App Store ID, the App Store badge takes the form's place and the line goes.
+
+### The footer (every page)
+
+Healm gives health information, not diagnosis or treatment. In an emergency, call 911.
+If you are thinking about harming yourself, call or text 988, the Suicide and Crisis Lifeline.
+
+**Links:** What Healm does, Questions, Join the waitlist (Get Healm on the App Store once there is an App Store ID),
+Support, Press kit, Privacy policy, Terms of use. Contact: the email and the socials.
 
 ---
 
