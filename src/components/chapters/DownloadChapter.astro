@@ -20,7 +20,7 @@ import { testFlightLink } from '@/lib/testflight';
         <h2 id="download-title" class="download-title">Get Healm first.</h2>
         {appStoreUrl ? (
           <a href={appStoreUrl} class="download-badge">
-            <img src={url('badges/app-store-black.svg')} alt="Download on the App Store" width="150" height="50" />
+            <img src={url('badges/app-store-black.svg')} alt="Download on the App Store" width="150" height="50" loading="lazy" decoding="async" />
           </a>
         ) : (
           <p class="download-soon">Coming to the App Store</p>

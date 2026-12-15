@@ -35,6 +35,18 @@ test('at most 2 eager images', () => {
   assert.deepEqual(problems(eager + eager + ok + ok + ok), []);
 });
 
+test('launch-day layout: poster plus two App Store badges', () => {
+  const poster = '<picture><source srcset="/p.avif"><img src="/p.png" width="600" height="600" decoding="async"></picture>';
+  const badge = '<img src="/b.svg" width="150" height="50" decoding="async">';
+  const lazyBadge = '<img src="/b.svg" width="150" height="50" loading="lazy" decoding="async">';
+  const rows: [string, number][] = [
+    [poster + badge + badge, 1],
+    [poster + badge + lazyBadge, 0],
+  ];
+  for (const [html, n] of rows) assert.equal(problems(html).length, n, html);
+  assert.match(problems(poster + badge + badge)[0], /more than 2 eager/);
+});
+
 test('src must stay on the site', () => {
   for (const src of ['https://x.test/a.png', '//x.test/a.png', 'http://x.test/a.png']) {
     assert.equal(problems(`<img src="${src}" width="1" height="1" loading="lazy">`).length, 1, src);
