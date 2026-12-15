@@ -5,7 +5,8 @@
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { prefersReducedMotion } from '@/lib/motion';
+// A relative path, so node --test can load it through src/lib/home-motion.ts (tests/home-motion.test.ts).
+import { prefersReducedMotion } from '../lib/motion.ts';
 
 let lenis: Lenis | null = null;
 
