@@ -25,6 +25,12 @@ path because the App Store links to it. Edit it in place only; never move, renam
   (seeded, so it is the same every time); `src/three/HeadScene.tsx` draws it; `src/scripts/hero.ts` decides
   when to load it. Change anything that affects the first frame (shape, camera, light, point size), then run
   `npm run poster` so the static render (`src/assets/hero/`) matches the live scene again.
+- The 3D Cuff (homepage v4): `src/lib/cuff3d/model.ts` builds it from simple shapes (ported from `research/cuff-3d/`),
+  `stage.ts` draws it (one live WebGL renderer per page, shared), `options.ts` holds finishes, sizes, parts and stills
+  with no three.js. `src/components/home/CuffStage.astro` shows a still and loads the stage lazily through
+  `src/scripts/cuff-stage.ts`. Change anything that affects a first frame (shape, camera, light, finish), then run
+  `node scripts/render-cuff.mjs` so the stills (`src/assets/cuff/`) match again; `--qa` writes a check sheet to
+  `reports/cuff-qa/`. The style preview (`styleguide.html`) shows the stages.
 - `src/three` is excluded from Astro's React plugin (astro.config.mjs) because it is mounted by hand, not as
   an island; Fast Refresh would fail there in dev.
 - `scripts/cdp.mjs` drives headless Chrome with software WebGL for renders and checks. The gstack browse
