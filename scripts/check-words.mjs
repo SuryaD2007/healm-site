@@ -3,19 +3,19 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findPrices } from '../src/lib/prices.ts';
-import { checkPage, extractPage } from '../src/lib/words.ts';
+import { checkPage, extractPage, findCompetitors } from '../src/lib/words.ts';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
-// Tools, not pages.
-const skipped = new Set(['styleguide.html', 'share-card.html']);
+// Tools, not pages: they get only the competitor rule, which holds on every built page.
+const tools = new Set(['styleguide.html', 'share-card.html']);
 
-const pages = existsSync(dist)
+const all = existsSync(dist)
   ? readdirSync(dist, { recursive: true, withFileTypes: true })
       .filter((e) => e.isFile() && e.name.endsWith('.html'))
       .map((e) => relative(dist, join(e.parentPath, e.name)).split(sep).join('/'))
-      .filter((file) => !skipped.has(file))
       .sort()
   : [];
+const pages = all.filter((file) => !tools.has(file));
 
 if (pages.length === 0) {
   console.error('check-words: no built pages in dist/. Run `npm run build` first.');
@@ -23,8 +23,17 @@ if (pages.length === 0) {
 }
 
 let count = 0;
-for (const file of pages) {
+for (const file of all) {
   const words = extractPage(readFileSync(join(dist, file), 'utf8'));
+  if (tools.has(file)) {
+    // Never name a competitor anywhere on the public site (the owner, December 14, 2026).
+    const named = new Set([words.text, ...words.attributes].flatMap((t) => findCompetitors(t).map((p) => p.snippet)));
+    for (const snippet of named) {
+      console.log(`${file}: competitor: ${snippet}`);
+      count += 1;
+    }
+    continue;
+  }
   for (const { rule, snippet } of checkPage(file, words)) {
     console.log(`${file}: ${rule}: ${snippet}`);
     count += 1;
@@ -36,14 +45,14 @@ for (const file of pages) {
     count += 1;
   }
 }
-// The AI label lives on the home page, so a build without one has not been checked.
+// A build without the home page has not been checked.
 if (!pages.includes('index.html')) {
-  console.log('index.html: ai-label: the page is missing from dist/');
+  console.log('index.html: missing: the home page is missing from dist/');
   count += 1;
 }
 
 if (count > 0) {
-  console.error(`check-words: ${count} problem(s) on ${pages.length} pages`);
+  console.error(`check-words: ${count} problem(s) on ${all.length} pages`);
   process.exit(1);
 }
-console.log(`check-words: ok: ${pages.length} pages`);
+console.log(`check-words: ok: ${all.length} pages`);
