@@ -20,7 +20,7 @@ const head = await getImage({ src: poster, width: 1000, format: 'png' });
       <p class="share-line">An iPhone app that scans your skin, hair and body, and explains your day in one plain line.</p>
     </div>
     <div class="share-stage">
-      <img src={head.src} alt="" width="500" height="500" />
+      <img src={head.src} alt="" width="500" height="500" decoding="async" />
       <ScanRing class="share-ring" decorative />
     </div>
   </main>
