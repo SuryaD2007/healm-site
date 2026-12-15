@@ -1,7 +1,8 @@
 /**
  * The words every built page must keep to (CLAUDE.md, "Words" and "App footage"): no medical claims, no fake
- * social proof, no emoji, the safety line in the footer, and the AI face labelled as one. Pure, with no file
- * system access: scripts/check-words.mjs reads dist/ and tests/words.test.ts feeds it samples.
+ * social proof, no emoji, no competitor names, the safety line in the footer, and the AI face labelled as one
+ * wherever it is shown. Pure, with no file system access: scripts/check-words.mjs reads dist/ and
+ * tests/words.test.ts feeds it samples.
  */
 
 export type RuleId =
@@ -12,7 +13,8 @@ export type RuleId =
   | 'ai-label'
   | 'wellness-wording'
   | 'retired-wording'
-  | 'free-offer';
+  | 'free-offer'
+  | 'competitor';
 
 export interface Problem {
   rule: RuleId;
@@ -28,9 +30,14 @@ export interface PageWords {
   footerText: string | null;
   /** True when the page's JSON-LD has a `price` of 0 (a free offer: paid plans are coming). */
   zeroPrice?: boolean;
+  /** True when the page shows the AI-generated face (public/media/ai-face.*, or its poster ai-face-first.png). */
+  aiFace?: boolean;
 }
 
 export const AI_LABEL = 'AI-generated face for demo';
+
+/** A file of the AI face: the loops in public/media and the poster, which Astro renames ai-face-first.<hash>.webp. */
+const AI_FACE_FILE = /(?:^|[\s/,("'])ai-face[\w.-]*\.(?:mp4|webm|mov|m4v|png|jpe?g|webp|avif|gif)\b/i;
 
 const CONTEXT = 40;
 
@@ -103,9 +110,12 @@ export function extractPage(html: string): PageWords {
     return ' ';
   });
 
+  let aiFace = false;
   for (const [tag] of body.matchAll(TAG)) {
     if (tag.startsWith('</')) continue;
     const found = attributesOf(tag);
+    // src, srcset, data-src, poster, style: any attribute that names a file of the face.
+    if (!aiFace && [...found.values()].some((v) => AI_FACE_FILE.test(v))) aiFace = true;
     const values = [found.get('alt'), found.get('aria-label'), found.get('title')];
     if (/^<meta\b/i.test(tag) && META_WORDS.test(found.get('name') ?? found.get('property') ?? '')) {
       values.push(found.get('content'));
@@ -123,7 +133,7 @@ export function extractPage(html: string): PageWords {
     break;
   }
 
-  return { text: visible(body), attributes, footerText, zeroPrice: flags.zeroPrice };
+  return { text: visible(body), attributes, footerText, zeroPrice: flags.zeroPrice, aiFace };
 }
 
 // Patterns are matched against text with curly apostrophes made straight.
@@ -232,11 +242,26 @@ function banned(s: string): Problem[] {
     for (const m of straight.matchAll(pattern)) add('retired-wording', m);
   }
   for (const m of straight.matchAll(EMOJI)) add('emoji', m);
+  problems.push(...findCompetitors(s));
   return problems;
 }
 
+/**
+ * Other health wearables and their makers. The owner, December 14, 2026: "Never name Whoop, Oura or any competitor
+ * on the public site." Whole words, any case. Apple is not on the list: Healm runs on the iPhone and reads Apple
+ * Health, and the App Store badge is Apple's.
+ */
+export const COMPETITORS = ['Whoop', 'Oura', 'Ultrahuman', 'RingConn', 'Galaxy Ring', 'Fitbit', 'Garmin', 'Amazfit', 'Polar', 'Withings'];
+
+const COMPETITOR = new RegExp(`\\b(?:${COMPETITORS.map((n) => n.replace(/\s+/g, '[\\s-]+')).join('|')})\\b`, 'gi');
+
+/** Every competitor named in `s`. checkPage runs it on each page; scripts/check-words.mjs also runs it on the tools. */
+export function findCompetitors(s: string): Problem[] {
+  return [...s.matchAll(COMPETITOR)].map((m) => ({ rule: 'competitor' as const, snippet: snippetAt(s, m.index, m[0].length) }));
+}
+
 /** Every problem on one page. `file` is its path inside dist/. */
-export function checkPage(file: string, { text, attributes, footerText, zeroPrice }: PageWords): Problem[] {
+export function checkPage(_file: string, { text, attributes, footerText, zeroPrice, aiFace }: PageWords): Problem[] {
   const problems = [text, ...attributes].flatMap(banned);
   if (zeroPrice) problems.push({ rule: 'free-offer', snippet: 'the structured data has an offer with a price of 0' });
 
@@ -247,8 +272,9 @@ export function checkPage(file: string, { text, attributes, footerText, zeroPric
       }
     }
   }
-  if (file === 'index.html' && !text.includes(AI_LABEL)) {
-    problems.push({ rule: 'ai-label', snippet: `the visible text is missing "${AI_LABEL}"` });
+  // Any AI-generated person is labelled as one, on the page that shows it (CLAUDE.md, App footage).
+  if (aiFace && !text.includes(AI_LABEL)) {
+    problems.push({ rule: 'ai-label', snippet: `the page shows the AI face but its visible text is missing "${AI_LABEL}"` });
   }
 
   // The same words in a description and its og: copy are one problem.

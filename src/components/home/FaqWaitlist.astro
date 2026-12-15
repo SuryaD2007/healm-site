@@ -1,0 +1,43 @@
+---
+/**
+ * The questions and the waitlist, last on the home page (homepage v4). Every "Join the waitlist" on the page links
+ * here (#waitlist): the hero, the promo bar, the site header.
+ *
+ * Until Task 11 adds the questions, this is the waitlist the retired Download chapter carried, in its approved words:
+ * the App Store badge once there is an App Store ID (src/lib/site.ts); until then the TestFlight link when there is
+ * one, and the waitlist form. Keep data-home on the root element.
+ */
+import WaitlistForm from '@/components/WaitlistForm.astro';
+import { url } from '@/lib/url';
+import { appStoreUrl } from '@/lib/site';
+import { testFlightLink } from '@/lib/testflight';
+---
+<section id="waitlist" class="home-section" data-home="FaqWaitlist" aria-labelledby="waitlist-title">
+  <div class="wrap home-waitlist">
+    <h2 id="waitlist-title" class="home-title">Get Healm first.</h2>
+    {appStoreUrl ? (
+      <a href={appStoreUrl} class="home-waitlist-badge">
+        <img src={url('badges/app-store-black.svg')} alt="Download on the App Store" width="150" height="50" />
+      </a>
+    ) : (
+      <div class="home-waitlist-form">
+        <p class="home-lede">Leave your email and you’ll hear the day Healm lands.</p>
+        {testFlightLink && (
+          <p class="home-waitlist-beta"><a class="btn btn-secondary" href={testFlightLink}>Try the beta on TestFlight</a></p>
+        )}
+        <WaitlistForm />
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .home-waitlist { display: grid; gap: var(--space-6); }
+  .home-waitlist-form { display: grid; gap: var(--space-5); }
+  .home-waitlist-form .home-lede { margin: 0; }
+  .home-waitlist-beta { margin: 0; }
+  .home-waitlist-badge img { display: block; height: 50px; width: auto; }
+  @media (min-width: 900px) {
+    .home-waitlist { grid-template-columns: 1fr 1fr; column-gap: var(--space-8); align-items: end; }
+  }
+</style>

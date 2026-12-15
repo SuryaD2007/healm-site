@@ -1,14 +1,19 @@
 // Every footnote source matches the owner-approved docs/SOURCES.md. Offline: nothing is fetched.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { SOURCES } from '../src/lib/sources.ts';
 
 type Src = { name: string; href: string; rest: string };
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 const sourcesMd = read('docs/SOURCES.md');
-const pages = ['src/components/chapters/ProblemChapter.astro', 'src/components/chapters/CompareChapter.astro', 'src/pages/investors.astro'].map(read).join('\n');
+// The pages the site builds that can cite a source: the home page and its sections, and investors. Until homepage v4
+// the home page's Problem and Compare chapters cited them too; v4 took those chapters off the page.
+const home = readdirSync(new URL('../src/components/home/', import.meta.url)).filter((f) => f.endsWith('.astro'));
+const pages = ['src/pages/index.astro', ...home.map((f) => `src/components/home/${f}`), 'src/pages/investors.astro']
+  .map(read)
+  .join('\n');
 
 // Rules, as pure functions that return the problems they find.
 const hrefProblems = (s: Record<string, Src>, md: string) =>

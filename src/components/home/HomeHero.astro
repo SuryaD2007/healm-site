@@ -1,0 +1,25 @@
+---
+/**
+ * The hero (homepage v4): the owner's headline on the night ground, which dissolves into the paper page as it
+ * scrolls away (.home-dusk, src/styles/home.css). The only h1 on the page.
+ *
+ * A placeholder until Task 4 builds it: the turning Cuff (Task 3's CuffStage), the finish and size pickers, and the
+ * label "Coming 2027. Renders are concept designs." The headline promises video visits, which are not launched, so
+ * the hero is a labelled data-future block (src/lib/future.ts). Keep data-home on the root element.
+ */
+---
+<section id="hero" class="home-hero home-night home-dusk theme-dark" data-home="HomeHero" data-future aria-labelledby="hero-title">
+  <div class="wrap home-hero-copy home-dusk-fade">
+    <h1 id="hero-title" class="home-display">
+      <span>Know before you feel it.</span>
+      <span>A doctor in one tap.</span>
+    </h1>
+    <p class="home-note">Coming 2027.</p>
+    <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+  </div>
+</section>
+
+<style>
+  /* One sentence to a line, each balanced on its own. */
+  .home-display > span { display: block; }
+</style>

@@ -1,6 +1,10 @@
-// The home FAQ (src/lib/faqs.ts) and the support page (src/pages/support.astro) must say the same thing about
-// emergencies, the beta, exporting or deleting data, and the Settings path. Each rule is a pure function that
-// returns the problems it finds; each is tested on the real files and on a made-up string that breaks it.
+// The support page (src/pages/support.astro) says the right thing about emergencies, the beta, exporting or deleting
+// data, and the Settings path, with no medical claims or prices. Each rule is a pure function that returns the
+// problems it finds; each is tested on the real file and on a made-up string that breaks it.
+//
+// Until homepage v4 each rule also held the home page's FAQ (src/lib/faqs.ts) to the same words. v4 took that FAQ
+// off the home page with the old chapters, so the rules now read the support page only; Task 11 brings the
+// questions back and checks them against this page again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,17 +13,8 @@ import { MEDICAL_CLAIMS } from '../src/lib/words.ts';
 const norm = (s: string): string => s.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 const text = (html: string): string => norm(html.replace(/<[^>]*>/g, ' '));
 
-const faqSource = norm(readFileSync(new URL('../src/lib/faqs.ts', import.meta.url), 'utf8'));
 const supportRaw = readFileSync(new URL('../src/pages/support.astro', import.meta.url), 'utf8');
 const supportSource = norm(supportRaw);
-
-/** The FAQ answer whose question is `q`. */
-function faqAnswer(faq: string, q: string): string {
-  const at = faq.indexOf(`q: '${norm(q)}'`);
-  if (at === -1) return '';
-  const m = /a: '((?:[^'\\]|\\.)*)'/.exec(faq.slice(at));
-  return m ? m[1] : '';
-}
 
 /** The inner text of the first div with class "callout". */
 function callout(page: string): string {
@@ -52,11 +47,8 @@ function betaEmergencyAnswer(page: string): string {
 const missing = (where: string, hay: string, needles: string[]): string[] =>
   needles.filter((n) => !hay.includes(n)).map((n) => `${where}: missing "${n}"`);
 
-function emergencyProblems(faq: string, support: string): string[] {
-  return [
-    ...missing('FAQ emergency answer', faqAnswer(faq, 'What happens in an emergency?'), ['911', '988']),
-    ...missing('support callout', callout(support), ['In an emergency, call 911', 'call or text 988']),
-  ];
+function emergencyProblems(support: string): string[] {
+  return missing('support callout', callout(support), ['In an emergency, call 911', 'call or text 988']);
 }
 
 function betaEmergencyProblems(support: string): string[] {
@@ -66,13 +58,12 @@ function betaEmergencyProblems(support: string): string[] {
 const EXPORT_SENTENCE = norm(
   'Export everything gives you a zip of your file. Delete everything removes your account from Healm’s server and everything from your phone.',
 );
-function exportDeleteProblems(faq: string, support: string): string[] {
-  return [...missing('FAQ', faq, [EXPORT_SENTENCE]), ...missing('support page', text(support), [EXPORT_SENTENCE])];
+function exportDeleteProblems(support: string): string[] {
+  return missing('support page', text(support), [EXPORT_SENTENCE]);
 }
 
-function settingsPathProblems(faq: string, support: string): string[] {
-  const re = /open you, then settings/i;
-  return [['FAQ', faq], ['support page', support]].filter(([, s]) => !re.test(s)).map(([w]) => `${w}: no "open You, then Settings"`);
+function settingsPathProblems(support: string): string[] {
+  return /open you, then settings/i.test(support) ? [] : ['support page: no "open You, then Settings"'];
 }
 
 function wellnessProblems(page: string): string[] {
@@ -90,10 +81,10 @@ function wellnessProblems(page: string): string[] {
   return out;
 }
 
-test('emergency: FAQ and support callout both name 911 and 988', () => {
-  assert.deepEqual(emergencyProblems(faqSource, supportRaw), []);
-  const bad = "q: 'What happens in an emergency?', a: 'Call 911.'";
-  assert.equal(emergencyProblems(bad, '<div class="callout"><p>Be well.</p></div>').length, 3);
+test('emergency: the support callout names 911 and 988', () => {
+  assert.deepEqual(emergencyProblems(supportRaw), []);
+  assert.equal(emergencyProblems('<div class="callout"><p>Be well.</p></div>').length, 2);
+  assert.equal(emergencyProblems('<div class="callout"><p>In an emergency, call 911.</p></div>').length, 1);
 });
 
 test('beta: the emergency answer says call 911', () => {
@@ -102,14 +93,14 @@ test('beta: the emergency answer says call 911', () => {
   assert.equal(betaEmergencyProblems(bad).length, 1);
 });
 
-test('export and delete: the same sentence in both files', () => {
-  assert.deepEqual(exportDeleteProblems(faqSource, supportRaw), []);
-  assert.equal(exportDeleteProblems('Export everything gives you a zip.', supportRaw).length, 1);
+test('export and delete: the support page says the whole sentence', () => {
+  assert.deepEqual(exportDeleteProblems(supportRaw), []);
+  assert.equal(exportDeleteProblems('<p>Export everything gives you a zip.</p>').length, 1);
 });
 
-test('settings path: both say open You, then Settings', () => {
-  assert.deepEqual(settingsPathProblems(faqSource, supportSource), []);
-  assert.equal(settingsPathProblems('open You, then Settings', 'Go to the menu').length, 1);
+test('settings path: the support page says open You, then Settings', () => {
+  assert.deepEqual(settingsPathProblems(supportSource), []);
+  assert.equal(settingsPathProblems('Go to the menu').length, 1);
 });
 
 test('wellness wording: no medical claims or prices in the support answers', () => {
