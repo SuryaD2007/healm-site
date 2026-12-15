@@ -1,0 +1,133 @@
+{
+  "note": "Bytes per page and bucket. budget = measured rounded up to the next 10 KB, plus 10%. Rewrite with: node scripts/check-page-weight.mjs --write",
+  "pages": {
+    "index.html": {
+      "measured": {
+        "page": 85108,
+        "assets": 140158,
+        "eager": 17386,
+        "lazy": 266333,
+        "media": 221106
+      },
+      "budget": {
+        "page": 102400,
+        "assets": 157696,
+        "eager": 22528,
+        "lazy": 304128,
+        "media": 248832
+      }
+    },
+    "investors.html": {
+      "measured": {
+        "page": 18900,
+        "assets": 54273,
+        "eager": 0,
+        "lazy": 0,
+        "media": 0
+      },
+      "budget": {
+        "page": 22528,
+        "assets": 67584,
+        "eager": 11264,
+        "lazy": 11264,
+        "media": 11264
+      }
+    },
+    "press.html": {
+      "measured": {
+        "page": 26173,
+        "assets": 54273,
+        "eager": 0,
+        "lazy": 287154,
+        "media": 0
+      },
+      "budget": {
+        "page": 33792,
+        "assets": 67584,
+        "eager": 11264,
+        "lazy": 326656,
+        "media": 11264
+      }
+    },
+    "privacy.html": {
+      "measured": {
+        "page": 38182,
+        "assets": 54273,
+        "eager": 0,
+        "lazy": 0,
+        "media": 0
+      },
+      "budget": {
+        "page": 45056,
+        "assets": 67584,
+        "eager": 11264,
+        "lazy": 11264,
+        "media": 11264
+      }
+    },
+    "share-card.html": {
+      "measured": {
+        "page": 4849,
+        "assets": 62366,
+        "eager": 254894,
+        "lazy": 0,
+        "media": 0
+      },
+      "budget": {
+        "page": 11264,
+        "assets": 78848,
+        "eager": 281600,
+        "lazy": 11264,
+        "media": 11264
+      }
+    },
+    "styleguide.html": {
+      "measured": {
+        "page": 43272,
+        "assets": 66837,
+        "eager": 10804,
+        "lazy": 0,
+        "media": 0
+      },
+      "budget": {
+        "page": 57344,
+        "assets": 78848,
+        "eager": 22528,
+        "lazy": 11264,
+        "media": 11264
+      }
+    },
+    "support.html": {
+      "measured": {
+        "page": 11885,
+        "assets": 54273,
+        "eager": 0,
+        "lazy": 0,
+        "media": 0
+      },
+      "budget": {
+        "page": 22528,
+        "assets": 67584,
+        "eager": 11264,
+        "lazy": 11264,
+        "media": 11264
+      }
+    },
+    "terms.html": {
+      "measured": {
+        "page": 14405,
+        "assets": 54273,
+        "eager": 0,
+        "lazy": 0,
+        "media": 0
+      },
+      "budget": {
+        "page": 22528,
+        "assets": 67584,
+        "eager": 11264,
+        "lazy": 11264,
+        "media": 11264
+      }
+    }
+  }
+}
