@@ -1,33 +1,32 @@
 ---
+/**
+ * The home page, homepage v4 (docs/superpowers/plans/2026-12-14-homepage-v4.md): the owner's ten sections in the
+ * owner's order (src/lib/home.ts), each its own component in src/components/home/, inside <main id="main">. The night
+ * hero dissolves into the light page (src/styles/home.css). tests/home-shell.test.ts holds the order.
+ */
 import Base from '@/layouts/Base.astro';
 import SiteHeader from '@/components/SiteHeader.astro';
 import SiteFooter from '@/components/SiteFooter.astro';
-import Hero from '@/components/Hero.astro';
-import ScanChapter from '@/components/chapters/ScanChapter.astro';
-import AskChapter from '@/components/chapters/AskChapter.astro';
-import StepsChapter from '@/components/chapters/StepsChapter.astro';
-import FoodChapter from '@/components/chapters/FoodChapter.astro';
-import BreathChapter from '@/components/chapters/BreathChapter.astro';
-import PrivacyChapter from '@/components/chapters/PrivacyChapter.astro';
-import DownloadChapter from '@/components/chapters/DownloadChapter.astro';
-import StoryChapter from '@/components/chapters/StoryChapter.astro';
-import ProblemChapter from '@/components/chapters/ProblemChapter.astro';
-import DayChapter from '@/components/chapters/DayChapter.astro';
-import WhoChapter from '@/components/chapters/WhoChapter.astro';
-import TryChapter from '@/components/chapters/TryChapter.astro';
-import CompareChapter from '@/components/chapters/CompareChapter.astro';
-import RoadmapChapter from '@/components/chapters/RoadmapChapter.astro';
-import BuiltByChapter from '@/components/chapters/BuiltByChapter.astro';
-import Faq from '@/components/Faq.astro';
-import { faqs } from '@/lib/faqs';
+import PromoBar from '@/components/home/PromoBar.astro';
+import HomeHero from '@/components/home/HomeHero.astro';
+import InsideStory from '@/components/home/InsideStory.astro';
+import SickWarningStory from '@/components/home/SickWarningStory.astro';
+import WhatHealmDoes from '@/components/home/WhatHealmDoes.astro';
+import CuffLineup from '@/components/home/CuffLineup.astro';
+import Membership from '@/components/home/Membership.astro';
+import Students from '@/components/home/Students.astro';
+import HowItKnows from '@/components/home/HowItKnows.astro';
+import FaqWaitlist from '@/components/home/FaqWaitlist.astro';
 import { appStoreUrl } from '@/lib/site';
 import { url } from '@/lib/url';
+import '@/styles/home.css';
 
 const description =
-  'Healm is an iPhone app that scans your skin, hair and body, reads your Apple Health each morning, and explains your day in one plain line.';
+  'Healm is an iPhone app that reads your Apple Health each morning, scans your skin, hair and body, and explains your day in one plain line. Join the waitlist.';
 const home = new URL(url(), Astro.site).href;
 
-// Structured data: the app (no ratings or reviews: Healm has none to show yet), and the questions.
+// Structured data: the app, with no ratings or reviews (Healm has none to show yet). The questions' FAQPage comes
+// back with them (Task 11), from the same list the page shows.
 const structured = [
   {
     '@context': 'https://schema.org',
@@ -40,42 +39,24 @@ const structured = [
     image: new URL(url('apple-touch-icon.png'), Astro.site).href,
     ...(appStoreUrl ? { downloadUrl: appStoreUrl, installUrl: appStoreUrl } : {}),
   },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-  },
 ];
 ---
-<Base title="Healm: turn your head, Healm reads the rest" description={description}>
+<Base title="Healm: know before you feel it" description={description} theme="light" home>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(structured)} />
-  <SiteHeader overlay />
+  <div class="home-night theme-dark">
+    <SiteHeader sound={false} />
+  </div>
   <main id="main">
-    <!-- The hero and chapter 1 share one pinned stage: the hero's ring becomes the Scan chapter. -->
-    <div class="scan-sequence" data-scan-sequence>
-      <Hero />
-      <ScanChapter />
-    </div>
-    <StoryChapter />
-    <ProblemChapter />
-    <AskChapter />
-    <StepsChapter />
-    <FoodChapter />
-    <BreathChapter />
-    <PrivacyChapter />
-    <DayChapter />
-    <WhoChapter />
-    <TryChapter />
-    <CompareChapter />
-    <RoadmapChapter />
-    <BuiltByChapter />
-    <Faq />
-    <DownloadChapter />
+    <PromoBar />
+    <HomeHero />
+    <InsideStory />
+    <SickWarningStory />
+    <WhatHealmDoes />
+    <CuffLineup />
+    <Membership />
+    <Students />
+    <HowItKnows />
+    <FaqWaitlist />
   </main>
   <SiteFooter />
 </Base>
-
-<script>
-  import { startTilt } from '@/scripts/tilt';
-  startTilt();
-</script>

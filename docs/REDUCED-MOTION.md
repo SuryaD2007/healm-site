@@ -39,6 +39,15 @@ Two fills still move over time under Reduce Motion, on purpose, because the ring
 the app shows progress: the hero's Auto scan (after a press) and a `ScanRing` with `autoplay="visible"` (only
 on the style guide).
 
+## CSS that animates
+
+| Stylesheet | What it does | Under Reduce Motion | Where the check is |
+| --- | --- | --- | --- |
+| `styles/home.css` | Homepage v4: the hero's night turns to paper as it scrolls away (`.home-dusk`), and its words fade (`.home-dusk-fade`), driven by the scroll | The night ends where the paper begins; the words stay | `@media (prefers-reduced-motion: no-preference)` around both, held by `tests/home-shell.test.ts` for `home.css` and every `components/home/` style |
+
+The homepage v4 sections (`components/home/`) replaced the chapters above on the home page. The chapters' scripts
+stay in the repo until they are deleted, and still check, but no page loads them now.
+
 Most scripts read the setting once, as the page loads. Someone who changes it mid-visit gets it on the next load.
 
 ## The test

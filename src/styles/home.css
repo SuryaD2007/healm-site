@@ -1,0 +1,180 @@
+/*
+ * Homepage v4 (docs/superpowers/plans/2026-12-14-homepage-v4.md): the shared vocabulary every home section uses.
+ * Imported by src/pages/index.astro only; Base.astro puts .home-page on <html> for that page.
+ *
+ * Design plan (frontend-design):
+ *   Color   Night #0D1F22, the app's dark ground (harbor green): the hero and the bar above it, and nothing else.
+ *           Paper #FFFFFF, the app's light ground: the page. Ink #10302E, the app's light ink: words and the one
+ *           strong button on paper. Mist #F1F5F3, the app's light surface: quiet panels. Mint #8FE3CF
+ *           (scanTickFilled) is the only accent, it means "scanned", and it stays on night (1.49:1 on paper).
+ *   Type    Two faces. Display: Instrument Serif, self-hosted (Base.astro, public/fonts/), for what Healm says
+ *           and for every number and price. Body: the app's own body face, the system UI font (SF Pro on Apple
+ *           devices): nothing to download, so nothing loads from anywhere. Sentence case, no all-caps labels.
+ *   Layout  One bold thing: the Cuff, turning in the night hero. Everything after it is calm paper with a lot of
+ *           space between sections (space, not rules, separates them), words left-aligned in a column of about
+ *           34rem beside their picture.
+ *   Motion  The night dissolves into the paper as the hero scrolls away (below). No gradient: the ground is one
+ *           color at any moment, changing with the scroll. Under Reduce Motion the night just ends.
+ *
+ * Values come from src/styles/tokens.css (the app, read-only at ~/Developer/Healm) wherever it has them.
+ * Rules: no shadows, no gradients, no emoji; every font-family is var(--font-display) or var(--font-body);
+ * every CSS animation sits inside @media (prefers-reduced-motion: no-preference) (tests/home-shell.test.ts).
+ */
+
+/* Keep Tailwind's layer order whichever stylesheet the page loads first. */
+@layer theme, base, components, utilities;
+
+/* ------------------------------------------------------------------------------------------------
+ * Custom properties. Unlayered, like tokens.css.
+ * --------------------------------------------------------------------------------------------- */
+.home-page {
+  /* Faces. HealmType.swift: Instrument Serif for display, the system face for body. */
+  --font-display: var(--font-serif);
+  --font-body: var(--font-sans);
+
+  /* Colors. HealmColors.xcassets (the same values as tokens.css). */
+  --night: #0D1F22;            /* ground, dark appearance: harbor green */
+  --night-ink: #ECF2EF;        /* ink, dark */
+  --night-ink-soft: #9FB3AE;   /* ink2, dark */
+  --night-rule: #223A3E;       /* hairline, dark */
+  --paper: #FFFFFF;            /* ground, light */
+  --mist: #F1F5F3;             /* surface, light */
+  --ink: #10302E;              /* ink, light */
+  --ink-soft: #5A6F6C;         /* ink2, light: 5.3:1 on paper */
+  --rule: #E1E8E5;             /* hairline, light */
+  --accent: #8FE3CF;           /* scanTickFilled: the one accent, "scanned". On night only. */
+
+  /* Spacing, on the app's 4 point grid (HealmSpace.swift, tokens.css). 7 and 8 are the section rhythm and grow
+     on wider screens: lots of white space. */
+  --space-1: var(--space-xxs); /* 4 */
+  --space-2: var(--space-xs);  /* 8 */
+  --space-3: var(--space-md);  /* 16 */
+  --space-4: var(--space-lg);  /* 24 */
+  --space-5: var(--space-xl);  /* 32 */
+  --space-6: var(--space-2xl); /* 48 */
+  --space-7: var(--space-3xl); /* 64, 96 from 900 px */
+  --space-8: var(--space-4xl); /* 96, 144 from 900 px */
+
+  /* Behind the page at both ends: the night above the hero and below the footer when a phone over-scrolls. */
+  background-color: var(--night);
+}
+@media (min-width: 900px) {
+  .home-page {
+    --space-7: var(--space-4xl);
+    --space-8: var(--space-5xl);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * The shared pieces.
+ * --------------------------------------------------------------------------------------------- */
+@layer components {
+  .home-page body {
+    font-family: var(--font-body);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* A light section. Space, not rules, between sections. */
+  .home-section {
+    padding-block: var(--space-8);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* The night: the hero and the bar above it. Add .theme-dark too, so the global components (buttons, fields)
+     take their dark values. */
+  .home-night {
+    --ink: var(--night-ink);
+    --ink-soft: var(--night-ink-soft);
+    --rule: var(--night-rule);
+    background-color: var(--night);
+    color: var(--ink);
+  }
+
+  /* What Healm says: Instrument Serif, set large and tight. */
+  .home-display {
+    margin: 0;
+    max-width: 13ch;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-hero);
+    line-height: 0.98;
+    letter-spacing: -0.012em;
+  }
+  .home-title {
+    margin: 0;
+    max-width: 18ch;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-section);
+    line-height: var(--type-section-leading);
+    letter-spacing: var(--tracking-display);
+  }
+  .home-lede {
+    margin: var(--space-4) 0 0;
+    max-width: 34rem;
+    color: var(--ink-soft);
+    font-size: var(--type-lede);
+    line-height: 1.5;
+  }
+  /* Small labels in plain sentence case: "Coming 2027. Renders are concept designs.", "Example numbers". */
+  .home-note {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--type-caption);
+    line-height: 1.45;
+  }
+
+  /* The hero's frame. Task 4 fills it with the Cuff; the shell keeps the headline low and left, where the eye
+     lands after the turning Cuff. */
+  .home-hero {
+    display: grid;
+    align-content: end;
+    min-height: calc(100svh - 72px);
+    padding-block: var(--space-7);
+  }
+  .home-hero-copy {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-5);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * The night dissolves into the paper. The hero names itself a view timeline; as it leaves the top of the screen,
+ * its ground turns from night to paper and meets the page with no edge, and its words fade out first, so nothing
+ * is ever read at low contrast. Only where motion is welcome and the browser can drive it from the scroll;
+ * otherwise the night ends where the paper begins.
+ * --------------------------------------------------------------------------------------------- */
+/* Longhands only: the build's minifier folds an animation shorthand and animation-timeline into one shorthand that
+   browsers reject, which silently drops the animation. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .home-dusk {
+      view-timeline: --home-dusk block;
+      animation-name: home-dusk;
+      /* The app's move curve: the night holds, turns to paper quickly, and settles. With the range starting a third
+         of the way out, the in-between color only ever shows on the last sliver of the hero. */
+      animation-timing-function: var(--ease-move);
+      animation-fill-mode: both;
+      animation-timeline: --home-dusk;
+      animation-range: exit 35% exit 100%;
+    }
+    .home-dusk-fade {
+      animation-name: home-dusk-fade;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --home-dusk;
+      /* Gone while the ground is still dark, so the words never sit at low contrast. */
+      animation-range: exit 0% exit 40%;
+    }
+  }
+}
+@keyframes home-dusk {
+  from { background-color: var(--night); }
+  to { background-color: var(--paper); }
+}
+@keyframes home-dusk-fade {
+  to { opacity: 0; }
+}

@@ -46,7 +46,8 @@ path because the App Store links to it. Edit it in place only; never move, renam
 - Every `tests/*.test.ts` must be listed in package.json's test script; `tests/test-list.test.ts` enforces it.
 - `npm run build`: `astro build`, the static site into `dist/`.
 - `node scripts/check-words.mjs` (run after `npm run build`): checks the built pages for medical claims, fake
-  social proof, emoji, the footer's safety line and the AI face label (rules in `src/lib/words.ts`).
+  social proof, emoji, competitor names (on every built page, tools too), the footer's safety line and the AI face
+  label on any page that shows the face (rules in `src/lib/words.ts`).
 - `node scripts/check-head.mjs` (run after `npm run build`): checks each built page's share and search tags (title,
   description, canonical, Open Graph, JSON-LD without ratings, sitemap, robots.txt; rules in `src/lib/head-check.ts`,
   which names the site's address, so change it there too for a custom domain).
