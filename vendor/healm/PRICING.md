@@ -25,7 +25,7 @@ One App Store subscription group, monthly and yearly. Each plan includes everyth
 | Apple Health trends | basic | full | full | full |
 | Model | standard | standard | the smartest, with deep "doctor panel" assessments | the smartest, with deep "doctor panel" assessments |
 | Family profiles | none | none | none | up to 4 |
-| Doctor reviews | none | none | none | 2 a year, off until a telehealth partner is signed |
+| Doctor reviews | no plan includes any: a $49 add-on, bought one review at a time | same | same | same (Max used to include 2 a year; it no longer does) |
 
 The model is a tier in plans.json (`standard` or `smartest`), never a model ID. Today `standard` is Claude Sonnet 5.5
 (`DEFAULT_MODEL` in `_shared/anthropic.ts`); `smartest` is the most capable Claude model when the paywall is wired.
@@ -156,7 +156,7 @@ prices above are the US prices to enter there.
 - **Students** (`offers.student`, off): Pro at $9.99 a month through Apple offer codes on the Pro monthly product, given
   out after a student check that isn't chosen yet. How long an offer code's price can last, and how many codes can be made,
   are to be confirmed in App Store Connect.
-- **Doctor reviews** (`doctorReviews`, off): off until a telehealth partner is signed.
+- **Doctor reviews** (`doctorReviews`, off): a $49 add-on (`doctorReviews.addOnPriceCents`, 4900), bought one review at a time. No plan includes any. Off until a telehealth partner is signed.
 
 ## Healm Cuff bundles
 
@@ -171,7 +171,7 @@ subscription, the higher plan winning.
 | --- | --- | --- |
 | `slim`, Cuff Slim | $179 | 1 year of Plus |
 | `pro`, Cuff Pro | $249 | 1 year of Pro |
-| `max`, Cuff Max | $349 | 1 year of Max |
+| `max`, Cuff Max | $399 | 1 year of Max |
 
 `cuffBundles.enabled` is false until the Cuff is for sale. The prices are stored in whole cents (`cuffPriceCents`). What
 happens when the year ends (the plan is bought in the App Store, or drops to Free) and whether a Cuff that changes hands
@@ -208,3 +208,7 @@ nothing in plans.json names a store.
    makes Pro's "doctor panel" deeper: the smartest model, more analyses, or both?
 10. At a full weekly cap, Plus, Pro, and Max cost more than their price. Keep the multipliers and rely on average use,
     or lower the base?
+11. Which plans can buy the doctor-review add-on ($49 a review). Until the owner says: Max, as before. Is that right,
+    or can every plan buy it?
+12. How the add-on is paid. A doctor review is a real-time person-to-person service, so App Review Guideline 3.1.3(d)
+    may allow a payment outside in-app purchase. No StoreKit product is added and no payment provider is picked here.
