@@ -1,8 +1,8 @@
 // Features Healm has not launched (the Cuff, video visits, doctor reviews, booking a doctor, home visits) may appear
 // only inside a block marked data-future and labelled as coming, in words people can see.
 //   - <li data-future>: a roadmap item, labelled Coming next, Later, Coming soon or Plans can change.
-//   - any other element, such as <section data-future> (homepage v4): labelled Coming 2027, Coming later or
-//     Coming soon.
+//   - any other element, such as <section data-future> (homepage v4): labelled Coming 2027, Coming with the Cuff in
+//     2027 (the owner's label for Cuff features, December 14, 2026), Coming later or Coming soon.
 // A block without its label excuses nothing: the label is reported and the words inside are checked as usual.
 import { attributesOf, extractPage } from './words.ts';
 
@@ -31,14 +31,15 @@ export const FUTURE_FEATURES: RegExp[] = [
 /** The label a roadmap item (<li data-future>) carries. */
 const ITEM_LABEL = /coming next|later|coming soon|plans can change/i;
 /** The label any other data-future block (a <section>, a card, a line) carries. */
-const BLOCK_LABEL = /coming 2027|coming later|coming soon/i;
+const BLOCK_LABEL = /coming 2027|coming with the cuff in 2027|coming later|coming soon/i;
 
 // Elements with no closing tag.
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 // A start or end tag, allowing ">" inside quoted attribute values.
 const ANY_TAG = /<(\/?)([a-zA-Z][\w-]*)\b(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
 
-interface Block {
+// The element helpers below are shared with the Cuff image check (src/lib/cuff-images.ts).
+export interface Block {
   name: string;
   start: number;
   end: number;
@@ -49,7 +50,7 @@ const mask = (html: string) =>
   html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, (m) => ' '.repeat(m.length));
 
 /** Every element in `html` whose start tag passes `wanted`, from its start tag to its own end tag (nesting counted). */
-function elements(html: string, wanted: (tag: string) => boolean): Block[] {
+export function elements(html: string, wanted: (tag: string) => boolean): Block[] {
   const found: Block[] = [];
   const open: { name: string; start: number; wanted: boolean }[] = [];
   for (const m of mask(html).matchAll(ANY_TAG)) {
@@ -77,7 +78,7 @@ function elements(html: string, wanted: (tag: string) => boolean): Block[] {
 const isFuture = (tag: string) => attributesOf(tag).has('data-future');
 
 /** Hidden from people: the hidden attribute, aria-hidden="true", or a screen-reader-only class. */
-const isHidden = (tag: string) => {
+export const isHidden = (tag: string) => {
   const a = attributesOf(tag);
   return (
     a.has('hidden') ||
@@ -87,7 +88,7 @@ const isHidden = (tag: string) => {
 };
 
 /** Cuts the given blocks out of `html`, outermost first, each replaced by a space. */
-function cut(html: string, blocks: Block[]): string {
+export function cut(html: string, blocks: Block[]): string {
   let out = '';
   let from = 0;
   for (const b of blocks) {
@@ -117,7 +118,7 @@ export function checkFuture(html: string): FutureProblem[] {
       snippet:
         b.name === 'li'
           ? 'a data-future block has no future label (Coming next, Later, Coming soon, Plans can change)'
-          : `a data-future <${b.name}> has no visible label (Coming 2027, Coming later, Coming soon)`,
+          : `a data-future <${b.name}> has no visible label (Coming 2027, Coming with the Cuff in 2027, Coming later, Coming soon)`,
     });
   }
   const { text, attributes } = extractPage(stripFuture(html));
