@@ -41,7 +41,8 @@ test('fixtures: a good page passes and each failure is caught', () => {
   assert.deepEqual(problems(good.replace('initial-scale=1', 'maximum-scale=5')), []);
 });
 
-test('every built page sets lang and a zoomable viewport', { skip: !existsSync(DIST) && 'dist/ missing: run npm run build' }, () => {
+test('every built page sets lang and a zoomable viewport', () => {
+  assert.ok(existsSync(DIST), 'no dist/: run npm run build first');
   const pages = walk(DIST);
   assert.ok(pages.length > 0, 'no built pages');
   for (const p of pages) {
