@@ -131,9 +131,13 @@ function fragmentProblems(html: string, base = '/healm-site/'): string[] {
   return [...new Set(problems)];
 }
 
+// npm test runs before npm run build in the gate, so dist/ can still hold the page before homepage v4: judge only a
+// v4 build (its sections carry data-home).
 const built = new URL('../dist/index.html', import.meta.url);
-test('every link to a place on the built home page reaches it', { skip: !existsSync(built) && 'not built' }, () => {
-  assert.deepEqual(fragmentProblems(readFileSync(built, 'utf8')), []);
+const builtHome = existsSync(built) ? readFileSync(built, 'utf8') : '';
+const v4Build = /\sdata-home="/.test(builtHome);
+test('every link to a place on the built home page reaches it', { skip: !v4Build && 'no homepage v4 build in dist/' }, () => {
+  assert.deepEqual(fragmentProblems(builtHome), []);
 });
 test('fragments: catches a link to a missing section, ignores other pages and scripts', () => {
   const html = '<a href="#waitlist">a</a><a href="/healm-site/#scan">b</a><a href="/healm-site/support.html#x">c</a><script>"<a href=\\"#nope\\">"</script><section id="waitlist"></section>';
