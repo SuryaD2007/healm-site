@@ -1,10 +1,12 @@
-// Checks the words on every built page (rules: src/lib/words.ts). Run after `npm run build`.
+// Checks the words on every built page (rules: src/lib/words.ts), and that every price comes from PRICING.md
+// (src/lib/prices.ts): on the built pages, and as typed in src/. Run after `npm run build`.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findPrices } from '../src/lib/prices.ts';
+import { checkPriceSources, findPrices, readPriceSources } from '../src/lib/prices.ts';
 import { checkPage, extractPage, findCompetitors } from '../src/lib/words.ts';
 
+const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
 // Tools, not pages: they get only the competitor rule, which holds on every built page.
 const tools = new Set(['styleguide.html', 'share-card.html']);
@@ -38,12 +40,17 @@ for (const file of all) {
     console.log(`${file}: ${rule}: ${snippet}`);
     count += 1;
   }
-  // Prices live in the app and the App Store only (src/lib/prices.ts).
+  // Every price is one of PRICING.md's (src/lib/pricing.ts) or one of the two sourced figures (src/lib/prices.ts).
   const prices = new Set([words.text, ...words.attributes].flatMap((t) => findPrices(t).map((p) => p.snippet)));
   for (const snippet of prices) {
     console.log(`${file}: price: ${snippet}`);
     count += 1;
   }
+}
+// Never typed by hand: a price in src/ is written only in src/lib/pricing.ts, which reads PRICING.md.
+for (const { file, line, snippet } of checkPriceSources(readPriceSources(root))) {
+  console.log(`${file}:${line}: typed price: ${snippet} (use formatUsd(pricing...) from src/lib/pricing.ts)`);
+  count += 1;
 }
 // A build without the home page has not been checked.
 if (!pages.includes('index.html')) {
