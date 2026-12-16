@@ -1,0 +1,3 @@
+{
+  "tests/press.test.ts": "t.skip when the unzip tool is not installed on the machine"
+}
