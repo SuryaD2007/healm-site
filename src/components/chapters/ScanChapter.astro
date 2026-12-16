@@ -114,7 +114,7 @@ const stills = Object.fromEntries(await Promise.all(scans.map(async (s) => [s.re
                 <source type="image/webp" srcset={faceWebp} sizes={faceSizes} />
                 <img src={faceFallback.src} width="680" height="680" alt="" loading="lazy" decoding="async" data-sc-face-poster />
               </picture>
-              <video class="sc-video" data-sc-video muted autoplay loop playsinline preload="none" aria-hidden="true" hidden>
+              <video class="sc-video" data-sc-video muted autoplay loop playsinline preload="none" poster={faceFallback.src} aria-hidden="true" hidden>
                 <source data-src={url('media/ai-face.webm')} type='video/webm; codecs="vp9"' />
                 <source data-src={url('media/ai-face.mp4')} type="video/mp4" />
               </video>
