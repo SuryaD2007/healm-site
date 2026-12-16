@@ -1,3 +1,10 @@
 {
-  "tests/press.test.ts": "t.skip when the unzip tool is not installed on the machine"
+  "tests/press.test.ts": {
+    "reason": "t.skip when the unzip tool is not installed on the machine",
+    "allow": { ".skip(": 1 }
+  },
+  "tests/support-beta.test.ts": {
+    "reason": "skips the built-page check when dist/ has not been built",
+    "allow": { "{ skip: true }": 1 }
+  }
 }

@@ -3,4 +3,5 @@
 const a = "test.skip('x')";
 const b = 'xdescribe(';
 const c = `fdescribe( ${1} { only: true }`;
-export { a, b, c };
+const d = { skip: false, only: false, todo: false };
+export { a, b, c, d };
