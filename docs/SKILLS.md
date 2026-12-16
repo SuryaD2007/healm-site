@@ -77,3 +77,34 @@ code never imports that package.
 `npm audit` reports two advisories, neither reachable on a static site: Astro's image endpoint in the
 `@astrojs/node` server adapter (not used), and a ReDoS in `picomatch` (used only by the build's file
 matching). `npm audit fix --force` would downgrade Astro, so it is not run.
+
+## The owner's web skills (December 16, 2026)
+
+The owner asked for these 47 to be in `.claude/skills/` before any more website work, so every site worker loads
+them. Copied with `cp -R` from the app repo at commit `d287912` (2026-10-03, the last change to these folders):
+
+- From `~/Developer/Healm/skills-library/web/`: web-design-engineer, landing-page-design.
+- From `~/Developer/Healm/skills-library/web/mengto-web-design/` (its README calls them drafts): build-awwwards-quality-sites,
+  landing-page, pricing-page, cinematic-gsap-lenis-motion-system, gsap, gsap-scrolltrigger-storytelling,
+  cinematic-scroll-storytelling, scroll-scrubbed-visual-sequence, scroll-scrubbed-word-reveal, staggered-word-reveal,
+  masked-reveal, animation-on-scroll, number-details, threejs, webgl-3d-object, add-mouse-driven-orbit,
+  progressive-blur, beautiful-shadows, image-first-grid-layout, clean-minimal-beige-light-mode.
+- From `~/Developer/Healm/.claude/skills/`: no-ai-design-slop, audit-ai-design-slop, tastemaker, emil-design-eng,
+  apple-design, animation-vocabulary, review-animations, improve-animations, better-ui, better-typography,
+  better-layout, better-colors, better-accessibility, better-writing, interface-review, laws-of-ux-and-psychology,
+  brand-identity-and-design-principles, typography-system, grid-and-spacing, iconography-and-imagery,
+  performance-and-perceived-speed, responsive-and-multi-device, ux-writing-and-content,
+  accessibility-and-inclusive-design, ethical-design-and-dark-patterns.
+
+264 files, 3.2 MB. Every folder has a `SKILL.md` whose `name` matches the folder. No file is executable.
+Non-markdown files: `demo/` pages (one bundles `three.min.js` and a font), `agents/openai.yaml`, and tastemaker's
+Python scripts and starter assets (`fetch_photos.py`, `fetch_icons.py` and `check_domains.py` reach the
+internet). CLAUDE.md's skills section says what wins where a skill disagrees with this site's rules. The per-skill
+read (source, license, conflicts) is recorded below as it is finished.
+
+Two local changes, so the owner's quality gates work for workers:
+
+- `interface-review` and `review-animations`: the line `disable-model-invocation: true` is removed. Upstream, only
+  a person typing the slash command could run them; the owner wants every site worker to run them on each section.
+- `better-interface` is added (same source and commit): `interface-review` hands every review to it for severity
+  and the verdict, so without it a skill on the owner's list could not finish.
