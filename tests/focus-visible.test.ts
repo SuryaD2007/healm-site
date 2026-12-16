@@ -33,7 +33,7 @@ function styleBlocks(file: string, text: string): { css: string; offset: number 
 }
 
 const REMOVES = /(^|[;\s])outline(-width)?\s*:\s*(none|0)(px)?\s*(!important)?\s*(;|$)/;
-const SHOWS = /(^|[;\s])(outline\s*:\s*(?!none|0\b)[^;]+|outline-width\s*:\s*(?!0)[^;]+|box-shadow\s*:\s*(?!none)[^;]+)/;
+const SHOWS = /(^|[;\s])(outline\s*:\s*(?!none\b|0(?:px)?\b)[^;\s][^;]*|outline-width\s*:\s*(?!0(?:px)?\b)[^;\s][^;]*|box-shadow\s*:\s*(?!none\b)[^;\s][^;]*)/;
 const ELEMENTS = /(^|[\s>+~,(])(a|button|input|select|textarea|summary)\b|\[tabindex/;
 
 const baseOf = (sel: string) =>
@@ -51,13 +51,16 @@ function focusProblems(file: string, text: string): string[] {
       const noPseudo = !hasFocus && ELEMENTS.test(sel);
       if (guarded || !(hasFocus || noPseudo)) continue;
       const base = baseOf(sel);
+      // A selector that is itself :focus-visible is more specific than a global one.
+      const own = sel.replace(/:not\([^)]*\)/g, '').includes(':focus-visible');
       const ok = shown.some((s) =>
         s.selector.split(',').some((t) => {
           const b = baseOf(t);
-          return b === base || b === '' || b === '*';
+          return b === base || (!own && (b === '' || b === '*'));
         }),
       );
-      if (!ok) problems.push(`${file}:${r.line} ${sel}`);
+      const seen = problems.some((p) => p.startsWith(`${file}:`) && p.endsWith(`|${base}`));
+      if (!ok && !seen) problems.push(`${file}:${r.line} ${sel}|${base}`);
     }
   }
   return problems;
@@ -91,6 +94,16 @@ test('planted: :focus:not(:focus-visible) passes', () => {
 test('planted: removal with a matching :focus-visible rule passes', () => {
   const css = 'a:focus { outline: none; }\na:focus-visible { outline: 2px solid red; }';
   assert.deepEqual(focusProblems('x.css', css), []);
+});
+test('planted: :focus-visible with outline none fails', () => {
+  assert.equal(focusProblems('x.css', 'a:focus-visible { outline: none; }').length, 1);
+});
+test('planted: a :focus-visible rule that also removes the outline does not excuse', () => {
+  assert.equal(focusProblems('x.css', 'a:focus { outline: none; }\na:focus-visible { outline: none; }').length, 1);
+});
+test('planted: a global :focus-visible does not excuse a specific :focus-visible removal', () => {
+  const css = ':focus-visible { outline: 2px solid red; }\n.x:focus-visible { outline: none; }';
+  assert.equal(focusProblems('x.css', css).length, 1);
 });
 test('planted: astro style block is scanned', () => {
   assert.equal(focusProblems('x.astro', '<p/>\n<style>\n.b:focus { outline-width: 0; }\n</style>').length, 1);
