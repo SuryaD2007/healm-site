@@ -54,6 +54,9 @@ path because the App Store links to it. Edit it in place only; never move, renam
   another server; only the waitlist's `fetch` is allowed (rules in `src/lib/third-party.ts`).
 - `node scripts/check-safe-html.mjs` (run after `npm run build`): fails if a built page has an inline `on*` handler, a
   `javascript:` URL, or an `<a target="_blank">` without `rel="noopener"` (rules in `src/lib/safe-html.ts`).
+- `node scripts/check-names.mjs` (run after `npm run build`): fails if a built `a[href]`, `button` or `role=button` has no
+  accessible name (text, aria-label, aria-labelledby, img alt, svg title) or a link is only "click here" or "read more"
+  (rules in `src/lib/names.ts`).
 - `node scripts/check-placeholders.mjs` (run after `npm run build`): fails if a built page shows TODO, FIXME, TBD, lorem ipsum, undefined, null, NaN, `[object Object]`, a `{{` or `${` marker or an empty `$` slot in visible text or alt, title, aria-label, placeholder or content attributes (rules and the shrink-only allow list in `src/lib/placeholders.ts`).
 - `node scripts/check-image-sizes.mjs` (run after `npm run build`): fails if a built `<img>` lacks numeric width and
   height or a loading/decoding attribute, a page has more than 2 eager images, or a src points off the site (rules in `src/lib/image-sizes.ts`).
