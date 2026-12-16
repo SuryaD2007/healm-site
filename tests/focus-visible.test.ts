@@ -58,7 +58,7 @@ function focusProblems(file: string, text: string): string[] {
       const ok = shown.some((s) =>
         s.selector.split(',').some((t) => {
           const b = baseOf(t);
-          return b === base || (!own && (b === '' || b === '*'));
+          return b === base || (!own && (b === '' || b === '*') && (!hasFocus || base === ''));
         }),
       );
       const seen = problems.some((p) => p.startsWith(`${file}:`) && p.endsWith(`|${base}`));
@@ -106,6 +106,12 @@ test('planted: a :focus-visible rule that also removes the outline does not excu
 test('planted: a global :focus-visible does not excuse a specific :focus-visible removal', () => {
   const css = ':focus-visible { outline: 2px solid red; }\n.x:focus-visible { outline: none; }';
   assert.equal(focusProblems('x.css', css).length, 1);
+});
+test('planted: a global :focus-visible does not excuse a more specific :focus removal', () => {
+  assert.equal(focusProblems('x.css', ':focus-visible { outline: 2px solid red; }\n.x:focus { outline: none; }').length, 1);
+});
+test('planted: a global :focus-visible excuses a bare element removal', () => {
+  assert.deepEqual(focusProblems('x.css', ':focus-visible { outline: 2px solid red; }\nbutton { outline: 0; }'), []);
 });
 test('planted: a :global rule for another element does not excuse', () => {
   const css = '<style>\n:global(.a):focus-visible { outline: 2px solid red; }\n:global(.b):focus { outline: none; }\n</style>';
