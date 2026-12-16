@@ -101,3 +101,10 @@ Non-markdown files: `demo/` pages (one bundles `three.min.js` and a font), `agen
 Python scripts and starter assets (`fetch_photos.py`, `fetch_icons.py` and `check_domains.py` reach the
 internet). CLAUDE.md's skills section says what wins where a skill disagrees with this site's rules. The per-skill
 read (source, license, conflicts) is recorded below as it is finished.
+
+Two local changes, so the owner's quality gates work for workers:
+
+- `interface-review` and `review-animations`: the line `disable-model-invocation: true` is removed. Upstream, only
+  a person typing the slash command could run them; the owner wants every site worker to run them on each section.
+- `better-interface` is added (same source and commit): `interface-review` hands every review to it for severity
+  and the verdict, so without it a skill on the owner's list could not finish.
