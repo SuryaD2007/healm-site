@@ -64,6 +64,8 @@ path because the App Store links to it. Edit it in place only; never move, renam
   (investors, the tools; rules in `src/lib/hidden-links.ts`, known exceptions in the script's `KNOWN` list).
 - `npm run check`: `astro check` (types and Astro diagnostics).
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
+- `npm run secrets:scan`: gitleaks over the repo's history; needs gitleaks installed. A worker may run it.
+- `npm run share-image`: renders `public/share/healm.png` from the share card; needs the dev server running. Run it only when the share card changes.
 - Before merging, `npm test` and `npm run build` must both pass.
 - Checking the build: `npm run build && node scripts/check-dist.mjs` (pages, internal links, image alt text, one h1,
   waitlist form labels). It warns, not fails, while the waitlist URL is the REPLACE-WITH placeholder.
