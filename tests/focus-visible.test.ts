@@ -12,9 +12,11 @@ function rulesOf(css: string, lineOffset = 0): Rule[] {
   const re = /([^{}]+)\{([^{}]*)\}/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(clean))) {
-    const selector = m[1].trim();
+    const cut = m[1].lastIndexOf(';') + 1; // drop statement at-rules (@import, @source...)
+    const tail = m[1].slice(cut);
+    const selector = tail.trim();
     if (selector.startsWith('@')) continue;
-    const start = m.index + m[1].length - m[1].trimStart().length;
+    const start = m.index + cut + tail.length - tail.trimStart().length;
     out.push({ selector, body: m[2], line: lineOffset + clean.slice(0, start).split('\n').length });
   }
   return out;
@@ -37,7 +39,7 @@ const SHOWS = /(^|[;\s])(outline\s*:\s*(?!none\b|0(?:px)?\b)[^;\s][^;]*|outline-
 const ELEMENTS = /(^|[\s>+~,(])(a|button|input|select|textarea|summary)\b|\[tabindex/;
 
 const baseOf = (sel: string) =>
-  sel.replace(/:not\([^)]*\)/g, '').replace(/::?[a-z-]+(\([^)]*\))?/g, '').trim();
+  sel.replace(/:global\(([^)]*)\)/g, '$1').replace(/:not\([^)]*\)/g, '').replace(/::?[a-z-]+(\([^)]*\))?/g, '').trim();
 
 function focusProblems(file: string, text: string): string[] {
   const rules = styleBlocks(file, text).flatMap((b) => rulesOf(b.css, b.offset));
@@ -104,6 +106,17 @@ test('planted: a :focus-visible rule that also removes the outline does not excu
 test('planted: a global :focus-visible does not excuse a specific :focus-visible removal', () => {
   const css = ':focus-visible { outline: 2px solid red; }\n.x:focus-visible { outline: none; }';
   assert.equal(focusProblems('x.css', css).length, 1);
+});
+test('planted: a :global rule for another element does not excuse', () => {
+  const css = '<style>\n:global(.a):focus-visible { outline: 2px solid red; }\n:global(.b):focus { outline: none; }\n</style>';
+  assert.equal(focusProblems('x.astro', css).length, 1);
+});
+test('planted: a :global rule with its own :focus-visible passes', () => {
+  const css = '<style>\n:global(.b):focus { outline: none; }\n:global(.b):focus-visible { outline: 2px solid red; }\n</style>';
+  assert.deepEqual(focusProblems('x.astro', css), []);
+});
+test('planted: a rule right after @import is still checked', () => {
+  assert.equal(focusProblems('x.css', '@import "x.css";\n.a:focus { outline: none; }').length, 1);
 });
 test('planted: astro style block is scanned', () => {
   assert.equal(focusProblems('x.astro', '<p/>\n<style>\n.b:focus { outline-width: 0; }\n</style>').length, 1);
