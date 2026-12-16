@@ -1,0 +1,97 @@
+// Keyboard focus is never hidden: no outline removed without a :focus-visible style.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+type Rule = { selector: string; body: string; line: number };
+
+function rulesOf(css: string, lineOffset = 0): Rule[] {
+  const out: Rule[] = [];
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(clean))) {
+    const selector = m[1].trim();
+    if (selector.startsWith('@')) continue;
+    const start = m.index + m[1].length - m[1].trimStart().length;
+    out.push({ selector, body: m[2], line: lineOffset + clean.slice(0, start).split('\n').length });
+  }
+  return out;
+}
+
+function styleBlocks(file: string, text: string): { css: string; offset: number }[] {
+  if (!file.endsWith('.astro')) return [{ css: text, offset: 0 }];
+  const blocks: { css: string; offset: number }[] = [];
+  const re = /<style[^>]*>([\s\S]*?)<\/style>/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const before = text.slice(0, m.index + m[0].indexOf('>') + 1);
+    blocks.push({ css: m[1], offset: before.split('\n').length - 1 });
+  }
+  return blocks;
+}
+
+const REMOVES = /(^|[;\s])outline(-width)?\s*:\s*(none|0)(px)?\s*(!important)?\s*(;|$)/;
+const SHOWS = /(^|[;\s])(outline\s*:\s*(?!none|0\b)[^;]+|outline-width\s*:\s*(?!0)[^;]+|box-shadow\s*:\s*(?!none)[^;]+)/;
+const ELEMENTS = /(^|[\s>+~,(])(a|button|input|select|textarea|summary)\b|\[tabindex/;
+
+const baseOf = (sel: string) =>
+  sel.replace(/:not\([^)]*\)/g, '').replace(/::?[a-z-]+(\([^)]*\))?/g, '').trim();
+
+function focusProblems(file: string, text: string): string[] {
+  const rules = styleBlocks(file, text).flatMap((b) => rulesOf(b.css, b.offset));
+  const shown = rules.filter((r) => r.selector.includes(':focus-visible') && SHOWS.test(r.body));
+  const problems: string[] = [];
+  for (const r of rules) {
+    if (!REMOVES.test(r.body)) continue;
+    for (const sel of r.selector.split(',').map((s) => s.trim())) {
+      const guarded = /:focus:not\(:focus-visible\)/.test(sel);
+      const hasFocus = sel.includes(':focus');
+      const noPseudo = !hasFocus && ELEMENTS.test(sel);
+      if (guarded || !(hasFocus || noPseudo)) continue;
+      const base = baseOf(sel);
+      const ok = shown.some((s) =>
+        s.selector.split(',').some((t) => {
+          const b = baseOf(t);
+          return b === base || b === '' || b === '*';
+        }),
+      );
+      if (!ok) problems.push(`${file}:${r.line} ${sel}`);
+    }
+  }
+  return problems;
+}
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : /\.(css|astro)$/.test(n) ? [p] : [];
+  });
+}
+
+test('the scan finds style files', () => {
+  assert.ok(walk('src').filter((f) => f.endsWith('.css')).length > 0);
+});
+
+test('no source style hides keyboard focus', () => {
+  const problems = walk('src').flatMap((f) => focusProblems(f, readFileSync(f, 'utf8')));
+  assert.deepEqual(problems, []);
+});
+
+test('planted: outline none on :focus fails', () => {
+  assert.equal(focusProblems('x.css', '.a:focus { outline: none; }').length, 1);
+});
+test('planted: outline 0 on a button fails', () => {
+  assert.equal(focusProblems('x.css', 'button { outline: 0; }').length, 1);
+});
+test('planted: :focus:not(:focus-visible) passes', () => {
+  assert.deepEqual(focusProblems('x.css', ':focus:not(:focus-visible) { outline: none; }'), []);
+});
+test('planted: removal with a matching :focus-visible rule passes', () => {
+  const css = 'a:focus { outline: none; }\na:focus-visible { outline: 2px solid red; }';
+  assert.deepEqual(focusProblems('x.css', css), []);
+});
+test('planted: astro style block is scanned', () => {
+  assert.equal(focusProblems('x.astro', '<p/>\n<style>\n.b:focus { outline-width: 0; }\n</style>').length, 1);
+});
