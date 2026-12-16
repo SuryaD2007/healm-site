@@ -33,7 +33,7 @@ function strings(html: string): string[] {
     const t = decode(s).replace(/\s+/g, ' ').trim();
     if (t) out.push(t);
   };
-  for (const tag of body.matchAll(/<([a-zA-Z][^\s\/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g)) {
+  for (const tag of body.matchAll(/<\/?([a-zA-Z][^\s\/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g)) {
     add(body.slice(last, tag.index));
     last = tag.index! + tag[0].length;
     for (const a of tag[2].matchAll(ATTR)) {
