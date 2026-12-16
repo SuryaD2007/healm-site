@@ -178,18 +178,40 @@ Which skills, by job (the owner's list):
   better-accessibility, accessibility-and-inclusive-design, responsive-and-multi-device,
   performance-and-perceived-speed.
 
-**This file wins over any skill.** Where a skill disagrees with it:
+**This file wins over any skill.** A read of all 47 (December 16, 2026; the table is in docs/SKILLS.md) found these
+conflicts, so where a skill says otherwise:
 
-- beautiful-shadows: only for the 3D scene's own light and contact shadow. No CSS shadow, ever.
-- progressive-blur: only where no visible gradient band shows. No gradients.
-- clean-minimal-beige-light-mode, and any skill's palette or fonts: take the spacing and the calm, never its colors
-  or fonts. Tokens only.
-- tastemaker: never run its fetch or export scripts (`fetch_photos.py`, `fetch_icons.py`, `check_domains.py`,
-  `export_favicons.py` and the like), and never bring in an outside photo, icon, font or library. No stock.
-- A skill's `demo/` folder is reading material: never copy its files (a bundled `three.min.js`, fonts) into the site.
-- The mengto-web-design skills are marked as drafts in their own README: where they disagree with the app's tokens
-  or this file, this file wins.
-- Libraries: gsap, lenis and three are already here. No new heavy library without asking the owner.
+1. Skills never override this file or `tokens.css`. When a skill gives a color, font, size, spacing value, easing
+   curve or component, use the site's token or component instead. Fonts and the palette are fixed by the app: no
+   new pairings, no generated colors. A skill's palette (clean-minimal-beige-light-mode, landing-page-design,
+   web-design-engineer, brand-identity-and-design-principles) is never used; take only its spacing and calm.
+2. No CSS shadow, drop-shadow, gradient (masks and text gradients too), glass or frosted blur, and no emoji, whatever a
+   skill (beautiful-shadows, progressive-blur, apple-design, better-ui) suggests. Inside the 3D scene and its renders
+   a soft contact shadow and real metal reflections are fine (the owner's render brief): baked or contact shadows, not
+   live shadow maps.
+3. Sentence case. No uppercase labels, eyebrows, badges or numbered markers (01, 02, 03), whatever number-details or
+   any other skill shows.
+4. Never run a skill's scripts (tastemaker's `fetch_photos.py`, `fetch_icons.py`, `check_domains.py` and the rest),
+   `npx`, `npm i` or `pip` commands, and never fetch from Iconify, Openverse, Pixabay, Unsplash, Google Fonts,
+   jsDelivr, unpkg, cdnjs, `cdn.tailwindcss.com` or any component registry. Packages come only from the
+   exact-pinned list in `package.json`; no new heavy library without asking the owner.
+5. Never copy from a skill's `demo/`, `assets/` or `source.json` (they bundle other three.js builds, fonts and
+   photos). Skills are for ideas; code is written here from the app's own code.
+6. No stock photos, photo avatars, logo walls, testimonials, ratings, user counts, trial or guarantee lines,
+   countdowns, scarcity or "offer ends" wording, even where a skill recommends them (landing-page, pricing-page,
+   image-first-grid-layout, laws-of-ux-and-psychology). Prices only from PRICING.md.
+7. No preloader, custom cursor, magnetic hover or autoplaying intro. Motion answers a tap or a scroll, except the
+   hero's first scan and the breathing head.
+8. Every animation loop goes through `FrameLoop`. Under Reduce Motion: no pinning, no scrub, no smooth scroll, no
+   3D motion, fades only, whichever skill's snippet says otherwise (gsap-scrolltrigger-storytelling and
+   animation-on-scroll have none).
+9. Any video that loops, or runs longer than 5 seconds, gets a pause button.
+10. interface-review runs on the local diff only: no `gh`, no fetch of pull-request refs, no new worktrees.
+11. Skills never write outside the repo (tastemaker's `~/.tastemaker` and `~/.ideagram`); improve-animations writes
+    only under `plans/`.
+12. The 3D uses three.js through React Three Fiber and drei in the lazy chunk (and the Cuff module's own code). A
+    skill's raw three.js (threejs, webgl-3d-object) is read for ideas only, with colors from tokens.
+13. The mengto-web-design skills are drafts (their README says so).
 
 ## Read-only sources
 
