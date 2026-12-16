@@ -144,6 +144,49 @@ Project skills in `.claude/skills/` (sources, commits and licenses in docs/SKILL
 - `copywriting`, `cro`, `aso`, `ai-seo`, `site-architecture`: for words, structure and SEO.
 - The `frontend-design` plugin for every page and component.
 
+### The owner's web skills (December 16, 2026)
+
+47 more skills in `.claude/skills/`, copied from the app repo (`~/Developer/Healm/skills-library/web/` and
+`~/Developer/Healm/.claude/skills/`); sources and notes in docs/SKILLS.md.
+
+**Standing rule (the owner):** before solving any problem, check the installed skills and use the ones that
+match. Name the skills you used in each task report.
+
+Which skills, by job (the owner's list):
+
+- Planning: superpowers:writing-plans. Building and site checks: superpowers:test-driven-development. Any bug or
+  failed check: superpowers:systematic-debugging first, never guess.
+- Overall design and layout: frontend-design, web-design-engineer, landing-page-design,
+  build-awwwards-quality-sites, apple-design, brand-identity-and-design-principles, grid-and-spacing, better-layout.
+- Look and feel benchmark: tastemaker on the screenshots in `research/benchmark/` to capture a premium mood
+  (spacing, contrast, warmth). Borrow the feel, never their colors, text or assets, and never name them on the site.
+- Type and color: typography-system, better-typography, better-colors.
+- 3D Cuff: threejs, webgl-3d-object, add-mouse-driven-orbit, beautiful-shadows.
+- Scroll and motion: cinematic-gsap-lenis-motion-system, gsap-scrolltrigger-storytelling,
+  cinematic-scroll-storytelling, scroll-scrubbed-visual-sequence, staggered-word-reveal, masked-reveal,
+  number-details, emil-design-eng, animation-vocabulary. Then review-animations and improve-animations on every
+  animated section.
+- Imagery: iconography-and-imagery, image-first-grid-layout, progressive-blur, no-ai-design-slop.
+- Pricing and waitlist: pricing-page, laws-of-ux-and-psychology, ethical-design-and-dark-patterns (no pressure
+  tricks).
+- Words: ux-writing-and-content, better-writing, with copywriting.
+- Quality gates on every section before it is done: interface-review, audit-ai-design-slop,
+  better-accessibility, accessibility-and-inclusive-design, responsive-and-multi-device,
+  performance-and-perceived-speed.
+
+**This file wins over any skill.** Where a skill disagrees with it:
+
+- beautiful-shadows: only for the 3D scene's own light and contact shadow. No CSS shadow, ever.
+- progressive-blur: only where no visible gradient band shows. No gradients.
+- clean-minimal-beige-light-mode, and any skill's palette or fonts: take the spacing and the calm, never its colors
+  or fonts. Tokens only.
+- tastemaker: never run its fetch or export scripts (`fetch_photos.py`, `fetch_icons.py`, `check_domains.py`,
+  `export_favicons.py` and the like), and never bring in an outside photo, icon, font or library. No stock.
+- A skill's `demo/` folder is reading material: never copy its files (a bundled `three.min.js`, fonts) into the site.
+- The mengto-web-design skills are marked as drafts in their own README: where they disagree with the app's tokens
+  or this file, this file wins.
+- Libraries: gsap, lenis and three are already here. No new heavy library without asking the owner.
+
 ## Read-only sources
 
 - `~/Developer/Healm`: tokens, sounds (`Healm/Resources/Sounds`), icon, the `waitlist` edge function.
