@@ -14,7 +14,7 @@ const ALLOWED = new Set(Object.keys(allow));
 function outboundProblems(html: string, allowed: Set<string> = ALLOWED): string[] {
   const out: string[] = [];
   const clean = html.replace(/<!--[\s\S]*?-->/g, '');
-  for (const m of clean.matchAll(/<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+  for (const m of clean.matchAll(/<a\b[^>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     const href = (m[1] ?? m[2] ?? m[3]).trim();
     if (/^(mailto|tel|sms):/i.test(href)) continue;
     const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href)?.[1];
@@ -51,6 +51,10 @@ test('a protocol-relative //host link is caught', () => {
   assert.ok(outboundProblems('<a href="//evil.example.com/a">x</a>').length >= 1);
 });
 
+test('a data-href before the real href does not hide it', () => {
+  assert.ok(outboundProblems('<a data-href="/x" href="http://evil.example.com">x</a>').length >= 1);
+});
+
 test('an uppercase scheme is still checked', () => {
   assert.equal(outboundProblems('<a href="HTTP://apps.apple.com/a">x</a>').length, 1);
   assert.equal(outboundProblems('<a href="HTTPS://EVIL.example.com/a">x</a>').length, 1);
@@ -69,8 +73,8 @@ test("the site's own links, mailto, tel and listed hosts pass", () => {
   assert.ok(outboundProblems(`<a href="http://${SITE_HOST}/a">x</a>`).length >= 1);
 });
 
-test('built pages link out only to allowed hosts over https', (t) => {
-  if (!existsSync(DIST)) return t.skip('no dist/. Run `npm run build` first.');
+test('built pages link out only to allowed hosts over https', () => {
+  assert.ok(existsSync(DIST), 'no dist/: run npm run build first');
   const pages = readdirSync(DIST, { recursive: true, withFileTypes: true }).filter(
     (e) => e.isFile() && e.name.endsWith('.html'),
   );
