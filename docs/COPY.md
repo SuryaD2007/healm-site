@@ -123,9 +123,40 @@ as coming.
 
 ## CuffLineup
 
-Task 8 writes these words. The brief: Slim with a year of Plus, Pro with a year of Pro, Max with a year of Max, each
-price from `pricing.cuff`; the Cuff on its ceramic charging dish; the label Coming 2027. Renders are concept
-designs. The waitlist is the only action: no buying, no deposit.
+Three cards in the owner's order, each with its own width's render, then the Cuff on its ceramic charging dish (Task 8).
+The cards' words live in `src/lib/cuff-lineup.ts`: each price is `formatUsd(pricing.cuff.<width>.cents)` and the plan
+in each "1 year of" is `pricing.cuff.<width>.includes`, both from `src/lib/pricing.ts`. The width is the band's, from
+`SIZES` (`src/lib/cuff3d/options.ts`). The waitlist is the only action: nothing to buy, no deposit, no pick or badge.
+
+**Heading:** Pick your width
+
+**Line:** Slim, Pro or Max, in gold, silver or black. Each comes with a year of Healm membership that starts when you
+pair it.
+
+**Label:** Coming 2027. Renders are concept designs.
+
+**The cards, in order** (name, price, width, what's included):
+
+1. **Cuff Slim** `formatUsd(pricing.cuff.slim.cents)`
+   4 mm wide
+   Includes 1 year of Plus
+2. **Cuff Pro** `formatUsd(pricing.cuff.pro.cents)`
+   6 mm wide
+   Includes 1 year of Pro
+3. **Cuff Max** `formatUsd(pricing.cuff.max.cents)`
+   8 mm wide
+   Includes 1 year of Max
+
+**Note under each picture:** Concept design
+
+**Button:** Join the waitlist (to the waitlist below)
+
+**Beside it:** Nothing to buy yet. The waitlist is free, and we never ask for a card.
+
+**The dish:**
+
+**Charges on a ceramic dish**
+Set it down at night, the way you'd put down a ring. A full charge lasts 10 to 14 days.
 
 ---
 

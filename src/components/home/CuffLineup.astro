@@ -1,8 +1,368 @@
 ---
 /**
- * The Cuff lineup (homepage v4). A placeholder until Task 8 builds it: Slim, Pro and Max with prices from
- * src/lib/pricing.ts, the waitlist as the only action, and "Coming 2027. Renders are concept designs." A labelled
- * data-future block (src/lib/future.ts). Keep data-home on the root element.
+ * The Cuff lineup (homepage v4, Task 8; docs/superpowers/plans/2026-12-14-homepage-v4.md): Slim, Pro and Max, each at
+ * its own band width (4, 6 and 8 mm), with its price and its year of a plan from PRICING.md (src/lib/pricing.ts, through
+ * src/lib/cuff-lineup.ts; never typed here), then the Cuff on its ceramic charging dish. The words are in docs/COPY.md
+ * ## CuffLineup.
+ *
+ * The Cuff is not launched: a data-future section labelled "Coming 2027. Renders are concept designs."
+ * (src/lib/future.ts). Nothing is for sale: the only action is the waitlist (#waitlist). No buy button, no deposit, no
+ * checkout, and no pressure: no pick, badge, scarcity or countdown (ethical-design-and-dark-patterns).
+ *
+ * Pictures: each card shows Task 16's studio render of its width (CuffPicture: AVIF and WebP at four widths, a JPEG
+ * fallback, lazy, "Concept design" under it), all in one finish so the widths compare honestly. One live Cuff moves to
+ * the card in view (src/lib/cuff-lineup.ts): it mounts the 3D stage (src/lib/cuff3d/stage.ts) in that card's slot, over
+ * its render and framed like it, and the render fades out once the live Cuff has drawn. Every other card keeps its
+ * render. The charging dish is a CuffStage (view "charging"), its square still set in the same 4:5 night frame. The
+ * page keeps one live renderer: whichever Cuff spot comes into view takes it.
+ *
+ * Reduce Motion, no WebGL, a slow phone, a browser without :has(), or no JavaScript: the renders, and the dish's still.
+ *
+ * Layout (frontend-design, docs/design-direction-v4.md): the words, then the cards. On a phone the cards are a row you
+ * swipe, each 80% of the view so the next one peeks, snapping to each card; from 900 px, three across at 4 columns each.
+ * Under them the waitlist, then the dish row: its picture under the first card, its words beside it. Keep data-home on
+ * the root element.
  */
+import CuffPicture from './CuffPicture.astro';
+import CuffStage from './CuffStage.astro';
+import { formatUsd, pricing } from '@/lib/pricing';
+import { render, renderAlt } from '@/lib/renders';
+import { LINEUP_FINISH, lineupCards } from '@/lib/cuff-lineup';
+
+const cards = lineupCards({ pricing, formatUsd });
+/** A card's picture: 80% of a phone's view (at most 20rem), a third of the row from 900 px, 4 of 12 columns at 1280. */
+const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(80vw, 320px)';
 ---
-<section id="lineup" data-home="CuffLineup"></section>
+<section
+  id="lineup"
+  class="home-section lineup"
+  data-home="CuffLineup"
+  data-future
+  data-lineup
+  aria-labelledby="lineup-title"
+>
+  <div class="wrap lineup-head">
+    <h2 id="lineup-title" class="home-title" data-lineup-reveal>Pick your width</h2>
+    <p class="home-lede" data-lineup-reveal>
+      Slim, Pro or Max, in gold, silver or black. Each comes with a year of Healm membership that starts when you pair it.
+    </p>
+    <p class="home-note lineup-label" data-lineup-reveal>Coming 2027. Renders are concept designs.</p>
+  </div>
+
+  <div class="lineup-rail" role="region" aria-label="Cuff widths" tabindex="0">
+    <ul class="lineup-cards" role="list">
+      {
+        cards.map((card) => (
+          <li class="lineup-card" data-lineup-card data-lineup-reveal data-size={card.size} data-finish={LINEUP_FINISH}>
+            <div class="lineup-words">
+              <h3 class="lineup-name">{card.name}</h3>
+              <p class="lineup-price tabular">{card.price}</p>
+              <p class="lineup-width">{card.width}</p>
+              <p class="lineup-includes">{card.includes}</p>
+            </div>
+            <div class="lineup-picture">
+              <CuffPicture
+                src={render(LINEUP_FINISH, card.size)}
+                kind="render"
+                alt={renderAlt(LINEUP_FINISH, card.size)}
+                sizes={PICTURE_SIZES}
+              />
+              <div class="lineup-slot" data-lineup-slot aria-hidden="true"></div>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="wrap lineup-cta">
+    <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+    <p class="lineup-cta-line">Nothing to buy yet. The waitlist is free, and we never ask for a card.</p>
+  </div>
+
+  <div class="wrap lineup-dish">
+    <div class="lineup-dish-picture">
+      <CuffStage
+        finish={LINEUP_FINISH}
+        size="pro"
+        view="charging"
+        label="A gold Healm Cuff lying on its round ceramic charging dish"
+        sizes={PICTURE_SIZES}
+      />
+    </div>
+    <div class="lineup-dish-words">
+      <h3 class="lineup-dish-title">Charges on a ceramic dish</h3>
+      <p class="lineup-dish-line">
+        Set it down at night, the way you’d put down a ring. A full charge lasts 10 to 14 days.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startLineup, type LineupSpot } from '@/lib/cuff-lineup';
+  import { hasWebGL, lowPower } from '@/lib/cuff3d/device';
+  import { isFinish, isSize } from '@/lib/cuff3d/options';
+  import { prefersReducedMotion } from '@/lib/motion';
+
+  const idle = (fn: () => void) => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1500 });
+    else setTimeout(fn, 200);
+  };
+
+  for (const section of document.querySelectorAll<HTMLElement>('[data-lineup]')) {
+    // The words and the cards fade and rise once as they come into view. The motion kit (gsap, ScrollTrigger, lenis)
+    // loads after first paint, so it stays out of the page's first-load JavaScript (scripts/check-bundle.mjs); anything
+    // already on screen by then is left as it is. Nothing moves under Reduce Motion.
+    if (!prefersReducedMotion()) {
+      idle(() => {
+        void import('@/lib/home-motion')
+          .then(({ reveal }) => reveal([...section.querySelectorAll('[data-lineup-reveal]')]))
+          .catch(() => {});
+      });
+    }
+
+    // The live Cuff hides each render under it with :has(); a browser without it keeps every render.
+    if (typeof CSS === 'undefined' || !CSS.supports('selector(:has(*))')) continue;
+    const spots: LineupSpot[] = [...section.querySelectorAll<HTMLElement>('[data-lineup-card]')].flatMap((el) => {
+      const slot = el.querySelector<HTMLElement>('[data-lineup-slot]');
+      const { size, finish } = el.dataset;
+      return slot && isSize(size) && isFinish(finish) ? [{ el, slot, size, finish }] : [];
+    });
+    startLineup(section, spots, {
+      reducedMotion: () => prefersReducedMotion(),
+      webgl: hasWebGL,
+      lowPower,
+      idle,
+      // Drawn on the next frame, shown on the one after.
+      frames: (fn) => requestAnimationFrame(() => requestAnimationFrame(fn)),
+      createStage() {
+        const el = document.createElement('div');
+        el.className = 'lineup-stage';
+        return el;
+      },
+      loadStage: () => import('@/lib/cuff3d/stage'),
+    });
+  }
+</script>
+
+<style>
+  /* The words, then the cards: a level-2 space between them. */
+  .lineup-head {
+    display: grid;
+    justify-items: start;
+    padding-block-end: var(--space-7);
+  }
+  .lineup-label {
+    margin-block-start: var(--space-4);
+  }
+
+  /*
+   * The cards. On a phone: a row you swipe, full bleed, its first card on the page column's edge, each card 80% of the
+   * view so the next one peeks, snapping to each. The row takes focus, so the keyboard can scroll it.
+   */
+  .lineup-rail {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .lineup-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .lineup-rail:focus-visible {
+    outline-offset: -2px;
+  }
+  .lineup-cards {
+    list-style: none;
+    margin: 0;
+    display: flex;
+    gap: var(--space-4);
+    padding: 0 var(--gutter);
+    width: max-content;
+  }
+  .lineup-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    width: min(80vw, 20rem);
+    scroll-snap-align: start;
+  }
+
+  /* Name and price on one line, the width and the year of a plan under them. */
+  .lineup-words {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    align-items: baseline;
+  }
+  .lineup-name,
+  .lineup-price {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-card-title);
+    line-height: 1.2;
+    letter-spacing: var(--type-display-tracking);
+    color: var(--ink);
+  }
+  .lineup-price {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .lineup-width,
+  .lineup-includes {
+    grid-column: 1 / -1;
+    margin: 0;
+    max-width: 34rem;
+  }
+  .lineup-width {
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+  }
+  .lineup-includes {
+    color: var(--ink);
+    font-size: var(--type-body);
+    line-height: 1.55;
+  }
+
+  /* The picture leads the card (the heading comes first for screen readers). */
+  .lineup-picture {
+    order: -1;
+    position: relative;
+  }
+  /* The live Cuff's place: the picture's own 4:5 frame, over the render. */
+  .lineup-slot {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    aspect-ratio: 4 / 5;
+    pointer-events: none;
+  }
+  /*
+   * The live Cuff (src/lib/cuff-lineup.ts makes it and moves it here): a square stage framed like the render under it,
+   * the band at the same size and height, so the hand-over is a quiet cross-fade. It shows once it has drawn here.
+   */
+  .lineup-slot :global(.lineup-stage) {
+    position: absolute;
+    left: 17.5%;
+    width: 65%;
+    top: 35%;
+    aspect-ratio: 1 / 1;
+  }
+  .lineup-slot :global(.lineup-stage canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  .lineup-slot :global(.lineup-stage[data-cuff-state="live"]:not([data-lineup-settling]) canvas) {
+    opacity: 1;
+    transition: opacity var(--dur-reveal) var(--ease-reveal);
+  }
+  /* Its render fades out under it, and comes back at once when the live Cuff leaves or sleeps. */
+  .lineup-picture:has(:global(.lineup-stage[data-cuff-state="live"]:not([data-lineup-settling]))) :global(.cuff-picture-frame img) {
+    opacity: 0;
+    transition: opacity var(--dur-reveal) var(--ease-reveal);
+  }
+
+  /* The one action, under the cards: a level-1 space after them, the line beside the button. */
+  .lineup-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    padding-block-start: var(--space-5);
+  }
+  .lineup-cta-line {
+    margin: 0;
+    max-width: 34rem;
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+  }
+
+  /*
+   * The dish: a level-2 space after the action. Its picture is a card's size, in the cards' 4:5 night frame: the
+   * stage's square still and live canvas centred in it, so they still match exactly.
+   */
+  .lineup-dish {
+    display: grid;
+    gap: var(--space-4);
+    padding-block-start: var(--space-7);
+  }
+  .lineup-dish-picture {
+    width: min(100%, 20rem);
+  }
+  .lineup-dish-picture :global(.cuff-stage-frame) {
+    aspect-ratio: 4 / 5;
+    background-color: var(--night);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .lineup-dish-picture :global(.cuff-stage-canvas) {
+    inset: 10% 0;
+  }
+  .lineup-dish-picture :global(.cuff-stage-figure) {
+    gap: var(--space-2);
+  }
+  .lineup-dish-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-card-title);
+    line-height: 1.2;
+    letter-spacing: var(--type-display-tracking);
+  }
+  .lineup-dish-line {
+    margin: var(--space-2) 0 0;
+    max-width: 34rem;
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+  }
+
+  /* From 900 px: the page column, three cards across at 4 of 12 columns, and the dish row on the same grid. */
+  @media (min-width: 900px) {
+    .lineup-rail {
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+    .lineup-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      width: 100%;
+      max-width: calc(var(--content-max) + 2 * var(--gutter));
+      margin-inline: auto;
+    }
+    .lineup-card {
+      width: auto;
+    }
+    .lineup-name,
+    .lineup-price {
+      font-size: var(--type-display);
+      line-height: var(--type-display-leading);
+    }
+    .lineup-dish {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: center;
+    }
+    .lineup-dish-picture {
+      grid-column: 1 / span 4;
+      width: 100%;
+    }
+    .lineup-dish-words {
+      grid-column: 6 / span 5;
+    }
+    .lineup-dish-title {
+      font-size: var(--type-display);
+      line-height: var(--type-display-leading);
+    }
+  }
+</style>
