@@ -45,8 +45,28 @@ concept label in place of the one above: Coming 2027. Renders are concept design
 
 ## InsideStory
 
-Task 5 writes these words. The brief: the Cuff opens up as you scroll, and four parts are named in this order, each
-with a one-line caption in wellness words: Heart and oxygen sensor, Temperature sensor, Main chip, Battery.
+The Cuff opens up as you scroll, and its four parts are named in turn, in the owner's order, each with a one-line
+caption in wellness words (Task 5). The labels and captions live in `src/lib/inside-story.ts`. With Reduce Motion,
+no WebGL or no JavaScript, the opened Cuff shows with all four at once.
+
+**Heading:** Look inside the Cuff
+
+**Line:** Four small parts under the metal work together, so Healm can notice when your body drifts from your normal.
+
+**Label:** Coming 2027. Renders are concept designs.
+
+**Note under the Cuff:** Concept design
+
+**The parts, in order:**
+
+1. **Heart and oxygen sensor**
+   Two green lights read your pulse and blood oxygen.
+2. **Temperature sensor**
+   Learns your normal skin temperature, night by night.
+3. **Main chip**
+   Gathers every reading and hands it to Healm.
+4. **Battery**
+   Curves around the band and lasts 10 to 14 days.
 
 ---
 

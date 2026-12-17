@@ -10,6 +10,7 @@
  */
 import type { CuffHandle, StageOptions } from './stage.ts';
 import {
+  OPEN_STILL_AT,
   shouldAnimate,
   stillFor,
   type CuffPart,
@@ -52,6 +53,8 @@ export interface StageControl {
 export function startCuffStage(el: HTMLElement, options: StageOptions, deps: ClientDeps): StageControl {
   const state = { ...options };
   let opened = 0;
+  /** Whether the still shown is the opened one: it changes only when open(t) crosses OPEN_STILL_AT. */
+  let stillOpen = false;
   let lit: readonly CuffPart[] | null = null;
   let display: DisplayMode = 'off';
 
@@ -122,7 +125,9 @@ export function startCuffStage(el: HTMLElement, options: StageOptions, deps: Cli
     else if (handle.state === 'asleep') void handle.wake();
   });
 
-  const still = () => deps.showStill(stillFor(state.finish, state.size, state.view));
+  // The still matches the Cuff: its finish, size and view, and opened or not (the inside story, Task 5), so it is
+  // right before the 3D arrives, with no WebGL, and whenever this stage sleeps.
+  const still = () => deps.showStill(stillFor(state.finish, state.size, state.view, opened));
 
   return {
     get mode() {
@@ -146,6 +151,12 @@ export function startCuffStage(el: HTMLElement, options: StageOptions, deps: Cli
     },
     open(t) {
       opened = t;
+      // Scroll-driven, so called on every frame of a scroll: swap the still only when it crosses the halfway mark.
+      const isOpen = t >= OPEN_STILL_AT;
+      if (isOpen !== stillOpen) {
+        stillOpen = isOpen;
+        still();
+      }
       handle?.open(t);
     },
     highlight(parts) {

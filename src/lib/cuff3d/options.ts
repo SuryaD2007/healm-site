@@ -52,6 +52,9 @@ export const TURN_SECONDS = 20;
  * The still images in src/assets/cuff/ (still-<key>.png), rendered from the model by scripts/render-cuff.mjs at the
  * first frame of the live scene, so the 3D takes over without a jump. Each finish from the front at Pro width, the
  * three widths in gold, and gold Pro inside and on its dish. Task 16's studio renders add the rest.
+ *
+ * `open: 1` marks the cutaway, opened all the way (open(1): the lid off, the parts apart), from the front. It is the
+ * inside story's first paint (Task 5), and what it shows under Reduce Motion, with no WebGL or with no JavaScript.
  */
 export const STILLS = [
   { key: 'gold', finish: 'gold', size: 'pro', view: 'front' },
@@ -61,19 +64,36 @@ export const STILLS = [
   { key: 'gold-max', finish: 'gold', size: 'max', view: 'front' },
   { key: 'gold-inside', finish: 'gold', size: 'pro', view: 'inside' },
   { key: 'gold-charging', finish: 'gold', size: 'pro', view: 'charging' },
-] as const satisfies readonly { key: string; finish: Finish; size: Size; view: View }[];
+  { key: 'gold-open', finish: 'gold', size: 'pro', view: 'front', open: 1 },
+] as const satisfies readonly { key: string; finish: Finish; size: Size; view: View; open?: 1 }[];
 export type StillKey = (typeof STILLS)[number]['key'];
+type Still = (typeof STILLS)[number];
 
 /** The widths, in px, each still is encoded at (AVIF and WebP). The widest is 2x a 600 px stage. */
 export const STILL_WIDTHS = [400, 800, 1200] as const;
 
-/** The still closest to a finish, size and view: the exact one, else the view in this finish, else the finish from the front. */
-export function stillFor(finish: Finish, size: Size, view: View): StillKey {
-  const exact = STILLS.find((s) => s.finish === finish && s.size === size && s.view === view);
+/** From this far open (open(t), 0 to 1), a stage shows the opened still while the live Cuff isn't drawing. */
+export const OPEN_STILL_AT = 0.5;
+
+/** Whether a still shows the Cuff opened. */
+export const isOpenStill = (s: Still): boolean => 'open' in s;
+
+/**
+ * The still closest to a finish, size and view, and how far open the Cuff is (only the front view opens): the
+ * opened still from halfway open; else the exact one, else the view in this finish, else the finish from the front.
+ */
+export function stillFor(finish: Finish, size: Size, view: View, open = 0): StillKey {
+  if (view === 'front' && open >= OPEN_STILL_AT) {
+    const opened = STILLS.filter(isOpenStill);
+    const pick = opened.find((s) => s.finish === finish) ?? opened[0];
+    if (pick) return pick.key;
+  }
+  const closed = STILLS.filter((s) => !isOpenStill(s));
+  const exact = closed.find((s) => s.finish === finish && s.size === size && s.view === view);
   if (exact) return exact.key;
-  const sameView = STILLS.find((s) => s.view === view && s.finish === finish) ?? (view !== 'front' ? STILLS.find((s) => s.view === view) : undefined);
+  const sameView = closed.find((s) => s.view === view && s.finish === finish) ?? (view !== 'front' ? closed.find((s) => s.view === view) : undefined);
   if (sameView) return sameView.key;
-  return STILLS.find((s) => s.finish === finish && s.view === 'front' && s.size === 'pro')!.key;
+  return closed.find((s) => s.finish === finish && s.view === 'front' && s.size === 'pro')!.key;
 }
 
 export const isFinish = (v: unknown): v is Finish => FINISHES.includes(v as Finish);

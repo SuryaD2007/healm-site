@@ -358,7 +358,8 @@ test('the stills: every one exists, and each is under 120 KB as WebP at the wide
 });
 
 test('stillFor: the exact still when there is one, else the same finish from the front', () => {
-  for (const s of STILLS) assert.equal(stillFor(s.finish, s.size, s.view), s.key);
+  // The opened still (Task 5) is the exact one for an opened front view; tests/inside-story.test.ts checks it.
+  for (const s of STILLS) assert.equal(stillFor(s.finish, s.size, s.view, 'open' in s ? s.open : 0), s.key);
   assert.equal(stillFor('black', 'slim', 'front'), 'black');
   assert.equal(stillFor('silver', 'max', 'front'), 'silver');
   for (const f of FINISHES) for (const v of VIEWS) assert.ok(STILLS.some((s) => s.key === stillFor(f, 'pro', v)));
