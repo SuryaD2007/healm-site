@@ -4,6 +4,7 @@ import ScanRing from '@/components/ScanRing.astro';
 import BreathSquare from '@/components/BreathSquare.astro';
 import Dial from '@/components/Dial.astro';
 import HealmMark from '@/components/HealmMark.astro';
+import CuffStage from '@/components/home/CuffStage.astro';
 import { url } from '@/lib/url';
 
 type Swatch = { name: string; token: string; dark: string; light: string; job: string; contrast?: [string, string] };
@@ -269,6 +270,22 @@ const motion = [
             <BreathSquare />
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- The 3D Cuff (homepage v4, Task 3): the stage the home page's Cuff spots share. -->
+    <section class="wrap py-4xl" data-future aria-labelledby="cuff-title">
+      <h2 id="cuff-title" class="m-0 font-serif text-section">The Cuff in 3D</h2>
+      <p class="mt-md max-w-[40rem] text-ink2">
+        The model in src/lib/cuff3d, built from the research files, on the stage every Cuff spot on the home page shares.
+        Each spot shows its still first and loads the 3D only once it is near and the browser is quiet. One spot draws at
+        a time; scroll to the next and the last goes back to its still.
+      </p>
+      <p class="mt-md text-caption text-ink2">Coming 2027. Renders are concept designs.</p>
+      <div class="mt-xl grid gap-xl md:grid-cols-3">
+        <CuffStage finish="gold" size="pro" view="front" label="A gold Healm Cuff, Pro width, turning slowly" sizes="(min-width: 768px) 360px, 90vw" />
+        <CuffStage finish="gold" size="pro" view="inside" label="The inside of a gold Healm Cuff, with its sensor window" sizes="(min-width: 768px) 360px, 90vw" />
+        <CuffStage finish="black" size="pro" view="charging" label="A black Healm Cuff on its ceramic charging dish" sizes="(min-width: 768px) 360px, 90vw" />
       </div>
     </section>
 
