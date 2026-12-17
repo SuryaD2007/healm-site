@@ -39,18 +39,31 @@ export function checkWorkflow(text: string): string[] {
   if (br?.replace(/\s/g, '') !== 'branches:[main]') problems.push('push must be on branches: [main] only');
   if (on.some((l) => /^(tags|paths|branches-ignore)/.test(l))) problems.push('push has extra filters');
 
-  const runs = code.map((l) => l.match(/^\s*-?\s*run:\s*(.*)$/)?.[1].trim()).filter((r): r is string => r !== undefined);
+  const runs: string[] = [];
+  for (let i = 0; i < code.length; i++) {
+    const m = code[i].match(/^(\s*)(-\s*)?run:\s*(.*)$/);
+    if (!m) continue;
+    const rest = m[3].trim();
+    if (/^[|>][+-]?$/.test(rest)) {
+      const keyIndent = m[1].length + (m[2] ? m[2].length : 0);
+      for (let j = i + 1; j < code.length; j++) {
+        if (code[j].trim() === '') continue;
+        if (code[j].match(/^\s*/)![0].length <= keyIndent) break;
+        runs.push(code[j].trim());
+      }
+    } else runs.push(rest);
+  }
   for (const r of runs) {
     if (/\b(curl|wget)\b/.test(r) || /\|\s*(ba)?sh\b/.test(r)) problems.push(`run uses curl, wget or pipe to sh: ${r}`);
     if (/\$\{\{\s*secrets\./.test(r)) problems.push(`run echoes or uses a secret inline: ${r}`);
   }
-  if (runs.some((r) => /^npm (install|i)\b/.test(r))) problems.push('npm install used; use npm ci');
+  if (runs.some((r) => /\bnpm\s+(install|i)\b/.test(r))) problems.push('npm install used; use npm ci');
   const [ci, t, ck, b] = ['npm ci', 'npm test', 'npm run check', 'npm run build'].map((c) => runs.indexOf(c));
   if (ci < 0) problems.push('build job does not run npm ci');
   if (t < 0) problems.push('build job does not run npm test');
   if (ck < 0) problems.push('build job does not run npm run check');
   if (b < 0) problems.push('build job does not run npm run build');
-  if (ci >= 0 && t >= 0 && ck >= 0 && b >= 0 && !(ci < t && t < b && ck < b)) {
+  if (ci >= 0 && t >= 0 && ck >= 0 && b >= 0 && !(ci < t && ci < ck && t < b && ck < b)) {
     problems.push('order must be npm ci, then npm test and npm run check, before npm run build');
   }
 
@@ -77,6 +90,7 @@ const bad: [string, RegExp][] = [
   ['bad-order.yml', /order must be/],
   ['bad-node.yml', /exact x\.y\.z/],
   ['bad-curl.yml', /curl, wget or pipe/],
+  ['bad-multiline-curl.yml', /curl, wget or pipe/],
 ];
 for (const [file, re] of bad) {
   test(`${file} is rejected`, () => {
