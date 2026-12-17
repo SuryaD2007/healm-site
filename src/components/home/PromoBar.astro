@@ -1,7 +1,65 @@
 ---
 /**
- * The promo bar, first on the home page (homepage v4). A placeholder until Task 9 fills it: the founding offer, its
- * price from src/lib/pricing.ts (never typed), and a link to #waitlist. Keep data-home on the root element.
+ * The promo bar, first on the home page (homepage v4, Task 9; docs/superpowers/plans/2026-12-14-homepage-v4.md): the
+ * founding offer in the owner's words, and the waitlist. The price and the seats come from src/lib/pricing.ts, which
+ * reads vendor/healm/PRICING.md; neither is typed here. The owner keeps PRICING.md's "while they stay subscribed"
+ * (Owner decision 2): "for as long as you stay subscribed". Words: docs/COPY.md ## PromoBar. tests/membership.test.ts
+ * holds the rules.
+ *
+ * No pressure (CLAUDE.md, rule 6; ethical-design-and-dark-patterns): no countdown, no seats-left count, no scarcity
+ * and no "offer ends". The only action is the waitlist (#waitlist, FaqWaitlist).
+ *
+ * Design (frontend-design, docs/design-direction-v4.md): a strip of the night, one quiet step lighter than the header
+ * and the hero around it (the dark surface), with no rule. One line on a desktop, two on a phone. The whole strip is
+ * the link's 44 px target (Fitts), while the link's name stays "Join the waitlist" and its focus ring stays on the
+ * words. Keep data-home on the root element.
  */
+import { formatUsd, pricing } from '@/lib/pricing';
+
+/** "1,000": the founding seats, as PRICING.md counts them. */
+const seats = pricing.founding.seats.toLocaleString('en-US');
+const price = formatUsd(pricing.founding.yearlyCents);
 ---
-<div data-home="PromoBar"></div>
+<div class="promo home-night theme-dark" data-home="PromoBar">
+  {/* The build drops whitespace that holds a line break, so the space before the link is written out. */}
+  <p class="wrap promo-line tabular">
+    Founding {seats}: Pro for {price} a year, for as long as you stay subscribed.{' '}
+    <a class="promo-link" href="#waitlist">Join the waitlist</a>.
+  </p>
+</div>
+
+<style>
+  .promo {
+    /* The link's stretched target covers the whole strip, edge to edge and at least 44 px tall. */
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    /* Inside .theme-dark, the app's dark surface: one quiet step off the night (1.12:1). */
+    background-color: var(--surface);
+  }
+  .promo-line {
+    /* Block only: .wrap centers the column, in line with the header's. */
+    margin-block: 0;
+    padding-block: var(--space-2);
+    color: var(--ink);
+    font-size: var(--type-caption);
+    line-height: 1.45;
+  }
+  /* Underlined, so the link stands out from the words around it without color (WCAG 1.4.1: the action color is
+     only 1.95:1 against the line's ink). */
+  .promo-link {
+    color: var(--action);
+    font-weight: 500;
+    text-decoration-line: underline;
+  }
+  /* The whole strip answers a tap: a stretched link. */
+  .promo-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  @media (min-width: 640px) {
+    .promo-line { font-size: var(--type-secondary); }
+  }
+</style>
