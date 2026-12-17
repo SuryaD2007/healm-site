@@ -66,6 +66,27 @@ export function lineupCards({ pricing, formatUsd }: LineupPricing): LineupCard[]
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The row of cards and the keyboard
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The parts of the row railFocus reads and writes. */
+export type Rail = Pick<HTMLElement, 'scrollWidth' | 'clientWidth' | 'setAttribute' | 'removeAttribute'>;
+
+/**
+ * The row takes keyboard focus (tabindex 0, in the HTML too) only while it scrolls sideways, so a keyboard can scroll
+ * a phone's row of cards; once all three fit (desktop) it is no extra tab stop. `watch` calls back on each resize and
+ * returns its own stop.
+ */
+export function railFocus(rail: Rail, watch: (fn: () => void) => () => void): () => void {
+  const update = () => {
+    if (rail.scrollWidth > rail.clientWidth + 1) rail.setAttribute('tabindex', '0');
+    else rail.removeAttribute('tabindex');
+  };
+  update();
+  return watch(update);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Which card is in view
 // ---------------------------------------------------------------------------------------------------------------
 

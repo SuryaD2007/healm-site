@@ -21,7 +21,7 @@ import { formatUsd, pricing } from '../src/lib/pricing.ts';
 import { SIZES, type Size } from '../src/lib/cuff3d/options.ts';
 import { mountCuff, stagesLive, type CuffHandle, type Gpu, type LoopLike, type RendererLike, type StageOptions } from '../src/lib/cuff3d/stage.ts';
 import { startCuffStage, type ClientDeps } from '../src/lib/cuff3d/client.ts';
-import { LINEUP_SIZES, SHOW_AT, lineupCards, pickCard, startLineup, type LineupDeps, type LineupSpot } from '../src/lib/cuff-lineup.ts';
+import { LINEUP_SIZES, SHOW_AT, lineupCards, pickCard, railFocus, startLineup, type LineupDeps, type LineupSpot } from '../src/lib/cuff-lineup.ts';
 import { CUFF_NOTES } from '../src/lib/cuff-images.ts';
 import { checkFuture } from '../src/lib/future.ts';
 import { checkPage, decodeEntities, extractPage } from '../src/lib/words.ts';
@@ -240,6 +240,16 @@ test('every picture: AVIF, then WebP, at several widths, with a fallback, lazy',
 test('with no JavaScript nothing is hidden', () => {
   for (const tag of html.match(/<[a-z][^>]*>/g) ?? []) {
     assert.ok(!/\shidden\b|style="[^"]*(?:opacity:\s*0|display:\s*none|visibility:\s*hidden)/.test(tag), `nothing starts hidden: ${tag}`);
+  }
+});
+
+test('the cards fade in as one row: no card waits, blank, off to the side of the phone row for a swipe', () => {
+  // reveal() runs each element's fade on a FrameLoop, which pauses while its element is off screen. On a phone the Max
+  // card starts off screen to the side, so a reveal of its own would hold it blank until it is swiped in.
+  const [list] = tagsOf(html, 'ul');
+  assert.ok(list && /\sdata-lineup-reveal\b/.test(list), 'the row of cards is one reveal');
+  for (const card of cardsOf(html)) {
+    assert.doesNotMatch(card.match(/<li\b[^>]*>/)![0], /\sdata-lineup-reveal\b/, 'no card reveals on its own');
   }
 });
 
@@ -619,6 +629,38 @@ test('the script: the stage moves through startLineup, the 3D only through impor
   assert.doesNotMatch(scripts, /^\s*import\b[^;(]*from\s*['"](?:@\/lib\/home-motion|gsap|lenis)[^'"]*['"]/m, 'no static import of the motion kit');
   assert.match(scripts, /if \(!prefersReducedMotion\(\)\)/, 'Reduce Motion is checked before any motion loads');
   assert.doesNotMatch(scripts, /\bfrom\s*['"]@\/lib\/pricing['"]/, 'prices reach the page through the HTML, never a browser script');
+  assert.match(scripts, /\brailFocus\(/, 'the row is a tab stop only while it scrolls');
+});
+
+test('the row of cards: a tab stop while it scrolls sideways (a phone), none once all three fit (desktop)', () => {
+  // The HTML starts focusable, so a keyboard can scroll the phone row with no JavaScript.
+  const [rail] = html.match(/<div\b[^>]*\bclass="[^"]*\blineup-rail\b[^"]*"[^>]*>/) ?? [];
+  assert.ok(rail, 'the row');
+  assert.equal(attr(rail, 'tabindex'), '0');
+  assert.equal(attr(rail, 'aria-label'), 'Cuff widths');
+
+  const attrs = new Map<string, string>([['tabindex', '0']]);
+  const el = {
+    scrollWidth: 1100,
+    clientWidth: 390,
+    setAttribute: (k: string, v: string) => void attrs.set(k, v),
+    removeAttribute: (k: string) => void attrs.delete(k),
+  };
+  let onResize = () => {};
+  let watching = true;
+  const stop = railFocus(el, (fn) => {
+    onResize = fn;
+    return () => (watching = false);
+  });
+  assert.equal(attrs.get('tabindex'), '0', 'a phone: the row scrolls, so it takes focus');
+  Object.assign(el, { scrollWidth: 1200, clientWidth: 1200 });
+  onResize();
+  assert.equal(attrs.has('tabindex'), false, 'desktop: all three fit, no extra tab stop');
+  Object.assign(el, { scrollWidth: 1000, clientWidth: 600 });
+  onResize();
+  assert.equal(attrs.get('tabindex'), '0', 'narrowed again: focusable again');
+  stop();
+  assert.equal(watching, false, 'stop ends the watch');
 });
 
 test('the styles: transitions and animations move transform and opacity only, and every Cuff picture is 4:5', () => {

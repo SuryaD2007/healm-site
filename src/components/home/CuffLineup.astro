@@ -50,10 +50,10 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
   </div>
 
   <div class="lineup-rail" role="region" aria-label="Cuff widths" tabindex="0">
-    <ul class="lineup-cards" role="list">
+    <ul class="lineup-cards" role="list" data-lineup-reveal>
       {
         cards.map((card) => (
-          <li class="lineup-card" data-lineup-card data-lineup-reveal data-size={card.size} data-finish={LINEUP_FINISH}>
+          <li class="lineup-card" data-lineup-card data-size={card.size} data-finish={LINEUP_FINISH}>
             <div class="lineup-words">
               <h3 class="lineup-name">{card.name}</h3>
               <p class="lineup-price tabular">{card.price}</p>
@@ -100,7 +100,7 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
 </section>
 
 <script>
-  import { startLineup, type LineupSpot } from '@/lib/cuff-lineup';
+  import { railFocus, startLineup, type LineupSpot } from '@/lib/cuff-lineup';
   import { hasWebGL, lowPower } from '@/lib/cuff3d/device';
   import { isFinish, isSize } from '@/lib/cuff3d/options';
   import { prefersReducedMotion } from '@/lib/motion';
@@ -112,9 +112,21 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
   };
 
   for (const section of document.querySelectorAll<HTMLElement>('[data-lineup]')) {
-    // The words and the cards fade and rise once as they come into view. The motion kit (gsap, ScrollTrigger, lenis)
-    // loads after first paint, so it stays out of the page's first-load JavaScript (scripts/check-bundle.mjs); anything
-    // already on screen by then is left as it is. Nothing moves under Reduce Motion.
+    // The row is a tab stop only while it scrolls sideways (a phone), not once all three cards fit.
+    const rail = section.querySelector<HTMLElement>('.lineup-rail');
+    if (rail && typeof ResizeObserver !== 'undefined') {
+      railFocus(rail, (fn) => {
+        const ro = new ResizeObserver(fn);
+        ro.observe(rail);
+        return () => ro.disconnect();
+      });
+    }
+
+    // The words and the row of cards fade and rise once as they come into view. The row is one reveal: each fade runs
+    // on a FrameLoop, which pauses off screen, so a card of its own off to the side of the phone row would wait, blank,
+    // for its swipe. The motion kit (gsap, ScrollTrigger, lenis) loads after first paint, so it stays out of the page's
+    // first-load JavaScript (scripts/check-bundle.mjs); anything already on screen by then is left as it is. Nothing
+    // moves under Reduce Motion.
     if (!prefersReducedMotion()) {
       idle(() => {
         void import('@/lib/home-motion')
