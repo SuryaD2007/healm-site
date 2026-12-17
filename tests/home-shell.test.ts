@@ -1,11 +1,12 @@
-// The homepage v4 shell (docs/superpowers/plans/2026-12-14-homepage-v4.md, Tasks 2 and 13): the twelve sections in
-// the owner's order, the shared custom properties in src/styles/home.css, one display font and one body font, both
+// The homepage v4 shell (docs/superpowers/plans/2026-12-14-homepage-v4.md, Tasks 2, 13 and 12): the owner's twelve
+// sections in the owner's order, of which the first live version (Task 12) renders the nine that are built, so no
+// placeholder ships; the shared custom properties in src/styles/home.css, one display font and one body font, both
 // loaded from this site, and the design rules every later section keeps (no shadows, no gradients, motion only when
 // welcome). Each rule is a pure function, run on the real files and on a short string that breaks it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { HOME_SECTIONS } from '../src/lib/home.ts';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { HELD_SECTIONS, HOME_SECTIONS, OWNER_ORDER } from '../src/lib/home.ts';
 
 const root = new URL('../', import.meta.url).pathname;
 const read = (p: string) => readFileSync(root + p, 'utf8');
@@ -47,6 +48,9 @@ function orderProblems(page: string): string[] {
   }
   for (const m of page.matchAll(/from '@\/components\/(chapters\/\w+|Hero|Faq)\.astro'/g)) {
     problems.push(`the old ${m[1]} is still imported`);
+  }
+  for (const name of HELD_SECTIONS) {
+    if (new RegExp(`from '@/components/home/${name}\\.astro'`).test(page)) problems.push(`${name} is held until after launch, but still imported`);
   }
   return problems;
 }
@@ -148,7 +152,7 @@ test('fragments: catches a link to a missing section, ignores other pages and sc
 // The owner's order, written out so a change to src/lib/home.ts cannot move a section unnoticed: the afternoon's ten
 // sections plus the evening's two (Task 13). The lifestyle strip carries the dark hero into the light page; What the
 // Cuff tracks follows Sick Warning, the feature it leads with.
-const OWNER_ORDER = [
+const WRITTEN_ORDER = [
   'PromoBar', // promo bar
   'HomeHero', // hero
   'LifestyleStrip', // lifestyle strip
@@ -162,14 +166,38 @@ const OWNER_ORDER = [
   'HowItKnows', // how the Cuff knows
   'FaqWaitlist', // FAQ and waitlist
 ];
-test('the home sections are the owner order: the lifestyle strip after the hero, What the Cuff tracks after Sick Warning', () => {
-  assert.deepEqual([...HOME_SECTIONS], OWNER_ORDER);
+// The first live version (the plan's "The first live version", the owner, December 16, 2026; Task 12): the sections
+// that are not built yet stay out of the page until their tasks land after launch (Task 17 the lifestyle strip,
+// Task 10 Built for students and How the Cuff knows), so no placeholder ships.
+const WRITTEN_HELD = ['LifestyleStrip', 'Students', 'HowItKnows'];
+const WRITTEN_FIRST_LIVE = [
+  'PromoBar',
+  'HomeHero',
+  'InsideStory',
+  'SickWarningStory',
+  'CuffTracks',
+  'WhatHealmDoes',
+  'CuffLineup',
+  'Membership',
+  'FaqWaitlist',
+];
+test('the owner order: the lifestyle strip after the hero, What the Cuff tracks after Sick Warning', () => {
+  assert.deepEqual([...OWNER_ORDER], WRITTEN_ORDER);
+});
+test('the first live page is the owner order without the sections held until after launch', () => {
+  assert.deepEqual([...HELD_SECTIONS], WRITTEN_HELD);
+  assert.deepEqual([...HOME_SECTIONS], WRITTEN_FIRST_LIVE);
+  assert.deepEqual(
+    [...HOME_SECTIONS],
+    OWNER_ORDER.filter((n) => !(HELD_SECTIONS as readonly string[]).includes(n)),
+    'each live section keeps its place in the owner order, so a held one comes back where it was',
+  );
 });
 
-test('index.astro renders the twelve sections in the owner order inside <main id="main">, and nothing else', () => {
+test('index.astro renders the first live sections in the owner order inside <main id="main">, and nothing else', () => {
   assert.deepEqual(orderProblems(index), []);
 });
-test('order: catches a swapped section, an extra element and an old chapter', () => {
+test('order: catches a swapped section, an extra element, an old chapter and a held section', () => {
   const page = (main: string, imports = '') =>
     `---\n${HOME_SECTIONS.map((n) => `import ${n} from '@/components/home/${n}.astro';`).join('\n')}\n${imports}\n---\n<main id="main">${main}</main>`;
   const tags = HOME_SECTIONS.map((n) => `<${n} />`);
@@ -178,36 +206,89 @@ test('order: catches a swapped section, an extra element and an old chapter', ()
   assert.equal(orderProblems(page(`${tags.join('')}<p>Hi</p>`)).length, 2);
   assert.equal(orderProblems(page(tags.join(''), "import Faq from '@/components/Faq.astro';")).length, 1);
   assert.deepEqual(orderProblems('<div></div>'), ['no <main id="main">']);
+  const held = "import Students from '@/components/home/Students.astro';";
+  assert.deepEqual(orderProblems(page(tags.join(''), held)), ['Students is held until after launch, but still imported']);
+  assert.equal(orderProblems(page([...tags, '<Students />'].join(''), held)).length, 2);
 });
 
 /**
- * A component in src/components/home/ is a section (its root carries data-home, and the page renders it) or a part
- * that sections share, such as CuffStage (no data-home anywhere). A data-home component the page does not render is
- * a forgotten section.
+ * A component in src/components/home/ is a section (its root carries data-home, and the page renders it), a section
+ * held until after launch (HELD_SECTIONS: its file stays for its task), or a part that sections share, such as
+ * CuffStage (no data-home anywhere). Any other data-home component the page does not render is a forgotten section.
  */
 function partProblems(files: (readonly [string, string])[]): string[] {
   return files
     .map(([f, s]) => [f.replace(/^.*\/|\.astro$/g, ''), s] as const)
-    .filter(([n]) => !HOME_SECTIONS.includes(n as never))
+    .filter(([n]) => !HOME_SECTIONS.includes(n as never) && !HELD_SECTIONS.includes(n as never))
     .filter(([, s]) => /\sdata-home\b/.test(markupOf(s)))
     .map(([n]) => `${n} carries data-home, but the page does not render it`);
 }
 
 test('every home section has its component, and its root carries data-home', () => {
   assert.deepEqual(partProblems(components), [], 'a section component in src/components/home/ that the page does not render');
-  for (const name of HOME_SECTIONS) {
+  for (const name of [...HOME_SECTIONS, ...HELD_SECTIONS]) {
     const file = `src/components/home/${name}.astro`;
-    assert.ok(existsSync(root + file), `${file} is missing`);
+    assert.ok(existsSync(root + file), `${file} is missing (a held section keeps its file for its task)`);
     assert.deepEqual(rootProblems(name, read(file)), []);
   }
 });
-test('parts: a shared part passes, a forgotten section fails', () => {
+test('parts: a shared part and a held section pass, a forgotten section fails', () => {
   assert.deepEqual(partProblems([['src/components/home/CuffStage.astro', '---\n---\n<healm-cuff-stage><figure></figure></healm-cuff-stage>']]), []);
+  assert.deepEqual(partProblems([['src/components/home/Students.astro', '---\n---\n<section data-home="Students"></section>']]), []);
   assert.equal(partProblems([['src/components/home/Press.astro', '---\n---\n<section data-home="Press"></section>']]).length, 1);
 });
 test('root: catches a missing data-home, and skips the frontmatter, comments and styles', () => {
   assert.equal(rootProblems('Students', '---\nconst a = "<b>";\n---\n<section id="students"></section>').length, 1);
   assert.deepEqual(rootProblems('Students', '---\n---\n<!-- <div> -->\n<style>a{}</style><section data-home="Students"></section>'), []);
+});
+
+/**
+ * No placeholder ships (Task 12). A section is a placeholder when its own notes say so ("A placeholder until Task 10
+ * builds it") or when its root element is empty: nothing inside it but space and comments.
+ */
+function placeholderProblems(name: string, astro: string): string[] {
+  const problems: string[] = [];
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(astro)?.[1] ?? '';
+  const notes = [...front.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g), ...astro.matchAll(/<!--[\s\S]*?-->/g)].map((m) => m[0]).join('\n');
+  if (/\bplaceholder\b/i.test(notes)) problems.push(`${name} says it is a placeholder`);
+  const markup = markupOf(astro).replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').trim();
+  const open = /^<([a-zA-Z][\w-]*)\b[^>]*>/.exec(markup);
+  if (open) {
+    const close = markup.lastIndexOf(`</${open[1]}>`);
+    if (!markup.slice(open[0].length, close < 0 ? markup.length : close).trim()) problems.push(`${name} is empty`);
+  }
+  return problems;
+}
+
+test('no placeholder ships: every section on the first live page is built', () => {
+  assert.deepEqual(HOME_SECTIONS.flatMap((name) => placeholderProblems(name, read(`src/components/home/${name}.astro`))), []);
+});
+test('placeholders: catches a section that says it is one and an empty one, passes a built one', () => {
+  assert.deepEqual(placeholderProblems('Students', '---\n/** A placeholder until Task 10 builds it. */\n---\n<section data-home="Students"></section>'), [
+    'Students says it is a placeholder',
+    'Students is empty',
+  ]);
+  assert.deepEqual(placeholderProblems('Strip', '---\n// Task 17 fills it.\n---\n<section data-home="Strip">\n  <!-- soon -->\n</section>\n<style>.a{}</style>'), ['Strip is empty']);
+  assert.deepEqual(placeholderProblems('Strip', '---\n/** The lifestyle strip. A placeholder until Task 17. */\n---\n<section data-home="Strip"><h2>Hi</h2></section>'), ['Strip says it is a placeholder']);
+  const form = '---\n---\n<section data-home="Faq"><input placeholder="you@example.com" /><h2>Questions</h2></section>';
+  assert.deepEqual(placeholderProblems('Faq', form), [], "a field's placeholder attribute is not a placeholder section");
+});
+
+/** The data-home sections a built home page renders, in order. */
+const builtSections = (html: string) =>
+  [...html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1>/gi, '').matchAll(/<[a-zA-Z][^>]*\sdata-home="([^"]+)"/g)].map((m) => m[1]);
+
+// The gate runs npm test before npm run build, so dist/ can hold the page from before the last change: judge only a
+// build made after every source (as tests/copy-sync.test.ts does).
+const newest = (dir: string): number =>
+  Math.max(...readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => statSync(`${e.parentPath}/${e.name}`).mtimeMs));
+const freshBuild = v4Build && statSync(built).mtimeMs >= newest(`${root}src`);
+test('the built home page renders the first live sections in order, and no held one', { skip: !freshBuild && 'no homepage v4 build newer than src/ (run npm run build)' }, () => {
+  assert.deepEqual(builtSections(builtHome), [...HOME_SECTIONS]);
+});
+test('built sections: reads the data-home roots in order, skipping comments and scripts', () => {
+  const html = `<div data-home="PromoBar"></div><!-- <section data-home="Students"> --><script>const t = '<b data-home="X">';</script><section id="h" data-home="HomeHero">`;
+  assert.deepEqual(builtSections(html), ['PromoBar', 'HomeHero']);
 });
 
 test('home.css defines the shared custom properties', () => {
