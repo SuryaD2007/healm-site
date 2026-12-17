@@ -50,7 +50,7 @@ test('a data-future block with no label fails', () => {
 });
 
 // Homepage v4: a whole <section data-future> may hold Cuff, video-visit and doctor-review words when it carries a
-// visible label matching /coming 2027|coming later|coming soon/i.
+// visible label matching /coming 2027|coming with the cuff in 2027|coming later|coming soon/i.
 const cuffWords = '<p>The Healm Cuff, in gold.</p><p>A doctor video visit in one tap, and doctor reviews.</p>';
 const futureSection = (label: string) =>
   page(`<section id="lineup" data-future aria-labelledby="t"><h2 id="t">Cuff Slim, Pro and Max</h2>${label}${cuffWords}
@@ -66,6 +66,25 @@ test('the same section without the label fails, and its words are not excused', 
   const problems = checkFuture(futureSection('<p>Renders are concept designs.</p>'));
   assert.ok(problems.some((p) => /no visible label/.test(p.snippet)), JSON.stringify(problems));
   assert.ok(problems.some((p) => /Cuff/.test(p.snippet)), JSON.stringify(problems));
+});
+
+// The evening additions (the owner, December 14, 2026): "Cuff features labeled 'Coming with the Cuff in 2027'."
+test('a data-future section labelled "Coming with the Cuff in 2027" passes', () => {
+  assert.deepEqual(checkFuture(futureSection('<p>Coming with the Cuff in 2027.</p>')), []);
+  assert.deepEqual(checkFuture(futureSection('<p class="home-note">Blood oxygen. <span>Coming with the Cuff in 2027</span></p>')), []);
+});
+
+test('the same section without "Coming with the Cuff in 2027" fails, and its words are not excused', () => {
+  for (const label of ['', '<p>With the Cuff in 2027.</p>', '<p>The Cuff, 2027.</p>', '<p class="sr-only">Coming with the Cuff in 2027.</p>']) {
+    const problems = checkFuture(futureSection(label));
+    assert.ok(problems.some((p) => /no visible label/.test(p.snippet)), `${label}: ${JSON.stringify(problems)}`);
+    assert.ok(problems.some((p) => /Cuff/.test(p.snippet)), `${label}: ${JSON.stringify(problems)}`);
+  }
+});
+
+test('the missing-label message names every block label, the Cuff one too', () => {
+  const [problem] = checkFuture(page('<section data-future><p>Healm Cuff.</p></section>'));
+  assert.match(problem!.snippet, /Coming 2027, Coming with the Cuff in 2027, Coming later, Coming soon/);
 });
 
 test('a section label must be one of the coming labels: "Later" alone is for roadmap items', () => {

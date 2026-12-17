@@ -1,0 +1,32 @@
+---
+/**
+ * The lifestyle strip (homepage v4, the evening additions): right after the hero, it carries the dark hero into the
+ * light page. A placeholder until Task 17 builds it: the nine lifestyle photos from Task 15's stripCrops(), grouped by
+ * finish (gold, silver, black), each a CuffPicture with its note "Concept design. AI-generated image."
+ * (src/lib/cuff-images.ts), in a row that scrolls sideways on phones. The photos span a day: gold at the café,
+ * silver at the desk, black at the gym; the heading says it.
+ *
+ * The Cuff is not launched, so the section is a data-future block labelled "Coming with the Cuff in 2027"
+ * (src/lib/future.ts). Words: docs/COPY.md, ## LifestyleStrip. Keep data-home on the root element.
+ */
+---
+<section id="lifestyle" class="home-section strip" data-home="LifestyleStrip" data-future aria-labelledby="lifestyle-title">
+  <div class="wrap strip-head">
+    <h2 id="lifestyle-title" class="home-title strip-title"><span>From first coffee</span> <span>to last set.</span></h2>
+    <p class="home-lede">The Healm Cuff in gold, silver or black, each in Slim, Pro and Max.</p>
+    <p class="home-note strip-note">Coming with the Cuff in 2027.</p>
+  </div>
+</section>
+
+<style>
+  /* Straight on from the hero's dissolve: the night has just turned to paper, so the strip starts closer than the
+     sections after it, and the photos (Task 17) take the space below. */
+  .strip { padding-block-start: var(--space-7); }
+  .strip-head {
+    display: grid;
+    justify-items: start;
+  }
+  /* One phrase to a line: balance alone would break after "first". */
+  .strip-title > span { display: block; }
+  .strip-note { margin-top: var(--space-4); }
+</style>

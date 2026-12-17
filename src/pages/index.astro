@@ -1,16 +1,19 @@
 ---
 /**
- * The home page, homepage v4 (docs/superpowers/plans/2026-12-14-homepage-v4.md): the owner's ten sections in the
+ * The home page, homepage v4 (docs/superpowers/plans/2026-12-14-homepage-v4.md): the owner's twelve sections in the
  * owner's order (src/lib/home.ts), each its own component in src/components/home/, inside <main id="main">. The night
- * hero dissolves into the light page (src/styles/home.css). tests/home-shell.test.ts holds the order.
+ * hero dissolves into the light page (src/styles/home.css), and the lifestyle strip carries it on into the paper.
+ * tests/home-shell.test.ts holds the order.
  */
 import Base from '@/layouts/Base.astro';
 import SiteHeader from '@/components/SiteHeader.astro';
 import SiteFooter from '@/components/SiteFooter.astro';
 import PromoBar from '@/components/home/PromoBar.astro';
 import HomeHero from '@/components/home/HomeHero.astro';
+import LifestyleStrip from '@/components/home/LifestyleStrip.astro';
 import InsideStory from '@/components/home/InsideStory.astro';
 import SickWarningStory from '@/components/home/SickWarningStory.astro';
+import CuffTracks from '@/components/home/CuffTracks.astro';
 import WhatHealmDoes from '@/components/home/WhatHealmDoes.astro';
 import CuffLineup from '@/components/home/CuffLineup.astro';
 import Membership from '@/components/home/Membership.astro';
@@ -49,8 +52,10 @@ const structured = [
   <main id="main">
     <PromoBar />
     <HomeHero />
+    <LifestyleStrip />
     <InsideStory />
     <SickWarningStory />
+    <CuffTracks />
     <WhatHealmDoes />
     <CuffLineup />
     <Membership />

@@ -347,7 +347,14 @@ test('built: each finish shows a round swatch cut from its own close-up', { skip
 
 test('built: the first paint is the black Pro studio render, the page LCP image, AVIF first, with its note', { skip }, () => {
   const figures = [...hero.matchAll(/<figure\b[^>]*>/g)];
-  assert.equal(figures.length, 1, 'one picture in the hero: no lifestyle photo');
+  // One picture in the hero, no lifestyle photo. The pickers' swatches are cut from the close-ups, so they sit in a
+  // figure of their own with the same note (Task 13's check: every image of the Cuff carries "Concept design").
+  assert.equal(figures.length, 2, 'the picture and the pickers: no lifestyle photo');
+  const pickers = element(hero, figures[1]!.index!);
+  assert.match(attributesOf(figures[1]![0]).get('class') ?? '', /\bhero-pickers\b/, 'the second figure is the pickers');
+  assert.ok(attributesOf(figures[1]![0]).has('data-cuff-image'));
+  assert.equal(attributesOf(figures[1]![0]).get('data-kind'), 'render');
+  assert.equal(textOf(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/.exec(pickers)?.[1] ?? ''), 'Concept design', 'the swatches carry the note');
   const figure = element(hero, figures[0]!.index!);
   const a = attributesOf(figures[0]![0]);
   assert.ok(a.has('data-cuff-image'), "Task 13's figure[data-cuff-image]");

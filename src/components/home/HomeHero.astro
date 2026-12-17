@@ -35,6 +35,7 @@ import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import CuffPicture from './CuffPicture.astro';
 import { FINISHES, SIZES, type Finish, type Size } from '@/lib/cuff3d/options';
+import { CUFF_NOTES } from '@/lib/cuff-images';
 import { closeUp, render, renderAlt } from '@/lib/renders';
 import {
   FINISH_NAMES,
@@ -162,7 +163,7 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
         </template>
       </div>
 
-      <div class="hero-pickers">
+      <figure class="hero-pickers" data-cuff-image data-kind="render">
         <div
           class="hero-group"
           role="radiogroup"
@@ -215,7 +216,8 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
             ))
           }
         </div>
-      </div>
+        <figcaption class="hero-pickers-note">{CUFF_NOTES.render}</figcaption>
+      </figure>
     </div>
   </div>
 </section>
@@ -443,7 +445,8 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
     height: auto;
   }
 
-  /* The pickers: under the picture's note on a phone (a level-1 space), across the column, centered under the Cuff. */
+  /* The pickers: under the picture's note on a phone (a level-1 space), across the column, centered under the Cuff.
+     A figure: the swatches are cut from the close-up renders, so they carry the note too (Task 13's image check). */
   .hero-pickers {
     position: relative;
     z-index: 2;
@@ -452,7 +455,16 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-2) var(--space-5);
-    margin-block-start: var(--space-4);
+    margin: var(--space-4) 0 0;
+  }
+  /* The swatches' note: CuffPicture's quiet note, on its own line under both groups. */
+  .hero-pickers-note {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--ink-soft, var(--ink2));
+    font-size: var(--type-caption);
+    line-height: 1.45;
+    text-align: center;
   }
   .hero-group {
     display: flex;
@@ -568,6 +580,10 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
       justify-self: end;
       align-self: end;
       margin: 0 0 calc(var(--space-2) + 1.45 * var(--type-caption) + var(--space-4));
+    }
+    /* Over the picture the swatches' note leads, so the two notes never stack: Cuff, note, pickers, note, as on a phone. */
+    .hero-pickers-note {
+      order: -1;
     }
   }
 
