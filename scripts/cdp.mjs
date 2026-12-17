@@ -12,7 +12,8 @@ import { join } from 'node:path';
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch({ width = 1440, height = 900, scale = 1, mobile = false, reducedMotion = false, webgl = true, port = 9333 } = {}) {
+// `args`: more Chrome switches, such as scripts/frame-check.mjs's CPU raster (see there).
+export async function launch({ width = 1440, height = 900, scale = 1, mobile = false, reducedMotion = false, webgl = true, port = 9333, args = [] } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'healm-chrome-'));
   const gl = webgl
     ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
@@ -26,6 +27,7 @@ export async function launch({ width = 1440, height = 900, scale = 1, mobile = f
     '--no-first-run',
     '--no-default-browser-check',
     `--window-size=${width},${height}`,
+    ...args,
     'about:blank',
   ], { stdio: 'ignore' });
 

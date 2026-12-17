@@ -402,6 +402,7 @@ test('a stage swaps its still as it opens and closes, once each way', async () =
     lowPower: () => false,
     observe: () => () => {},
     idle: () => {},
+    rest: (fn) => fn(),
     loadStage: () => Promise.reject(new Error('not here')),
     showStill: (key) => shown.push(key),
   };

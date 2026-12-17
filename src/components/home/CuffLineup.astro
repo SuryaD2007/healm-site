@@ -104,6 +104,7 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
   import { hasWebGL, lowPower } from '@/lib/cuff3d/device';
   import { isFinish, isSize } from '@/lib/cuff3d/options';
   import { prefersReducedMotion } from '@/lib/motion';
+  import { whenScrollRests } from '@/lib/scroll-rest';
 
   const idle = (fn: () => void) => {
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
@@ -147,6 +148,8 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
       webgl: hasWebGL,
       lowPower,
       idle,
+      // The live Cuff moves to a card only once the page and the row stop scrolling (Task 12).
+      rest: whenScrollRests,
       // Drawn on the next frame, shown on the one after.
       frames: (fn) => requestAnimationFrame(() => requestAnimationFrame(fn)),
       createStage() {

@@ -2,7 +2,8 @@
  * What a Cuff spot on the page does before and around the 3D (homepage v4, Task 3): show the still at once, and only
  * when the spot is near the view and the browser is idle decide whether to download the 3D at all
  * (shouldAnimate: no WebGL, a low-power phone or a failed download keep the still), then mount the live Cuff once the
- * spot is in view. Mounting wakes this spot and puts any other to sleep (src/lib/cuff3d/stage.ts).
+ * spot is in view and the scroll has rested (Task 12: taking the renderer mid-scroll drops frames on a phone).
+ * Mounting wakes this spot and puts any other to sleep (src/lib/cuff3d/stage.ts).
  *
  * The browser's pieces (IntersectionObserver, requestIdleCallback, the WebGL probe, the dynamic import) come in as
  * `deps`, from the custom element src/scripts/cuff-stage.ts, so tests/cuff3d.test.ts can drive it without a browser.
@@ -31,6 +32,11 @@ export interface ClientDeps {
   /** Reports when the spot is near the view (about a screen away) and when it is visible. Returns a stop function. */
   observe(el: HTMLElement, onChange: (seen: { near: boolean; visible: boolean }) => void): () => void;
   idle(fn: () => void): void;
+  /**
+   * Runs `fn` once the page has stopped scrolling (src/lib/scroll-rest.ts). Taking the renderer is a long task on a
+   * phone, so a spot that comes into view mid-scroll shows its still until the scroll rests (Task 12).
+   */
+  rest(fn: () => void): void;
   loadStage(): Promise<{ mountCuff(el: HTMLElement, options: StageOptions): Promise<CuffHandle> }>;
   /** Shows the still for this key (the pickers work without the 3D too). */
   showStill(key: StillKey): void;
@@ -112,17 +118,22 @@ export function startCuffStage(el: HTMLElement, options: StageOptions, deps: Cli
       .loadStage()
       .then((m) => {
         stage = m;
-        if (visible) mount();
+        if (visible) deps.rest(take);
       })
       .catch(keepStill);
+  };
+
+  /** Once the scroll rests, a spot still in view mounts its live Cuff, or wakes it, taking the page's renderer. */
+  const take = () => {
+    if (!visible || disposed) return;
+    if (!handle) mount();
+    else if (handle.state === 'asleep') void handle.wake();
   };
 
   stop = deps.observe(el, (seen) => {
     visible = seen.visible;
     if ((seen.near || seen.visible) && !decided) deps.idle(decide);
-    if (!visible) return;
-    if (!handle) mount();
-    else if (handle.state === 'asleep') void handle.wake();
+    if (visible) deps.rest(take);
   });
 
   // The still matches the Cuff: its finish, size and view, and opened or not (the inside story, Task 5), so it is

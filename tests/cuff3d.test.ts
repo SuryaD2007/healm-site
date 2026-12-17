@@ -18,7 +18,7 @@ import {
   stillFor,
 } from '../src/lib/cuff3d/options.ts';
 import { DISPLAY_COLS, DISPLAY_ROWS, buildCuff, displayBits } from '../src/lib/cuff3d/model.ts';
-import { mountCuff, stagesLive, type Gpu, type LoopLike, type RendererLike } from '../src/lib/cuff3d/stage.ts';
+import { mountCuff, seeThroughTwins, stagesLive, type Gpu, type LoopLike, type RendererLike } from '../src/lib/cuff3d/stage.ts';
 import { startCuffStage, type ClientDeps } from '../src/lib/cuff3d/client.ts';
 import { analyzeBundle, readDist } from '../scripts/check-bundle.mjs';
 
@@ -43,11 +43,11 @@ interface StubEl {
   host: { children: unknown[]; clientWidth: number; clientHeight: number; append(c: unknown): void };
   querySelector(sel: string): unknown;
 }
-function stubEl(): StubEl {
+function stubEl(width = 400, height = 400): StubEl {
   const host: StubEl['host'] = {
     children: [],
-    clientWidth: 400,
-    clientHeight: 400,
+    clientWidth: width,
+    clientHeight: height,
     append(c) {
       (c as { parent?: StubEl['host'] }).parent = host;
       host.children.push(c);
@@ -59,7 +59,8 @@ const asEl = (s: StubEl) => s as unknown as HTMLElement;
 
 /** A GPU whose renderers count the live contexts, as a phone's browser would. */
 function stubGpu() {
-  const count = { live: 0, max: 0, created: 0 };
+  // resized: how often the drawing buffer was reallocated (a setSize, or a setPixelRatio, which resizes too).
+  const count = { live: 0, max: 0, created: 0, resized: 0 };
   const ticks: ((t: number) => boolean | void)[] = [];
   const gpu: Gpu = {
     createRenderer(): RendererLike {
@@ -77,8 +78,12 @@ function stubGpu() {
       };
       return {
         domElement: canvas as unknown as HTMLCanvasElement,
-        setPixelRatio() {},
-        setSize() {},
+        setPixelRatio() {
+          count.resized += 1;
+        },
+        setSize() {
+          count.resized += 1;
+        },
         render() {
           assert.ok(!lost, 'rendered with a lost context');
         },
@@ -136,6 +141,74 @@ test('mounting a second stage puts the first to sleep: never more than one live 
   assert.equal(stagesLive(), 0);
   assert.equal(count.live, 0, 'disposing the live stage frees the context');
   assert.equal(first.state, 'disposed');
+});
+
+test('waking a stage resizes the shared canvas only when its size changes', async () => {
+  // Resizing a canvas reallocates its drawing buffer, a stall on a phone as a story's stage takes the renderer over
+  // mid-scroll (scripts/frame-check.mjs, Task 12). Stages of the same size share the buffer as it is.
+  const { gpu, count } = stubGpu();
+  const [a, b, wide] = [stubEl(), stubEl(), stubEl(600, 300)];
+  const first = await mountCuff(asEl(a), opts, gpu);
+  const once = count.resized;
+  assert.ok(once >= 1 && once <= 2, `the first stage sizes the new canvas once or twice (pixel ratio, size): ${once}`);
+  const second = await mountCuff(asEl(b), opts, gpu);
+  await first.wake();
+  await second.wake();
+  assert.equal(count.resized, once, 'stages of the same size never resize it');
+  const third = await mountCuff(asEl(wide), opts, gpu);
+  assert.equal(count.resized, once + 1, 'a stage of another size resizes it once');
+  await first.wake();
+  assert.equal(count.resized, once + 2);
+  for (const s of [first, second, third]) s.dispose();
+});
+
+test('see-through twins: every material of the model, the other way round, for its shaders to be ready', () => {
+  // A part that glows (setGhost) or a lid that fades (setOpen) turns its material see-through, which three.js draws
+  // with other shaders. Compiling them mid-scroll stalls a phone, so a stage readies them as it wakes (Task 12).
+  const model = buildCuff({ finish: 'gold', size: 'pro' });
+  const originals = new Set<{ type: string; side: number; transparent: boolean }>();
+  model.root.traverse((o) => {
+    const m = (o as Mesh).material;
+    for (const x of Array.isArray(m) ? m : m ? [m] : []) originals.add(x);
+  });
+  model.dish.traverse((o) => {
+    const m = (o as Mesh).material;
+    for (const x of Array.isArray(m) ? m : m ? [m] : []) originals.add(x);
+  });
+  const twins: { type: string; side: number; transparent: boolean }[] = [];
+  const group = seeThroughTwins([model.root, model.dish]);
+  group.traverse((o) => {
+    const m = (o as Mesh).material;
+    for (const x of Array.isArray(m) ? m : m ? [m] : []) twins.push(x);
+  });
+  assert.ok(originals.size > 5);
+  assert.equal(twins.length, originals.size, 'one twin for each material');
+  for (const m of originals) {
+    assert.ok(
+      twins.some((t) => t.type === m.type && t.side === m.side && t.transparent === !m.transparent),
+      `a ${m.transparent ? 'solid' : 'see-through'} twin of a ${m.type}`,
+    );
+  }
+  model.dispose();
+});
+
+test('waking a stage readies its see-through shaders once, beside the scene', async () => {
+  const { gpu } = stubGpu();
+  const compiled: number[] = [];
+  const counting: Gpu = {
+    ...gpu,
+    createRenderer() {
+      const r = gpu.createRenderer();
+      return { ...r, compileAsync: async (...args: unknown[]) => void compiled.push(args.length) } as RendererLike;
+    },
+  };
+  const a = await mountCuff(asEl(stubEl()), opts, counting);
+  assert.deepEqual(compiled, [2, 3], 'the scene, then its twins against the scene (its lights and environment)');
+  const b = await mountCuff(asEl(stubEl()), opts, counting);
+  await a.wake();
+  assert.deepEqual(compiled, [2, 3, 2, 3, 2], 'each stage readies its twins on its first wake only');
+  a.dispose();
+  b.dispose();
 });
 
 test('reduced motion: the model shows, but never turns by itself', async () => {
@@ -258,6 +331,7 @@ function stubDeps(over: Partial<ClientDeps> = {}) {
       return () => (watch = null);
     },
     idle: (fn) => fn(),
+    rest: (fn) => fn(),
     async loadStage() {
       calls.load += 1;
       return {
@@ -338,6 +412,45 @@ test('the 3D code loads only once the stage is near and the browser is idle, and
   assert.equal(control.mode, 'turn');
   control.dispose();
   assert.equal(stagesLive(), 0);
+});
+
+test('a spot that comes into view mid-scroll keeps its still until the scroll rests, then takes the renderer', async () => {
+  // Taking the page's one renderer (a canvas resize, new shaders) is a long task on a phone: it waits for the scroll
+  // to rest (src/lib/scroll-rest.ts), and the still, drawn from the same model, shows until then (Task 12).
+  const [a, b] = [stubEl(), stubEl()];
+  const waiting: (() => void)[] = [];
+  const { gpu } = stubGpu();
+  const make = (el: StubEl) => {
+    const { deps, scroll } = stubDeps({ rest: (fn) => void waiting.push(fn) });
+    deps.loadStage = async () => ({ mountCuff: (e, o) => mountCuff(e, o, gpu) });
+    return { control: startCuffStage(asEl(el), opts, deps), scroll };
+  };
+  const first = make(a);
+  first.scroll({ near: true, visible: true });
+  await settle();
+  assert.equal(a.dataset.cuffState, 'still', 'in view mid-scroll: still the still');
+  waiting.splice(0).forEach((fn) => fn());
+  await first.control.ready;
+  assert.equal(a.dataset.cuffState, 'live', 'the scroll rests: live');
+
+  const second = make(b);
+  second.scroll({ near: true, visible: true });
+  await settle();
+  assert.equal(b.dataset.cuffState, 'still');
+  assert.equal(a.dataset.cuffState, 'live', 'the first keeps the renderer while the page scrolls on');
+  second.scroll({ near: true, visible: false });
+  waiting.splice(0).forEach((fn) => fn());
+  await settle();
+  assert.equal(b.dataset.cuffState, 'still', 'scrolled past before the rest: it never took the renderer');
+  assert.equal(a.dataset.cuffState, 'live');
+  second.scroll({ near: true, visible: true });
+  waiting.splice(0).forEach((fn) => fn());
+  await second.control.ready;
+  assert.equal(b.dataset.cuffState, 'live');
+  assert.equal(a.dataset.cuffState, 'still');
+  assert.equal(stagesLive(), 1);
+  first.control.dispose();
+  second.control.dispose();
 });
 
 // The component's own markup: the still is in the HTML (no JavaScript needed), inside the figure Task 13 checks,

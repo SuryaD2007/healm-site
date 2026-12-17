@@ -128,6 +128,11 @@ export interface LineupDeps {
   /** Save-Data, two cores or less, or under 2 GB of memory: keep the renders. */
   lowPower(): boolean;
   idle(fn: () => void): void;
+  /**
+   * Runs `fn` once the page and the row have stopped scrolling (src/lib/scroll-rest.ts). Mounting or moving the live
+   * Cuff is a long task on a phone, so the cards keep their renders mid-scroll (Task 12).
+   */
+  rest(fn: () => void): void;
   /** Runs `fn` once the stage has drawn at its new place (two animation frames in the browser). */
   frames(fn: () => void): void;
   /** The live Cuff's element, made once; it moves into the slot of the card in view. */
@@ -223,9 +228,22 @@ export function startLineup(root: HTMLElement, spots: readonly LineupSpot[], dep
       .then((m) => {
         if (disposed) return;
         stage = m;
-        if (wanted) arrive(wanted);
+        if (wanted) deps.rest(() => settle(false));
       })
       .catch(keepRenders);
+  };
+
+  /**
+   * Once the scroll rests: the live Cuff goes to the card in view then (a card passed by mid-scroll never gets it).
+   * `rose`: the card holding the stage came back into view, so it takes the renderer back from another Cuff.
+   */
+  const settle = (rose: boolean) => {
+    if (disposed || mode === 'image') return;
+    const pick = pickCard(seen);
+    wanted = pick ? (bySize.get(pick) ?? null) : null;
+    if (!wanted) return;
+    if (wanted !== active || !handle) arrive(wanted);
+    else if (rose && handle.state === 'asleep') arrive(wanted);
   };
 
   const near = new IntersectionObserver((entries) => {
@@ -249,9 +267,7 @@ export function startLineup(root: HTMLElement, spots: readonly LineupSpot[], dep
     if (!pick) return;
     wanted = bySize.get(pick) ?? null;
     if (!wanted || mode === 'image') return;
-    if (wanted !== active || !handle) arrive(wanted);
-    // Back to the card holding the stage after another Cuff on the page took the renderer: take it back.
-    else if (rose && handle.state === 'asleep') arrive(wanted);
+    deps.rest(() => settle(rose));
   }, { threshold: THRESHOLDS });
   for (const s of spots) inView.observe(s.el);
 
