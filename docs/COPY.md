@@ -38,14 +38,24 @@ you stay subscribed. Join the waitlist.
 
 ## HomeHero
 
+The owner's headline beside the Cuff on the night (Task 4). The headline and the label live in
+`src/lib/home-hero.ts` (`HERO_HEADLINE`, `HERO_LABEL`); the option names too (`FINISH_NAMES`, `SIZE_NAMES`).
+
 **Heading (the page's one h1):** Know before you feel it. A doctor in one tap.
 
-**Label:** Coming 2027.
+**Label (the line under it):** Coming 2027. Renders are concept designs.
 
 **Button:** Join the waitlist (to the waitlist below)
 
-Task 4 adds the turning Cuff, the finish picker (Gold, Silver, Black), the size picker (Slim, Pro, Max), and the
-concept label in place of the one above: Coming 2027. Renders are concept designs.
+**The picture:** the studio render of the picked finish and size, black and Pro first; the live Cuff turns in its
+place where motion is welcome. Its alt text is the render's (`renderAlt` in `src/lib/renders.ts`), for example "A
+black Healm Cuff, Pro width, lying on a dark green surface".
+
+**Note under the picture:** Concept design
+
+**Finish picker (named "Finish" for screen readers):** Gold, Silver, Black, each with a round swatch of its metal.
+
+**Size picker (named "Size" for screen readers):** Slim, Pro, Max
 
 ---
 
