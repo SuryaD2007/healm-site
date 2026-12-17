@@ -10,10 +10,10 @@ const bad = (paths: string[], gi = GI, read?: (p: string) => string, size?: (p: 
   checkTracked(paths, gi, read, size);
 
 test('clean list passes', () => {
-  assert.deepEqual(bad(['src/a.ts', '.env.example', ...ALLOWED_VIDEOS, 'public/press/kit.zip']), []);
+  assert.deepEqual(bad(['src/a.ts', '.env.example', ...ALLOWED_VIDEOS, 'public/sounds/scan-tick.wav', 'public/sounds/scan-complete.wav', 'public/press/kit.zip']), []);
 });
 for (const p of ['.env', '.env.local', 'a/.env.production', 'x.pem', 'k.p8', 'c.p12', 'a.key', 'id_rsa', 'id_rsa.pub',
-  'credentials.json', 'service-account-x.json', 'a.mov', 'a.wav', 'a.m4a', 'a.psd', 'a.blend', 'src/a.zip', 'public/media/new.mp4', 'public/x.webm']) {
+  'credentials.json', 'service-account-x.json', 'a.mov', 'a.wav', 'a.m4a', 'a.psd', 'a.blend', 'src/a.zip', 'public/sounds/new.wav', 'public/sounds/a.mov','public/media/new.mp4', 'public/x.webm']) {
   test(`flags ${p}`, () => assert.equal(bad([p]).length, 1));
 }
 test('flags .npmrc token only', () => {
