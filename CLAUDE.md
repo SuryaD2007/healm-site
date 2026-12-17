@@ -31,6 +31,10 @@ path because the App Store links to it. Edit it in place only; never move, renam
   `src/scripts/cuff-stage.ts`. Change anything that affects a first frame (shape, camera, light, finish), then run
   `node scripts/render-cuff.mjs` so the stills (`src/assets/cuff/`) match again; `--qa` writes a check sheet to
   `reports/cuff-qa/`. The style preview (`styleguide.html`) shows the stages.
+- The Cuff's studio renders: `npm run renders` (`scripts/render-studio-page.ts`, about half an hour each in software
+  WebGL; `--preview` for quick looks into `reports/cuff-renders/`) writes `src/assets/cuff/renders/`, which
+  `src/lib/renders.ts` hands out and `src/components/home/CuffPicture.astro` shows with its "Concept design" note.
+  Change the model or a finish, then run it again; `tests/renders.test.ts` checks the frame, ground and sizes.
 - `src/three` is excluded from Astro's React plugin (astro.config.mjs) because it is mounted by hand, not as
   an island; Fast Refresh would fail there in dev.
 - `scripts/cdp.mjs` drives headless Chrome with software WebGL for renders and checks. The gstack browse
