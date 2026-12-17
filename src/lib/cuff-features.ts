@@ -218,6 +218,10 @@ export const TRACKS = {
   label: 'Coming with the Cuff in 2027.',
   /** Said once for every reading, under the list. */
   wellness: 'Every reading is for your wellness, not a diagnosis. In an emergency, call 911.',
+  /** Said once, beside the charts (Task 19): every chart is drawn from fixed points in src/lib/mini-charts.ts. */
+  charts: 'Illustrations, not real data.',
+  /** The grid of the owner's 18 names that ends the section (Task 19). */
+  glance: 'At a glance',
 } as const;
 
 /** The pinned stage's Cuff: one finish for the whole story, held still so the lit part stays in view. */

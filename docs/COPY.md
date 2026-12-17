@@ -195,12 +195,36 @@ Warning, the hidden dot display and Talk to Healm, and "day and night" and "10 t
 
 **Under the list:** Every reading is for your wellness, not a diagnosis. In an emergency, call 911.
 
-**The grid's 18 names** (Task 19 draws the grid; each shows its step's icon and line): Sick Warning, Heart rate and
-HRV, Blood oxygen, Skin temperature, Breathing rate, Sleep and recovery, Steps and activity, Stress, Voice Check,
-Hidden dot display, Silent alarm and buzz alerts, Talk to Healm, Tap to pay, Find My, SOS, Friend sync, Ceramic
-charging, 10 to 14 day battery.
+**The charts** (Task 19): each feature has a small chart beside its icon, drawn from fixed points in
+`src/lib/mini-charts.ts`, never from anyone's data. "1 to 2 days" and "10 to 14 days" count up in their lines.
 
-Task 19 adds a small chart to each feature ("Illustrations, not real data" said once) and the grid.
+**Note over the features, said once:** Illustrations, not real data.
+
+**Each chart, for screen readers, in order:**
+
+1. Illustration: a line running inside a shaded band, your normal, then rising out of it
+2. Illustration: a pulse, beat by beat, with small shifts in the time between beats
+3. Illustration: a steady line that stays inside its band
+4. Illustration: a dot for each night, each close to a line for your normal
+5. Illustration: a slow wave of breaths, in and out
+6. Illustration: one night of sleep in stages, from awake to deep sleep
+7. Illustration: bars of steps through the day
+8. Illustration: a curve of stress building up, then easing after a slow breath
+9. Illustration: the sound wave of a few spoken words
+10. Illustration: the time, 7:30, in lit dots
+11. Illustration: three sets of gentle buzzes, each a little stronger
+12. Illustration: two soft waves of a voice talking
+13. Illustration: arcs going out from a tap
+14. Illustration: a battery filling up to 14 days (the chart shows **14 days** beside it)
+
+**The grid, at the end of the section** (Task 19).
+
+**Heading:** At a glance
+
+**The 18 names, in the owner's order** (each tile shows its step's icon; hovering, focusing or tapping a tile shows its
+step's line above it): Sick Warning, Heart rate and HRV, Blood oxygen, Skin temperature, Breathing rate, Sleep and
+recovery, Steps and activity, Stress, Voice Check, Hidden dot display, Silent alarm and buzz alerts, Talk to Healm, Tap
+to pay, Find My, SOS, Friend sync, Ceramic charging, 10 to 14 day battery.
 
 ---
 

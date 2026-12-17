@@ -12,6 +12,13 @@
 //      the 14 names in order, each with its icon and line, nothing hidden, every picture noted "Concept design", the
 //      words check passing.
 //   6. The motion: pinStory with the live 3D, transform and opacity only, the head through src/lib/home-motion.ts.
+// And part 2 (Task 19):
+//   8. The mini-charts (src/lib/mini-charts.ts): one small chart per step, of its feature's kind, drawn from fixed
+//      illustrative points (never random, no clock or date), moving on the site's curves and springs through FrameLoop,
+//      transform and opacity only, only when its step comes in on the scroll, and drawn at its end under Reduce Motion.
+//   9. The section's part 2: each step's chart (MiniChart.astro), "Illustrations, not real data" said once, the two
+//      facts that count up (countUp), and the grid of the owner's 18 names at the end, each line shown on hover, focus
+//      and tap.
 import { after, afterEach, before, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -44,6 +51,17 @@ import { CUFF_NOTES } from '../src/lib/cuff-images.ts';
 import { checkFuture } from '../src/lib/future.ts';
 import { MEDICAL_CLAIMS, NON_WELLNESS, attributesOf, checkPage, decodeEntities, extractPage } from '../src/lib/words.ts';
 import { findPrices } from '../src/lib/prices.ts';
+import {
+  CHART_BOX,
+  chartCues,
+  chartDuration,
+  chartFrame,
+  chartMotion,
+  chartPoints,
+  miniChart,
+  type ChartPart,
+} from '../src/lib/mini-charts.ts';
+import { spring } from '../src/lib/motion.ts';
 
 const root = new URL('../', import.meta.url).pathname;
 const read = (p: string) => readFileSync(root + p, 'utf8');
@@ -184,7 +202,7 @@ test("the owner's own wording is kept where the owner gave it", () => {
 });
 
 test('wellness words only: no diagnosis, no condition named as the reader, nothing detected', () => {
-  const all = [TRACKS.title, TRACKS.lede, TRACKS.label, TRACKS.wellness, ...CUFF_FEATURES.flatMap((f) => [f.name, f.line])];
+  const all = [TRACKS.title, TRACKS.lede, TRACKS.label, TRACKS.wellness, TRACKS.charts, TRACKS.glance, ...CUFF_GRID_NAMES, ...CUFF_FEATURES.flatMap((f) => [f.name, f.line])];
   assert.deepEqual(all.flatMap(wellnessProblems), []);
   const words = extractPage(`<main>${all.map((s) => `<p>${s}</p>`).join('')}</main>`);
   assert.deepEqual(checkPage('index.html', { ...words, footerText: null }), []);
@@ -344,11 +362,12 @@ afterEach(() => {
   saved.clear();
 });
 
-/** The section's own call, as CuffTracks.astro makes it: the stage follows stageFor, only while pinned. */
+/** The section's own call, as CuffTracks.astro makes it: the stage follows stageFor and the charts chartCues. */
 function tracks() {
   const pin = fakeEl();
   const steps = CUFF_FEATURES.map(() => fakeEl());
   const lit: ReturnType<typeof stageFor>[] = [];
+  const cues: ReturnType<typeof chartCues>[] = [];
   const seen: StoryState[] = [];
   const story = pinStory(
     asEl(pin),
@@ -356,10 +375,11 @@ function tracks() {
     (s) => {
       seen.push(s);
       lit.push(stageFor(s.step, pin.dataset.story === 'pinned'));
+      cues.push(chartCues(CUFF_FEATURES.length, s.step, pin.dataset.story === 'pinned'));
     },
     { needs3d: true },
   );
-  return { pin, steps, lit, seen, story };
+  return { pin, steps, lit, cues, seen, story };
 }
 
 for (const [why, setup] of [
@@ -368,7 +388,7 @@ for (const [why, setup] of [
 ] as const) {
   test(`${why}: no pin, every feature shown at once, and the stage lights nothing`, async () => {
     setup();
-    const { pin, steps, lit, seen, story } = tracks();
+    const { pin, steps, lit, cues, seen, story } = tracks();
     await story.ready;
     assert.equal(story.mode, 'static');
     assert.equal(triggers.length, 0, 'no ScrollTrigger: no pin, no scrub');
@@ -376,12 +396,13 @@ for (const [why, setup] of [
     assert.ok(steps.every((s) => !('storyStep' in s.dataset)), 'no step is hidden');
     assert.deepEqual(seen, [{ progress: 1, step: CUFF_FEATURES.length - 1, local: 1 }]);
     assert.deepEqual(lit, [{ parts: null, display: 'off' }]);
+    assert.deepEqual(cues, [CUFF_FEATURES.map(() => 'view')], 'each row keeps its chart until it comes into view');
     for (const el of [pin, ...steps]) assert.deepEqual(el.style, {}, 'no inline style');
   });
 }
 
 test('with motion and WebGL: one pin, and the stage lights each step in turn', async () => {
-  const { pin, steps, lit, story } = tracks();
+  const { pin, steps, lit, cues, story } = tracks();
   await story.ready;
   assert.equal(story.mode, 'pinned');
   assert.equal(triggers.length, 1);
@@ -389,11 +410,15 @@ test('with motion and WebGL: one pin, and the stage lights each step in turn', a
   const update = triggers[0]!.onUpdate as (s: { progress: number }) => void;
   update({ progress: 0 });
   assert.deepEqual(lit.at(-1), { parts: ['sensor', 'temp'], display: 'off' }, 'the first step: Sick Warning');
+  assert.deepEqual(cues.at(-1)!.map((c, i) => (c === 'play' ? i : -1)).filter((i) => i >= 0), [0], 'its chart plays');
   update({ progress: 9.5 / 14 });
   assert.deepEqual(lit.at(-1), { parts: ['display'], display: 'time' }, 'the display step shows the time');
   assert.equal(steps[9]!.dataset.storyStep, 'current');
+  assert.equal(cues.at(-1)![9], 'play', "the dot clock plays as the display's step comes in");
+  assert.equal(cues.at(-1)!.filter((c) => c === 'play').length, 1, 'one chart plays at a time; the others rest at their end');
   update({ progress: 1 });
   assert.deepEqual(lit.at(-1), { parts: ['coil', 'battery'], display: 'off' });
+  assert.equal(cues.at(-1)![13], 'play');
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -636,7 +661,17 @@ test('COPY.md ## CuffTracks holds every name and line', () => {
   const md = plain(read('docs/COPY.md'));
   const part = md.slice(md.indexOf('## CuffTracks'), md.indexOf('\n## ', md.indexOf('## CuffTracks') + 3));
   const flat = part.replace(/\*\*/g, '').replace(/\s+/g, ' ');
-  for (const s of [TRACKS.title, TRACKS.lede, TRACKS.label, TRACKS.wellness, ...CUFF_FEATURES.flatMap((f) => [f.name, f.line])]) {
+  for (const s of [
+    TRACKS.title,
+    TRACKS.lede,
+    TRACKS.label,
+    TRACKS.wellness,
+    TRACKS.charts,
+    TRACKS.glance,
+    ...CUFF_GRID_NAMES,
+    ...CUFF_FEATURES.flatMap((f) => [f.name, f.line]),
+    ...KINDS.map((kind) => miniChart(kind).label),
+  ]) {
     assert.ok(flat.includes(plain(s)), `COPY.md ## CuffTracks is missing "${s}"`);
   }
 });
@@ -683,6 +718,412 @@ test('pinned shows the stage and hides the row stills; without the pin the stage
 });
 
 // ---------------------------------------------------------------------------------------------------------------
+// 8. The mini-charts (src/lib/mini-charts.ts)
+// ---------------------------------------------------------------------------------------------------------------
+const KINDS = [...new Set(CUFF_FEATURES.map((f) => f.chart))];
+const chartSource = read('src/lib/mini-charts.ts');
+/** Code without its comments (a comment may name what the code must not do). */
+const codeOnly = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+test('every chart kind in CUFF_FEATURES has fixed points, the same on every call', () => {
+  assert.equal(KINDS.length, 14, 'one kind per step');
+  for (const kind of KINDS) {
+    const a = chartPoints(kind);
+    const b = chartPoints(kind);
+    assert.ok(a.length > 0 && a.every((series) => series.length > 0), `${kind}: has points`);
+    assert.deepEqual(a, b, `${kind}: the same points on every call`);
+    assert.notEqual(a, b, `${kind}: a fresh copy each time, so no caller can change them`);
+    (a[0] as unknown as number[][])[0]![0] = -999;
+    assert.deepEqual(chartPoints(kind), b, `${kind}: changing a copy changes nothing`);
+    assert.deepEqual(miniChart(kind), miniChart(kind), `${kind}: the same drawing on every call`);
+  }
+  assert.throws(() => chartPoints('nope' as never), /No chart/);
+});
+
+test('the points are illustrations, fixed in the file: never random, no clock or date', () => {
+  const code = codeOnly(chartSource);
+  for (const banned of [/Math\.random/, /\bDate\b/, /performance\.now/, /getRandomValues|randomUUID/, /\bfetch\(/]) {
+    assert.doesNotMatch(code, banned, `mini-charts.ts must not use ${banned}`);
+  }
+  // chartPoints takes the kind and nothing else: no time, seed or data goes into the points.
+  assert.match(code, /export function chartPoints\(kind: ChartKind\)/);
+});
+
+test('every point sits inside the chart box', () => {
+  for (const kind of KINDS) {
+    for (const [x, y] of chartPoints(kind).flat()) {
+      assert.ok(x >= 0 && x <= CHART_BOX.width && y >= 0 && y <= CHART_BOX.height, `${kind}: ${x}, ${y} is inside ${CHART_BOX.width} by ${CHART_BOX.height}`);
+    }
+  }
+});
+
+const shapesOf = (kind: Parameters<typeof miniChart>[0]) => miniChart(kind).parts.map((p) => p.shape);
+
+test('each line is drawn through its points: every point is on its path', () => {
+  for (const kind of ['drift', 'beats', 'oxygen', 'temperature', 'breaths', 'stress', 'talk'] as const) {
+    const ds = shapesOf(kind).flatMap((s) => (s.type === 'path' ? [s.d] : []));
+    const all = ds.map((d) => ` ${d.replace(/[A-Za-z]/g, ' ').replace(/,/g, ' ')} `);
+    for (const [x, y] of chartPoints(kind).flat()) {
+      assert.ok(all.some((d) => d.includes(` ${x} ${y} `)), `${kind}: a path passes through ${x}, ${y}`);
+    }
+  }
+});
+
+test('each kind draws what the plan names', () => {
+  const tones = (kind: Parameters<typeof miniChart>[0]) => miniChart(kind).parts.map((p) => p.tone);
+  // The drift: a line inside its shaded normal band, leaving it, in the flag color where it leaves, a dot where it does.
+  const drift = miniChart('drift').parts;
+  const band = drift.find((p) => p.shape.type === 'rect' && p.tone === 'band')?.shape;
+  assert.ok(band && band.type === 'rect', 'the drift has its shaded normal band');
+  const [line] = chartPoints('drift');
+  const inside = line!.filter(([, y]) => y >= band.y && y <= band.y + band.height);
+  const outside = line!.filter(([, y]) => y < band.y);
+  assert.ok(inside.length >= 6 && outside.length >= 2, 'most of the line runs inside the band, and its end has left it');
+  assert.ok(line!.at(-1)![1] < band.y, 'it ends outside the band');
+  assert.ok(drift.some((p) => p.tone === 'flag' && p.shape.type === 'path'), 'the part outside the band is the flag color');
+  const exit = drift.find((p) => p.tone === 'flag' && p.shape.type === 'dot')?.shape;
+  assert.ok(exit && exit.type === 'dot' && exit.cy === band.y, 'a dot where the line leaves the band');
+  // A steady oxygen line: it never moves far.
+  const oxygen = chartPoints('oxygen')[0]!.map(([, y]) => y);
+  assert.ok(Math.max(...oxygen) - Math.min(...oxygen) <= 3, 'the oxygen line is steady');
+  // Beats, one shape per beat; step bars; voice bars; sleep stages on four levels.
+  assert.ok(chartPoints('beats').length >= 5, 'five or more beats');
+  assert.ok(shapesOf('steps').filter((s) => s.type === 'rect').length >= 10, 'step bars');
+  assert.ok(shapesOf('voice').filter((s) => s.type === 'path').length >= 15, 'a voice wave of bars');
+  const levels = new Set(shapesOf('sleep').flatMap((s) => (s.type === 'rect' ? [s.y] : [])));
+  assert.equal(levels.size, 4, 'sleep stages on four levels');
+  // The dot clock: lit dots over a grid of unlit ones.
+  assert.ok(tones('clock').includes('faint') && tones('clock').includes('ink'), 'lit and unlit dots');
+  // Buzz pulses in groups; a talk wave of two strands; tap arcs around a dot.
+  assert.ok(shapesOf('buzz').filter((s) => s.type === 'rect').length >= 6, 'buzz pulses');
+  assert.equal(shapesOf('talk').filter((s) => s.type === 'path').length, 2, 'a talk wave of two strands');
+  assert.ok(shapesOf('tap').filter((s) => s.type === 'path' && /A/.test(s.d)).length >= 4, 'tap arcs');
+  assert.ok(shapesOf('tap').some((s) => s.type === 'dot'), 'going out from a dot');
+  // The battery fills to "14 days": 14 cells, one a day, and the label.
+  const battery = miniChart('battery').parts;
+  assert.equal(battery.filter((p) => p.shape.type === 'rect' && p.tone === 'ink' && p.motion.type !== 'still').length, 14, 'one cell a day');
+  assert.deepEqual(battery.flatMap((p) => (p.shape.type === 'text' ? [p.shape.text] : [])), ['14 days']);
+  // Only the drift is flagged: amber is for flags.
+  for (const kind of KINDS.filter((k) => k !== 'drift')) assert.ok(!tones(kind).includes('flag'), `${kind}: no flag color`);
+});
+
+test('each chart says it is an illustration, in a few plain wellness words', () => {
+  const labels = KINDS.map((kind) => miniChart(kind).label);
+  assert.equal(new Set(labels).size, labels.length, 'each its own');
+  for (const label of labels) {
+    assert.match(label, /^Illustration: [a-z0-9]/, `"${label}"`);
+    assert.ok(label.length <= 90, `"${label}" is short`);
+    assert.deepEqual(wellnessProblems(label), []);
+    assert.deepEqual(findPrices(label), []);
+    assert.ok(!EMOJI.test(label));
+  }
+});
+
+/** Every value a frame sets is a transform or an opacity, and nothing else. */
+const isTransform = (v: string) => v === '' || /^matrix\((?:-?[\d.]+(?:e-?\d+)?, ){5}-?[\d.]+(?:e-?\d+)?\)$/.test(v);
+
+test("charts move on the site's curves and springs, transform and opacity only, and end exactly as drawn", () => {
+  for (const kind of KINDS) {
+    const parts = miniChart(kind).parts;
+    const moving = parts.filter((p) => p.motion.type !== 'still');
+    assert.ok(moving.length > 0, `${kind}: something moves`);
+    const end = chartDuration(kind);
+    assert.ok(end > 0.3 && end <= 1.6, `${kind}: ${end.toFixed(2)} s, short and calm`);
+    const start = chartFrame(kind, 0);
+    assert.equal(start.length, parts.length);
+    parts.forEach((p, i) => {
+      const f = start[i]!;
+      if (p.motion.type === 'still') assert.deepEqual(f, { transform: '', opacity: '' }, `${kind}: a still part never moves`);
+      else {
+        const [a, , , d] = (/^matrix\(([^)]*)\)$/.exec(f.transform)?.[1] ?? '1, 0, 0, 1').split(', ').map(Number);
+        assert.ok(f.opacity === '0' || a === 0 || d === 0, `${kind}: part ${i} starts unseen or flat: ${JSON.stringify(f)}`);
+      }
+    });
+    for (let t = 0; t <= end + 0.1; t += 1 / 60) {
+      for (const f of chartFrame(kind, t)) {
+        assert.deepEqual(Object.keys(f).sort(), ['opacity', 'transform']);
+        assert.ok(isTransform(f.transform), `${kind} at ${t.toFixed(2)} s: transform "${f.transform}"`);
+        assert.ok(f.opacity === '' || (Number(f.opacity) >= 0 && Number(f.opacity) < 1), `${kind}: opacity "${f.opacity}"`);
+      }
+    }
+    assert.deepEqual(chartFrame(kind, end), parts.map(() => ({ transform: '', opacity: '' })), `${kind}: ends exactly as the HTML draws it`);
+    assert.deepEqual(chartFrame(kind, 99), chartFrame(kind, end));
+  }
+});
+
+test('nothing grows from nothing but bars: dots and arcs pop from half their size; parts follow each other', () => {
+  for (const kind of KINDS) {
+    const parts = miniChart(kind).parts;
+    for (const [i, p] of parts.entries()) {
+      if (p.motion.type !== 'pop') continue;
+      const m = p.motion;
+      const at = chartFrame(kind, m.delay + 0.001)[i]!.transform;
+      const scale = Number(/^matrix\(([\d.]+)/.exec(at)?.[1] ?? '1');
+      assert.ok(scale >= 0.5, `${kind}: part ${i} pops from ${scale}, at least half its size`);
+    }
+    const delays = parts.flatMap((p) => (p.motion.type === 'still' ? [] : [p.motion.delay]));
+    if (delays.length > 3) assert.ok(new Set(delays).size > 1, `${kind}: its parts follow each other, not all at once`);
+  }
+  // The springs are the app's (tokens.css): a pop on --spring-tick-fill settles in its own time.
+  assert.ok(Math.abs(spring(0.28, 0.72).duration - 0.428) < 0.01);
+  assert.match(codeOnly(chartSource), /tokenSpring\(/);
+  for (const token of ['--spring-tick-fill', '--spring-step', '--spring-scan-settle', '--dur-reveal', '--dur-fade']) {
+    assert.ok(codeOnly(chartSource).includes(`'${token}'`), `reads ${token} from tokens.css`);
+  }
+  assert.match(codeOnly(chartSource), /\breveal\b/, "the app's reveal curve");
+});
+
+test('chartCues: pinned, only the current step plays; without the pin every chart waits to come into view', () => {
+  assert.deepEqual(chartCues(3, 1, true), ['end', 'play', 'end']);
+  assert.deepEqual(chartCues(3, -1, true), ['end', 'end', 'end'], 'before the first step: nothing plays');
+  assert.deepEqual(chartCues(3, 2, false), ['view', 'view', 'view']);
+});
+
+// The chart's DOM: a fake <svg data-mini-chart> whose parts record every style set on them.
+interface FakePart {
+  dataset: { chartPart: string };
+  style: Record<string, string>;
+}
+let partWrites: string[] = [];
+function fakeChart(kind: Parameters<typeof miniChart>[0], at: { top?: number } = {}) {
+  const parts: FakePart[] = miniChart(kind).parts.flatMap((p: ChartPart, i) => {
+    if (p.motion.type === 'still') return [];
+    const style = new Proxy({} as Record<string, string>, {
+      get: (t, k) => (typeof k === 'string' ? (t[k] ?? '') : undefined),
+      set: (t, k, v) => {
+        partWrites.push(String(k));
+        t[String(k)] = String(v);
+        return true;
+      },
+    });
+    return [{ dataset: { chartPart: String(i) }, style }];
+  });
+  const top = at.top ?? 2000;
+  const svg = {
+    dataset: { miniChart: kind },
+    querySelectorAll: () => parts,
+    getBoundingClientRect: () => ({ top, bottom: top + 44, left: 0, right: 144, width: 144, height: 44 }),
+  };
+  return { svg: svg as unknown as SVGSVGElement, parts };
+}
+
+let frameQueue = new Map<number, (t: number) => void>();
+let frameClock = 0;
+let views: { callback: (e: { isIntersecting: boolean; intersectionRatio: number }[]) => void; on: boolean }[] = [];
+function stubFrames() {
+  partWrites = [];
+  frameQueue = new Map();
+  frameClock = 0;
+  views = [];
+  let id = 1;
+  stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => (frameQueue.set(id, cb), id++));
+  stubGlobal('cancelAnimationFrame', (n: number) => frameQueue.delete(n));
+  stubGlobal(
+    'IntersectionObserver',
+    class {
+      entry: (typeof views)[number];
+      constructor(callback: (typeof views)[number]['callback']) {
+        this.entry = { callback, on: true };
+        views.push(this.entry);
+      }
+      observe() {}
+      disconnect() {
+        this.entry.on = false;
+      }
+    },
+  );
+  stubGlobal('document', { visibilityState: 'visible', documentElement: {}, addEventListener() {}, removeEventListener() {}, createElement: () => ({ getContext: () => ({}) }) });
+  stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }));
+}
+/** Every observer still watching says its element is on screen (whole), including any one of them starts. */
+const inView = () => {
+  for (let i = 0; i < views.length; i++) if (views[i]!.on) views[i]!.callback([{ isIntersecting: true, intersectionRatio: 1 }]);
+};
+function runFrames(max = 400) {
+  for (let i = 0; i < max && frameQueue.size; i++) {
+    frameClock += 16;
+    const due = [...frameQueue.values()];
+    frameQueue.clear();
+    for (const cb of due) cb(frameClock);
+  }
+}
+
+test('Reduce Motion: a chart is drawn at its end, and play, playOnView and end write nothing and start nothing', () => {
+  stubFrames();
+  reduced = true;
+  for (const kind of KINDS) {
+    const { svg, parts } = fakeChart(kind);
+    const motion = chartMotion(svg);
+    motion.play();
+    motion.playOnView();
+    inView();
+    runFrames();
+    motion.end();
+    assert.ok(parts.every((p) => Object.keys(p.style).length === 0), `${kind}: no inline style`);
+  }
+  assert.deepEqual(partWrites, []);
+  assert.equal(views.length, 0, 'nothing watches for the view');
+  assert.equal(frameQueue.size, 0, 'no frame asked for');
+});
+
+test('play: waits until the chart is on screen, then runs on FrameLoop, transform and opacity only, and ends as drawn', () => {
+  stubFrames();
+  const { svg, parts } = fakeChart('steps');
+  chartMotion(svg).play();
+  assert.ok(parts.every((p) => p.style.transform !== '' || p.style.opacity === '0'), 'the start state, set by the script');
+  assert.equal(frameQueue.size, 0, 'nothing moves until its step is on screen');
+  inView();
+  runFrames(4);
+  assert.ok(partWrites.length > 0);
+  runFrames();
+  assert.equal(frameQueue.size, 0, 'the loop stops');
+  assert.ok(partWrites.every((p) => p === 'transform' || p === 'opacity'), `only transform and opacity: ${[...new Set(partWrites)]}`);
+  for (const p of parts) assert.deepEqual([p.style.transform, p.style.opacity], ['', ''], 'ends exactly as the HTML draws it');
+  assert.match(codeOnly(chartSource), /new FrameLoop\(/, 'every frame through FrameLoop');
+  assert.doesNotMatch(codeOnly(chartSource), /requestAnimationFrame|setTimeout|setInterval|addEventListener\(\s*['"](?:scroll|wheel)/, 'no other clock, no scroll listener');
+});
+
+test('end: a chart that is playing stops and shows its end; playOnView leaves a chart already on screen as it is', () => {
+  stubFrames();
+  const a = fakeChart('battery');
+  const motion = chartMotion(a.svg);
+  motion.play();
+  inView();
+  runFrames(5);
+  motion.end();
+  for (const p of a.parts) assert.deepEqual([p.style.transform, p.style.opacity], ['', '']);
+  runFrames();
+  for (const p of a.parts) assert.deepEqual([p.style.transform, p.style.opacity], ['', ''], 'and it stays there');
+
+  partWrites = [];
+  const seen = fakeChart('voice', { top: 300 });
+  stubGlobal('innerHeight', 664);
+  chartMotion(seen.svg).playOnView();
+  assert.deepEqual(partWrites, [], 'already on screen: never hidden after the fact');
+  const below = fakeChart('voice');
+  chartMotion(below.svg).playOnView();
+  assert.ok(partWrites.length > 0, 'below the screen: it waits at its start');
+  inView();
+  runFrames();
+  for (const p of below.parts) assert.deepEqual([p.style.transform, p.style.opacity], ['', '']);
+});
+
+test('MiniChart.astro: inline SVG drawn here, no chart or icon library, no emoji, motion only through mini-charts.ts', () => {
+  const source = read('src/components/home/MiniChart.astro');
+  const imports = [...source.matchAll(/^\s*import\s[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
+  assert.deepEqual(imports.filter((s) => !/^@\/lib\/(mini-charts|cuff-features)$/.test(s!)), [], `imports only the site's own data: ${imports.join(', ')}`);
+  assert.doesNotMatch(source, /chart\.js|d3|recharts|apexcharts|echarts|lucide|iconify|heroicons/i);
+  assert.ok(!EMOJI.test(source));
+  const style = (source.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(style, /box-shadow|text-shadow|drop-shadow|gradient\(|#[0-9a-f]{3,8}\b|rgba?\(/i, 'no shadows, gradients or raw colors');
+  assert.doesNotMatch(style, /\banimation\b|transition/, 'it moves only through mini-charts.ts (FrameLoop)');
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// 9. The section's part 2, rendered
+// ---------------------------------------------------------------------------------------------------------------
+const NOTE = 'Illustrations, not real data.';
+
+test("each step has its chart, of its feature's kind, after its icon, drawn at its end", () => {
+  const items = itemsOf(html);
+  assert.equal(items.length, 14);
+  items.forEach((li, i) => {
+    const f = CUFF_FEATURES[i]!;
+    const svgs = li.match(/<svg\b[^>]*>/g) ?? [];
+    assert.equal(svgs.length, 2, `${f.name}: its icon, then its chart`);
+    assert.match(svgs[0]!, /aria-hidden="true"/, 'the icon first');
+    const chart = li.match(/<svg\b[^>]*\sdata-mini-chart="([a-z]+)"[^>]*>[\s\S]*?<\/svg>/);
+    assert.ok(chart, `${f.name}: a mini-chart`);
+    assert.equal(chart[1], f.chart, `${f.name}: the ${f.chart} chart`);
+    const open = chart[0].match(/<svg\b[^>]*>/)![0];
+    assert.match(open, /\srole="img"/);
+    assert.equal(decodeEntities(open.match(/\saria-label="([^"]*)"/)?.[1] ?? ''), miniChart(f.chart).label);
+    assert.match(open, new RegExp(`\\sviewBox="0 0 ${CHART_BOX.width} ${CHART_BOX.height}"`));
+    // Drawn at its end: no inline style on any part (the script sets the start, never the HTML).
+    assert.doesNotMatch(chart[0], /\sstyle="/, `${f.name}: the chart is drawn at its end state`);
+    const moving = miniChart(f.chart).parts.flatMap((p, n) => (p.motion.type === 'still' ? [] : [String(n)]));
+    assert.deepEqual([...chart[0].matchAll(/\sdata-chart-part="(\d+)"/g)].map((m) => m[1]), moving, `${f.name}: every moving part is marked`);
+    for (const p of miniChart(f.chart).parts) {
+      if (p.shape.type === 'path') assert.ok(chart[0].includes(`d="${p.shape.d}"`), `${f.name}: drawn from its points`);
+    }
+  });
+});
+
+test('the section says "Illustrations, not real data" once, visibly, beside the charts', () => {
+  const text = textOf(html);
+  assert.equal(text.split(NOTE).length - 1, 1, `"${NOTE}" once`);
+  assert.equal(TRACKS.charts, NOTE);
+  const note = html.match(/<p\b[^>]*>\s*Illustrations, not real data\.\s*<\/p>/)?.[0] ?? '';
+  assert.ok(note, 'its own line');
+  assert.doesNotMatch(note, /aria-hidden|hidden|sr-only|visually-hidden/, 'visible');
+  const words = html.indexOf('class="tracks-words"');
+  assert.ok(html.indexOf(note) > words && html.indexOf(note) < html.indexOf('data-tracks-step'), 'in the words, before the first step');
+});
+
+test('"1 to 2 days" and "10 to 14 days" are written in full, in tabular figures, for countUp to count', () => {
+  const spans = [...html.matchAll(/<span\b([^>]*)\sdata-tracks-count\b[^>]*>([\s\S]*?)<\/span>/g)];
+  assert.deepEqual(spans.map((m) => plain(decodeEntities(m[2]!))), ['1 to 2 days', '10 to 14 days'], 'the final text is in the HTML');
+  for (const m of spans) assert.match(m[0], /class="[^"]*\btabular\b/);
+  const items = itemsOf(html);
+  assert.match(items[0]!, /data-tracks-count/, "Sick Warning's line");
+  assert.match(items[13]!, /data-tracks-count/, "the charging dish's line");
+  // The motion kit's countUp, loaded after first paint, never under Reduce Motion: on view without the pin, and as each
+  // step comes in on the scroll while pinned (its numbers all sit in the one pinned place).
+  assert.match(script, /countUp\(/);
+  assert.match(script, /now:\s*true/);
+  assert.doesNotMatch(script, /function countUp|const countUp\s*=/, 'the kit’s own helper, not a second one');
+});
+
+test("the grid: the owner's 18 names in order, each a button with its step's icon, its line on hover, focus and tap", () => {
+  const grid = html.match(/<[a-z]+\b[^>]*\sdata-tracks-glance\b[^>]*>[\s\S]*<\/ul>/)?.[0] ?? '';
+  assert.ok(grid, 'a grid');
+  const tiles = [...grid.matchAll(/<li\b[^>]*\sdata-glance-item\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1]!);
+  assert.equal(tiles.length, 18);
+  const names = tiles.map((t) => textOf(t.match(/<span class="glance-name"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? ''));
+  assert.deepEqual(names, GRID, "the owner's December 16 order");
+  const ids = new Set<string>();
+  tiles.forEach((tile, i) => {
+    const f = gridFeature(GRID[i]!);
+    const button = tile.match(/<button\b[^>]*>([\s\S]*?)<\/button>/);
+    assert.ok(button, `${GRID[i]}: a button (keyboard and touch)`);
+    assert.match(button[0], /\stype="button"/);
+    const svg = button[1]!.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/)?.[0] ?? '';
+    for (const shape of FEATURE_ICONS[f.id]) assert.ok(svg.includes(`d="${shape.d}"`), `${GRID[i]}: its step's icon`);
+    assert.match(svg, /aria-hidden="true"/);
+    const described = button[0].match(/\saria-describedby="([^"]+)"/)?.[1] ?? '';
+    assert.ok(described && !ids.has(described), `${GRID[i]}: described by its own line`);
+    ids.add(described);
+    const line = tile.match(new RegExp(`<([a-z]+)\\b[^>]*\\sid="${described}"[^>]*>([\\s\\S]*?)</\\1>`));
+    assert.ok(line, `${GRID[i]}: its line is in the HTML`);
+    assert.equal(textOf(line[2]!), plain(f.line), `${GRID[i]}: its step's line`);
+  });
+  // The line shows on hover (where there is hover), on keyboard focus, and on a tap (the script marks the tile open).
+  assert.match(css, /@media \(hover: hover\)[\s\S]*?\.glance-item:hover[^{]*\.glance-line/);
+  assert.match(css, /\.glance-tile:focus-visible\s*\+\s*\.glance-line/);
+  assert.match(css, /\.glance-item\[data-open\][^{]*\.glance-line/);
+  assert.match(script, /dataset\.open\s*=/, 'a tap opens it');
+  assert.match(script, /'Escape'/, 'Escape hides it');
+  assert.match(css, /\.glance-tile\b[^{]*\{[^}]*min-height:\s*var\(--size-(?:tap|field)\)/, 'a target of 44 px or more');
+});
+
+test('the section ends with the grid', () => {
+  const body = html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/g, '');
+  const end = body.lastIndexOf('</section>');
+  const grid = body.indexOf('data-tracks-glance');
+  assert.ok(grid > body.indexOf('class="tracks-wellness"'), 'after the story and its wellness line');
+  assert.doesNotMatch(textOf(body.slice(body.indexOf('</ul>', grid), end)), /\w/, 'nothing after it');
+});
+
+test('the charts and the counts follow the story: played as a step comes in, never on a timer, never under Reduce Motion', () => {
+  assert.match(script, /import\('@\/lib\/mini-charts'\)/, 'the charts load after first paint');
+  assert.match(script, /chartCues\(/);
+  assert.match(script, /\.play\(\)/);
+  assert.match(script, /\.playOnView\(\)/);
+  assert.doesNotMatch(script, /setInterval|requestAnimationFrame|new FrameLoop/, 'no loop of its own: FrameLoop in mini-charts.ts');
+  assert.match(script, /prefersReducedMotion\(\)/);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
 // 7. The built page (only a build newer than every source)
 // ---------------------------------------------------------------------------------------------------------------
 const built = `${root}dist/index.html`;
@@ -708,4 +1149,13 @@ test('built: What the Cuff tracks is on the home page after Sick Warning, labell
   );
   const words = extractPage(`<html><body><main>${section}</main></body></html>`);
   assert.deepEqual(checkPage('index.html', { ...words, footerText: null }), []);
+  // Task 19: a chart in each step, the note once, and the grid's 18 names in the owner's order.
+  assert.deepEqual([...section.matchAll(/\sdata-mini-chart="([a-z]+)"/g)].map((m) => m[1]), CHARTS);
+  assert.equal(textOf(section).split('Illustrations, not real data.').length - 1, 1);
+  assert.deepEqual(
+    [...section.matchAll(/<li\b[^>]*\sdata-glance-item\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) =>
+      textOf(m[1]!.match(/<span class="glance-name"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? ''),
+    ),
+    GRID,
+  );
 });

@@ -242,11 +242,16 @@ function countable(el: HTMLElement): { node: Text; pieces: (string | Count)[] }[
  * Counts every number in el from 0 up to the number already written there, as el enters the view, keeping its own
  * separators, decimals, words and units. It starts after the app's --dur-count-up-delay and takes `duration`
  * seconds (the app's --dur-count-up, 0.6 s, unless given), on the reveal curve, and ends on the written text exactly.
+ *
+ * `now`: count from 0 at once instead of when el enters the view, for a caller that brings el in itself on the scroll:
+ * a pinned story stacks its steps in one place, so every step's number "enters the view" as the pin arrives, and the
+ * story counts a step's number when that step comes in (What the Cuff tracks, Task 19). It still runs on el's own
+ * FrameLoop, so it waits while el is off screen, and it counts even when el is on screen (the caller is showing it).
  */
-export function countUp(el: HTMLElement, o: { duration?: number } = {}): Dispose {
+export function countUp(el: HTMLElement, o: { duration?: number; now?: boolean } = {}): Dispose {
   if (prefersReducedMotion()) return noop;
   const slots = countable(el);
-  if (!slots.length || alreadySeen([el])[0]) return noop;
+  if (!slots.length || (!o.now && alreadySeen([el])[0])) return noop;
 
   startSmoothScroll();
   const duration = Number.isFinite(o.duration) ? Math.max(0, o.duration!) : tokenNumber('--dur-count-up', 600) / 1000;
@@ -261,31 +266,28 @@ export function countUp(el: HTMLElement, o: { duration?: number } = {}): Dispose
   let disposed = false;
 
   show(0);
-  const trigger = ScrollTrigger.create({
-    trigger: el,
-    start: START,
-    once: true,
-    onEnter: () => {
-      if (disposed || loop) return;
-      const counting: FrameLoop = new FrameLoop(el, (time) => {
-        const p = duration > 0 ? clamp01((time - delay) / duration) : time >= delay ? 1 : 0;
-        if (p < 1) {
-          show(easeReveal(p));
-          return;
-        }
-        show(1);
-        counting.destroy();
-        return false;
-      });
-      loop = counting;
-      loop.start();
-    },
-  });
+  const count = () => {
+    if (disposed || loop) return;
+    const counting: FrameLoop = new FrameLoop(el, (time) => {
+      const p = duration > 0 ? clamp01((time - delay) / duration) : time >= delay ? 1 : 0;
+      if (p < 1) {
+        show(easeReveal(p));
+        return;
+      }
+      show(1);
+      counting.destroy();
+      return false;
+    });
+    loop = counting;
+    loop.start();
+  };
+  const trigger = o.now ? null : ScrollTrigger.create({ trigger: el, start: START, once: true, onEnter: count });
+  if (o.now) count();
 
   return () => {
     if (disposed) return;
     disposed = true;
-    trigger.kill();
+    trigger?.kill();
     loop?.destroy();
     show(1);
   };

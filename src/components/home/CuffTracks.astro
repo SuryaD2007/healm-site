@@ -24,12 +24,34 @@
  * The Cuff is not launched: a data-future section labelled "Coming with the Cuff in 2027" (src/lib/future.ts).
  * Wellness words only: nothing here detects or diagnoses, and the section says once that every reading is for your
  * wellness, with 911 for an emergency. Keep data-home on the root element.
+ *
+ * Part 2 (Task 19):
+ *   - Each step has a small chart of its feature's kind beside its icon (MiniChart.astro, src/lib/mini-charts.ts),
+ *     drawn from fixed illustrative points; the words say once, beside them, "Illustrations, not real data." Pinned,
+ *     a step's chart plays as the step comes in on the scroll; without the pin, as its row comes into view. The HTML
+ *     draws every chart whole, and under Reduce Motion nothing moves.
+ *   - "1 to 2 days" and "10 to 14 days" count up (countUp, src/lib/home-motion.ts), in tabular figures. The HTML holds
+ *     the final text; pinned, a step's fact counts as the step comes in.
+ *   - The section ends with a compact grid of the owner's 18 names (CUFF_GRID_NAMES), each tile its step's icon and
+ *     the name. A tile's line (its step's) shows above it on hover, on keyboard focus and on a tap, and Escape hides
+ *     it. The grid is 2 columns on a phone, 3 from 640 px and 6 from 900 px: 18 divides into each.
  */
 import CuffStage from './CuffStage.astro';
 import CuffPicture from './CuffPicture.astro';
 import FeatureIcon from './FeatureIcon.astro';
+import MiniChart from './MiniChart.astro';
 import { closeUp, render } from '@/lib/renders';
-import { CUFF_FEATURES, FEATURE_STILLS, TRACKS, TRACKS_STAGE, markView, ringedParts, stillAlt } from '@/lib/cuff-features';
+import { CUFF_FEATURES, CUFF_GRID, FEATURE_STILLS, TRACKS, TRACKS_STAGE, gridFeature, markView, ringedParts, stillAlt } from '@/lib/cuff-features';
+
+/** A fact that counts up ("1 to 2 days", "10 to 14 days"), so the line is split around it and only it counts. */
+const FACT = /\d+\s+to\s+\d+\s+days\b/;
+const factOf = (line: string) => {
+  const m = FACT.exec(line);
+  return m ? { before: line.slice(0, m.index), fact: m[0], after: line.slice(m.index + m[0].length) } : { before: line, fact: '', after: '' };
+};
+
+/** The grid: each of the 18 names, on its step (its icon and line), with an id for the line it shows. */
+const glance = CUFF_GRID.map((g, i) => ({ name: g.name, feature: gridFeature(g.name), line: `glance-line-${i + 1}` }));
 
 /** Enough rings on the stage for the step with the most marked parts. */
 const RINGS = Math.max(...CUFF_FEATURES.map((f) => ringedParts(f.parts).length));
@@ -41,6 +63,7 @@ const rows = CUFF_FEATURES.map((f) => {
   const view = markView(still);
   return {
     feature: f,
+    line: factOf(f.line),
     src: still.shot === 'front' ? render(still.finish, still.size) : closeUp(still.finish, still.shot),
     alt: stillAlt(f),
     sizes: `(min-width: 900px) ${Math.round(ROW_PX.wide * still.zoom)}px, ${Math.round(ROW_PX.phone * still.zoom)}px`,
@@ -81,6 +104,7 @@ const rows = CUFF_FEATURES.map((f) => {
         <div class="tracks-rail" aria-hidden="true">
           {CUFF_FEATURES.map(() => <span class="tracks-tick" data-tracks-tick />)}
         </div>
+        <p class="home-note tracks-note">{TRACKS.charts}</p>
         <ol class="tracks-list" role="list">
           {
             rows.map((row) => (
@@ -92,11 +116,16 @@ const rows = CUFF_FEATURES.map((f) => {
                   ))}
                 </div>
                 <div class="tracks-text">
-                  <span class="tracks-icon">
-                    <FeatureIcon id={row.feature.id} />
-                  </span>
+                  <div class="tracks-visual">
+                    <span class="tracks-icon">
+                      <FeatureIcon id={row.feature.id} />
+                    </span>
+                    <MiniChart kind={row.feature.chart} />
+                  </div>
                   <h3 class="tracks-name">{row.feature.name}</h3>
-                  <p class="tracks-line">{row.feature.line}</p>
+                  <p class="tracks-line">
+                    {row.line.before}{row.line.fact && <span class="tabular" data-tracks-count>{row.line.fact}</span>}{row.line.after}
+                  </p>
                 </div>
               </li>
             ))
@@ -108,11 +137,31 @@ const rows = CUFF_FEATURES.map((f) => {
 
   <div class="wrap">
     <p class="tracks-wellness">{TRACKS.wellness}</p>
+
+    <div class="glance" data-tracks-glance>
+      <h3 id="glance-title" class="glance-title">{TRACKS.glance}</h3>
+      <ul class="glance-grid" role="list" aria-labelledby="glance-title">
+        {
+          glance.map((g) => (
+            <li class="glance-item" data-glance-item>
+              <button type="button" class="glance-tile" aria-describedby={g.line}>
+                <FeatureIcon id={g.feature.id} />
+                <span class="glance-name">{g.name}</span>
+              </button>
+              <p class="glance-line" id={g.line} role="tooltip">
+                <span class="glance-card">{g.feature.line}</span>
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </div>
 </section>
 
 <script>
   import type { CuffHandle } from '@/lib/cuff3d/stage';
+  import type { ChartMotion } from '@/lib/mini-charts';
   import { pinStory } from '@/lib/scroll-story';
   import { ringedParts, stageFor } from '@/lib/cuff-features';
   import { prefersReducedMotion } from '@/lib/motion';
@@ -122,6 +171,8 @@ const rows = CUFF_FEATURES.map((f) => {
     if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1500 });
     else setTimeout(fn, 200);
   };
+  /** A module loaded after first paint, when the browser has a quiet moment, so it stays out of the first load. */
+  const later = <T,>(load: () => Promise<T>): Promise<T> => new Promise((resolve, reject) => idle(() => load().then(resolve, reject)));
 
   for (const section of document.querySelectorAll<HTMLElement>('[data-cuff-tracks]')) {
     const pin = section.querySelector<HTMLElement>('[data-tracks-pin]');
@@ -174,8 +225,47 @@ const rows = CUFF_FEATURES.map((f) => {
       mark();
     };
 
-    // pinStory marks each step past, current or next, and the CSS shows it. Here: the rail's ticks and the Cuff,
-    // written only when the step changes, never on every frame of the scroll.
+    // Each step's chart and the two facts that count up move only where motion is welcome, through modules loaded
+    // after first paint: the charts' driver (src/lib/mini-charts.ts, on FrameLoop) and the motion kit (countUp).
+    // Under Reduce Motion neither loads, and the HTML's charts and numbers are already whole.
+    const moving = !prefersReducedMotion();
+    const charts = steps.map((s) => s.querySelector<SVGSVGElement>('[data-mini-chart]'));
+    const counts = steps.map((s) => s.querySelector<HTMLElement>('[data-tracks-count]'));
+    const chartKit = moving ? later(() => import('@/lib/mini-charts')) : null;
+    const motionKit = moving ? later(() => import('@/lib/home-motion')) : null;
+    let drives: (ChartMotion | null)[] = [];
+    let counting: (() => void) | null = null;
+
+    // Pinned, the step that has just come in on the scroll plays its chart and the others rest as drawn; each plays
+    // again when its step comes back. Without the pin, each row's chart plays as the row comes into view.
+    const cue = () => {
+      void chartKit
+        ?.then(({ chartCues, chartMotion }) => {
+          if (!drives.length) drives = charts.map((svg) => (svg ? chartMotion(svg) : null));
+          chartCues(drives.length, step, pinned).forEach((c, i) => {
+            const drive = drives[i];
+            if (c === 'play') drive?.play();
+            else if (c === 'view') drive?.playOnView();
+            else drive?.end();
+          });
+        })
+        .catch(() => {});
+    };
+    // Pinned, every step sits in the one pinned place, so its fact would "enter the view" with the first step: count
+    // it as its own step comes in instead (countUp's `now`). Without the pin, the kit counts each as it comes into view.
+    const count = () => {
+      void motionKit
+        ?.then(({ countUp }) => {
+          counting?.();
+          counting = null;
+          const fact = pinned ? counts[step] : null;
+          if (fact) counting = countUp(fact, { now: true });
+        })
+        .catch(() => {});
+    };
+
+    // pinStory marks each step past, current or next, and the CSS shows it. Here: the rail's ticks, the Cuff, the
+    // step's chart and its count, written only when the step changes, never on every frame of the scroll.
     const story = pinStory(
       pin,
       steps,
@@ -190,6 +280,8 @@ const rows = CUFF_FEATURES.map((f) => {
           else if (!on && 'on' in tick.dataset) delete tick.dataset.on;
         });
         light();
+        cue();
+        count();
       },
       { needs3d: true },
     );
@@ -207,17 +299,68 @@ const rows = CUFF_FEATURES.map((f) => {
     if (stage && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => mark()).observe(stage);
 
     // The head fades and rises once as it comes into view, and so do the rows when there is no pin (no WebGL, a slow
-    // phone): the motion kit (gsap, ScrollTrigger, lenis) loads after first paint, so it stays out of the page's
-    // first-load JavaScript. Pinned, the steps are the pin's to show. Nothing moves under Reduce Motion.
-    if (!prefersReducedMotion()) {
-      idle(() => {
-        void import('@/lib/home-motion')
-          .then(async ({ reveal }) => {
-            reveal([...section.querySelectorAll('[data-tracks-reveal]')]);
-            await story.ready;
-            if (story.mode === 'static') reveal(steps);
-          })
-          .catch(() => {});
+    // phone), each fact counting up as it comes into view: the motion kit (gsap, ScrollTrigger, lenis) loads after
+    // first paint, so it stays out of the page's first-load JavaScript. Pinned, the steps are the pin's to show.
+    // Nothing moves under Reduce Motion.
+    void motionKit
+      ?.then(async ({ reveal, countUp }) => {
+        reveal([...section.querySelectorAll('[data-tracks-reveal]')]);
+        await story.ready;
+        if (story.mode !== 'static') return;
+        reveal(steps);
+        for (const fact of counts) if (fact) countUp(fact);
+      })
+      .catch(() => {});
+
+    // The grid: a tile's line shows above it on hover and on keyboard focus (the CSS), and on a tap, which marks the
+    // tile open; a tap anywhere else closes it. Escape hides whatever line is showing until the pointer or the focus
+    // moves to another tile, so a line shown on hover never stays in the way.
+    const glance = section.querySelector<HTMLElement>('[data-tracks-glance]');
+    if (glance) {
+      const items = [...glance.querySelectorAll<HTMLElement>('[data-glance-item]')];
+      let touch = false;
+      let over: Element | null = null;
+      const close = () => {
+        for (const item of items) if ('open' in item.dataset) delete item.dataset.open;
+      };
+      const show = () => {
+        if ('dismissed' in glance.dataset) delete glance.dataset.dismissed;
+      };
+      glance.addEventListener('pointerdown', (e) => {
+        touch = e.pointerType !== 'mouse';
+      });
+      for (const item of items) {
+        item.querySelector('button')?.addEventListener('click', () => {
+          // A mouse hovers and a keyboard focuses, and either shows the line already: only a tap toggles it.
+          if (!touch) return;
+          touch = false;
+          const open = 'open' in item.dataset;
+          close();
+          show();
+          if (!open) item.dataset.open = '';
+        });
+      }
+      document.addEventListener('pointerdown', (e) => {
+        if (!glance.contains(e.target as Node)) close();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        close();
+        glance.dataset.dismissed = '';
+      });
+      glance.addEventListener('pointerover', (e) => {
+        const item = (e.target as Element).closest('[data-glance-item]');
+        if (item === over) return;
+        over = item;
+        show();
+      });
+      glance.addEventListener('pointerleave', () => {
+        over = null;
+        show();
+      });
+      glance.addEventListener('focusin', show);
+      glance.addEventListener('focusout', (e) => {
+        if (!glance.contains(e.relatedTarget as Node | null)) close();
       });
     }
   }
@@ -294,16 +437,31 @@ const rows = CUFF_FEATURES.map((f) => {
     justify-items: start;
     min-width: 0;
   }
+  /*
+   * The icon and its chart, one row above the name (Task 19). The chart is 9rem by 2.75rem at 1:1, the icon's height,
+   * and gives way on the narrowest rows; from 900 px it is drawn a third larger.
+   */
+  .tracks-visual {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 100%;
+    margin-block-end: var(--space-3);
+  }
   /* The icon on a mist disc, the one quiet panel step on paper, in the ink. */
   .tracks-icon {
     display: grid;
+    flex: none;
     place-items: center;
     width: var(--size-tap);
     height: var(--size-tap);
-    margin-block-end: var(--space-3);
     border-radius: 50%;
     background: var(--mist);
     color: var(--ink);
+  }
+  /* Said once, beside the charts: in the words, over the first step (pinned, over every step). */
+  .tracks-note {
+    margin-block-end: var(--space-4);
   }
   .tracks-name {
     margin: 0;
@@ -331,6 +489,153 @@ const rows = CUFF_FEATURES.map((f) => {
     font-size: var(--type-secondary);
     line-height: 1.5;
     text-wrap: pretty;
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * The grid of 18 (Task 19): everything at a glance, after the story. Quiet mist tiles, the icon and the name in
+   * the ink; 2 columns on a phone, 3 from 640 px, 6 from 900 px (18 divides into each). A tile's line sits above it
+   * in an ink card two tiles wide, anchored to the tile's side of the grid so it never runs off the page.
+   * ------------------------------------------------------------------------------------------------------ */
+  .glance {
+    margin-block-start: var(--space-7);
+  }
+  .glance-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-card-title);
+    line-height: 1.2;
+    letter-spacing: var(--type-display-tracking);
+  }
+  .glance-grid {
+    list-style: none;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .glance-item {
+    position: relative;
+    display: grid;
+    min-width: 0;
+  }
+  .glance-tile {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--size-field);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-callout);
+    background: var(--mist);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--type-secondary);
+    font-weight: 400;
+    line-height: 1.3;
+    text-align: start;
+    cursor: default;
+  }
+  .glance-name {
+    min-width: 0;
+    text-wrap: balance;
+  }
+  .glance-item[data-open] .glance-tile {
+    background: var(--rule);
+  }
+
+  /* The line: hidden until its tile is hovered, focused from the keyboard or tapped. The card's bottom padding
+     bridges the gap to the tile, so the pointer can move onto the card without losing it. */
+  .glance-line {
+    position: absolute;
+    z-index: 2;
+    bottom: 100%;
+    left: 0;
+    box-sizing: border-box;
+    width: calc(200% + var(--space-2));
+    margin: 0;
+    padding-block-end: var(--space-2);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, var(--space-1), 0);
+  }
+  .glance-item:nth-child(2n) .glance-line {
+    left: auto;
+    right: 0;
+  }
+  .glance-card {
+    display: block;
+    padding: var(--space-3);
+    border-radius: var(--radius-callout);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--type-secondary);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .glance-item[data-open] .glance-line,
+  .glance-tile:focus-visible + .glance-line {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+  @media (hover: hover) {
+    .glance-item:hover .glance-tile {
+      background: var(--rule);
+    }
+    .glance-item:hover .glance-line {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: none;
+    }
+  }
+  /* Escape: hidden until the pointer or the focus moves to another tile. */
+  .glance[data-dismissed] .glance-line {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @media (min-width: 640px) {
+    .glance-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .glance-item:nth-child(2n) .glance-line {
+      left: 0;
+      right: auto;
+    }
+    .glance-item:nth-child(3n) .glance-line {
+      left: auto;
+      right: 0;
+    }
+  }
+
+  @media (min-width: 900px) {
+    .tracks-visual :global(.mini-chart) {
+      width: 12rem;
+    }
+    .glance-title {
+      font-size: var(--type-display);
+      line-height: var(--type-display-leading);
+    }
+    .glance-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .glance-item:nth-child(3n) .glance-line {
+      left: 0;
+      right: auto;
+    }
+    .glance-item:nth-child(6n) .glance-line {
+      left: auto;
+      right: 0;
+    }
   }
 
   @media (min-width: 900px) {
@@ -520,6 +825,12 @@ const rows = CUFF_FEATURES.map((f) => {
     /* A ring fades in where its part is, glides to the next part on the app's move curve, and fades out quickly. */
     .tracks-ring {
       transition: opacity var(--dur-fade) var(--ease-reveal);
+    }
+    /* A grid line rises into place from its tile on the app's fade; it hides at once (visibility is not eased). */
+    .glance-line {
+      transition:
+        opacity var(--dur-fade) var(--ease-reveal),
+        transform var(--dur-fade) var(--ease-reveal);
     }
     .tracks-ring[data-shown] {
       transition:
