@@ -5,7 +5,14 @@ import BreathSquare from '@/components/BreathSquare.astro';
 import Dial from '@/components/Dial.astro';
 import HealmMark from '@/components/HealmMark.astro';
 import CuffStage from '@/components/home/CuffStage.astro';
+import CuffPicture from '@/components/home/CuffPicture.astro';
+import { closeUp, closeUpAlt, render, renderAlt, type CloseUpPart } from '@/lib/renders';
+import type { Finish, Size } from '@/lib/cuff3d/options';
 import { url } from '@/lib/url';
+
+// The studio renders the preview shows: the three widths in gold, the other two finishes at Pro, and gold's close-ups.
+const studioFront: [Finish, Size][] = [['gold', 'slim'], ['gold', 'pro'], ['gold', 'max'], ['silver', 'pro'], ['black', 'pro']];
+const studioCloseUps: [Finish, CloseUpPart][] = [['gold', 'display'], ['gold', 'sensor']];
 
 type Swatch = { name: string; token: string; dark: string; light: string; job: string; contrast?: [string, string] };
 const colors: Swatch[] = [
@@ -286,6 +293,25 @@ const motion = [
         <CuffStage finish="gold" size="pro" view="front" label="A gold Healm Cuff, Pro width, turning slowly" sizes="(min-width: 768px) 360px, 90vw" />
         <CuffStage finish="gold" size="pro" view="inside" label="The inside of a gold Healm Cuff, with its sensor window" sizes="(min-width: 768px) 360px, 90vw" />
         <CuffStage finish="black" size="pro" view="charging" label="A black Healm Cuff on its ceramic charging dish" sizes="(min-width: 768px) 360px, 90vw" />
+      </div>
+    </section>
+
+    <!-- The studio renders (homepage v4, Task 16): the model shot like a brand shoot, in CuffPicture. -->
+    <section class="wrap py-4xl" data-future aria-labelledby="renders-title">
+      <h2 id="renders-title" class="m-0 font-serif text-section">The Cuff in the studio</h2>
+      <p class="mt-md max-w-[40rem] text-ink2">
+        Studio renders of the same model (npm run renders, src/lib/renders.ts): one light, one grade and one 4:5 frame on
+        the night, each finish at each width from the front, and close-ups of the display and the sensor. The three widths
+        share one camera, so they compare side by side.
+      </p>
+      <p class="mt-md text-caption text-ink2">Coming 2027. Renders are concept designs.</p>
+      <div class="mt-xl grid gap-xl md:grid-cols-3">
+        {studioFront.map(([f, s]) => (
+          <CuffPicture src={render(f, s)} kind="render" alt={renderAlt(f, s)} sizes="(min-width: 768px) 360px, 90vw" />
+        ))}
+        {studioCloseUps.map(([f, p]) => (
+          <CuffPicture src={closeUp(f, p)} kind="render" alt={closeUpAlt(f, p)} sizes="(min-width: 768px) 360px, 90vw" />
+        ))}
       </div>
     </section>
 
