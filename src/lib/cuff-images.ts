@@ -179,14 +179,18 @@ export function checkFigures(
   for (const unit of units) {
     const part = html.slice(unit.start, unit.end);
     const tags = elements(part, (t) => /^<(?:img|source)\b/i.test(t)).map((b) => tagAt(part, b));
-    const shown = [...new Set(tags.flatMap(urlsOf).flatMap((u) => guardedFilesOf(u, files)))];
+    const traced = tags.flatMap(urlsOf).map((u) => guardedFilesOf(u, files)).filter((f) => f.length > 0);
+    const shown = [...new Set(traced.flat())];
     if (shown.length === 0) continue;
+    // A photo for certain: a URL whose every possible file is a photo. A built name a render shares (renders/gold-pro.png
+    // and home/photos/gold-pro.png) can't be told apart, so it needs a noted figure of either kind.
+    const photo = traced.some((f) => f.every((file) => sources[file]?.kind === 'photo'));
     const what = `<${unit.name}> showing ${shown.join(', ')}`;
     // The innermost figure around it is the one whose caption it takes.
     const figure = figures.filter((f) => inside(unit, f)).at(-1);
     if (!figure) {
       problems.push({ rule: 'figure', snippet: `${what} is not in a <figure data-cuff-image> with its "${NOTE}" note` });
-    } else if (shown.some((f) => sources[f]?.kind === 'photo') && figure.kind !== 'photo') {
+    } else if (photo && figure.kind !== 'photo') {
       problems.push({
         rule: 'figure',
         snippet: `${what} is a photo in a data-kind="${figure.kind ?? ''}" figure: use data-kind="photo", so its note says "${PHOTO_NOTE}"`,

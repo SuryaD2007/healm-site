@@ -151,6 +151,23 @@ test('figure: a photo in a render figure fails, so it never loses its AI note', 
   assert.match(problems[0]!.snippet, /photo/);
 });
 
+// Task 16's renders are renders/<finish>-<size>.png and Task 15's photo crops home/photos/<finish>-<size>.png: one
+// built name, gold-pro.<hash>.webp, can be either. Such an image still needs its noted figure, of either kind; a name
+// only a photo has still needs a photo figure (the test above).
+test('figure: a built name that a render and a photo share needs a noted figure of either kind', () => {
+  const both = [...files, 'src/assets/cuff/renders/gold-pro.png'];
+  const shared = {
+    ...sources,
+    'src/assets/cuff/renders/gold-pro.png': { kind: 'render', from: MODEL, by: 'scripts/render-cuff.mjs --renders' } as ImageSource,
+  };
+  const img = '<img src="/healm-site/_astro/gold-pro.Ab12Cd34_Z1x2y3.webp" alt="">';
+  for (const kind of ['render', 'photo']) {
+    const html = page(`<figure data-cuff-image data-kind="${kind}">${img}<figcaption>${CUFF_NOTES[kind as 'render' | 'photo']}</figcaption></figure>`);
+    assert.deepEqual(checkFigures(html, both, shared), [], kind);
+  }
+  assert.equal(checkFigures(page(img), both, shared).length, 1, 'still needs a figure');
+});
+
 test('figure: other images, and names that only start like a Cuff file, need no figure', () => {
   const html = page(
     '<img src="/healm-site/_astro/today.Ab12Cd34_Z1x2y3.webp" alt="">' +
