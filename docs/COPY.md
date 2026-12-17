@@ -60,7 +60,7 @@ no WebGL or no JavaScript, the opened Cuff shows with all four at once.
 **The parts, in order:**
 
 1. **Heart and oxygen sensor**
-   Two green lights read your pulse and blood oxygen.
+   Uses light to read your pulse and blood oxygen.
 2. **Temperature sensor**
    Learns your normal skin temperature, night by night.
 3. **Main chip**

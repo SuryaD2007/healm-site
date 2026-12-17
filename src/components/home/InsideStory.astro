@@ -5,9 +5,10 @@
  * Main chip, Battery (the words: src/lib/inside-story.ts and docs/COPY.md ## InsideStory).
  *
  * How it moves: pinStory (src/lib/scroll-story.ts) pins the stage and its labels for a short scroll, shorter on
- * phones. The first fifth opens the Cuff (the Cuff module's open(t), src/lib/cuff3d/), then each label fades in turn.
- * On a phone one label shows at a time under the Cuff, so the whole stage fits a 550 px page; from 900 px they build
- * up beside it.
+ * phones. The first fifth opens the Cuff (the Cuff module's open(t), src/lib/cuff3d/), then each label comes in turn,
+ * and a hairline ring marks its part on the live Cuff (the module's anchor()). On a phone the four names stay under
+ * the Cuff as a short index, the current one in full ink with its line, so the whole stage fits a 550 px page; from
+ * 900 px the labels build up beside it.
  *
  * Without the pin (Reduce Motion, no WebGL, a low-power phone, a window too short, or no JavaScript) the Cuff is
  * shown opened, its still rendered from the model (still-gold-open), with all four labels at once. That is also the
@@ -42,15 +43,18 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
   <div class="inside-pin" data-inside-pin>
     <div class="wrap inside-grid">
       <div class="inside-picture">
-        <CuffStage
-          finish="gold"
-          size="pro"
-          view="front"
-          open
-          turn={false}
-          label="A gold Healm Cuff, opened up to show the parts inside"
-          sizes="(min-width: 1280px) 680px, (min-width: 900px) 54vw, calc(100vw - 32px)"
-        />
+        <div class="inside-stage">
+          <CuffStage
+            finish="gold"
+            size="pro"
+            view="front"
+            open
+            turn={false}
+            label="A gold Healm Cuff, opened up to show the parts inside"
+            sizes="(min-width: 1280px) 680px, (min-width: 900px) 54vw, calc(100vw - 32px)"
+          />
+          <span class="inside-marker" data-inside-marker aria-hidden="true"></span>
+        </div>
       </div>
       <ul class="inside-parts" role="list">
         {
@@ -67,16 +71,51 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
 </section>
 
 <script>
+  import type { CuffHandle } from '@/lib/cuff3d/stage';
   import { pinStory } from '@/lib/scroll-story';
-  import { STORY_LEAD, openAt } from '@/lib/inside-story';
+  import { STORY_LEAD, markedPart, openAt } from '@/lib/inside-story';
 
   for (const section of document.querySelectorAll<HTMLElement>('[data-inside-story]')) {
     const pin = section.querySelector<HTMLElement>('[data-inside-pin]');
     if (!pin) continue;
     const steps = [...section.querySelectorAll<HTMLElement>('[data-inside-step]')];
     const cuff = section.querySelector('healm-cuff-stage');
+    const marker = section.querySelector<HTMLElement>('[data-inside-marker]');
+    let live: CuffHandle | null = null;
+    let step = -1;
+
+    // The ring on the part being named, measured on the live Cuff (its anchor()) as the scroll moves it. A transform
+    // only; hidden on the still, without the pin, and while another Cuff on the page has the renderer.
+    const mark = () => {
+      if (!marker) return;
+      const part = markedPart(step, pin.dataset.story === 'pinned', live?.state === 'live');
+      const at = part && live ? live.anchor(part) : null;
+      if (!at) {
+        delete marker.dataset.shown;
+        return;
+      }
+      marker.style.transform = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0)`;
+      marker.dataset.shown = '';
+    };
+    void customElements
+      .whenDefined('healm-cuff-stage')
+      .then(() => cuff?.ready)
+      .then((handle) => {
+        live = handle ?? null;
+        mark();
+      });
+
     // The scroll opens the Cuff, the live one and its still alike. With no pin this runs once, with the Cuff opened.
-    pinStory(pin, steps, ({ progress }) => cuff?.open?.(openAt(progress)), { lead: STORY_LEAD, needs3d: true });
+    pinStory(
+      pin,
+      steps,
+      (state) => {
+        cuff?.open?.(openAt(state.progress));
+        step = state.step;
+        mark();
+      },
+      { lead: STORY_LEAD, needs3d: true },
+    );
   }
 </script>
 
@@ -101,14 +140,34 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
     align-items: center;
     min-width: 0;
   }
-  .inside-picture :global(.cuff-stage) {
+  .inside-stage {
+    position: relative;
     width: 100%;
   }
   /* The picture: the stage's frame on mist, the one quiet panel step on paper, with the card's corners. */
-  .inside-picture :global(.cuff-stage-frame) {
+  .inside-stage :global(.cuff-stage-frame) {
     background: var(--mist);
     border-radius: var(--radius-card);
     overflow: hidden;
+  }
+  /*
+   * The ring on the part being named (pinned, on the live Cuff only): a hairline in ink, centred on the point the
+   * script measures from the top left of the stage's frame, which is also the top left of .inside-stage.
+   */
+  .inside-marker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--space-4);
+    height: var(--space-4);
+    margin: calc(var(--space-4) / -2) 0 0 calc(var(--space-4) / -2);
+    border: 1px solid var(--ink);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .inside-marker[data-shown] {
+    opacity: 1;
   }
 
   .inside-parts {
@@ -127,12 +186,13 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
     line-height: 1.2;
     letter-spacing: var(--type-display-tracking);
   }
+  /* Secondary text under its name (docs/design-direction-v4.md, type scale): 15 in the second ink. */
   .inside-part-line {
     margin: var(--space-2) 0 0;
     max-width: 34rem;
     color: var(--ink-soft);
-    font-size: var(--type-body);
-    line-height: 1.55;
+    font-size: var(--type-secondary);
+    line-height: 1.5;
     text-wrap: pretty;
   }
 
@@ -177,50 +237,79 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
     min-height: 0;
     align-self: stretch;
   }
-  .inside-pin[data-story="pinned"] .inside-picture :global(.cuff-stage) {
+  .inside-pin[data-story="pinned"] .inside-stage {
     width: min(100cqw, 100cqh - var(--space-2) - 1.45 * var(--type-caption));
   }
-  .inside-pin[data-story="pinned"] .inside-part[data-story-step="next"] {
-    opacity: 0;
-    transform: translate3d(0, var(--space-3), 0);
-  }
   @media (max-width: 899px) {
-    /* One label at a time under the Cuff, each in the same place. */
+    /*
+     * On a phone the four names stay in view as a short index, so a step scrolled past quickly is never lost, and the
+     * one being named turns to full ink. Its line shows under them, every line in that one place: each item is a
+     * subgrid over the list's rows, its name in its own row and its line in the last.
+     */
     .inside-pin[data-story="pinned"] .inside-parts {
-      grid-template-areas: "part";
+      grid-template-rows: repeat(4, auto) auto;
+      row-gap: var(--space-1);
     }
     .inside-pin[data-story="pinned"] .inside-part {
-      grid-area: part;
+      grid-column: 1;
+      grid-row: 1 / -1;
+      display: grid;
+      grid-template-rows: subgrid;
     }
-    .inside-pin[data-story="pinned"] .inside-part[data-story-step="past"] {
+    .inside-pin[data-story="pinned"] .inside-part:nth-child(1) .inside-part-name { grid-row: 1; }
+    .inside-pin[data-story="pinned"] .inside-part:nth-child(2) .inside-part-name { grid-row: 2; }
+    .inside-pin[data-story="pinned"] .inside-part:nth-child(3) .inside-part-name { grid-row: 3; }
+    .inside-pin[data-story="pinned"] .inside-part:nth-child(4) .inside-part-name { grid-row: 4; }
+    .inside-pin[data-story="pinned"] .inside-part-name {
+      color: var(--ink-soft);
+    }
+    .inside-pin[data-story="pinned"] .inside-part[data-story-step="current"] .inside-part-name {
+      color: var(--ink);
+    }
+    .inside-pin[data-story="pinned"] .inside-part-line {
+      grid-row: 5;
+      margin-block-start: var(--space-2);
+    }
+    .inside-pin[data-story="pinned"] .inside-part:not([data-story-step="current"]) .inside-part-line {
       opacity: 0;
-      transform: translate3d(0, calc(-1 * var(--space-3)), 0);
+      transform: translate3d(0, var(--space-2), 0);
     }
   }
   @media (min-width: 900px) {
     .inside-pin[data-story="pinned"] .inside-grid {
       grid-template-rows: minmax(0, 1fr);
     }
+    /* Beside the Cuff there is room for all four: each comes in as its part is named, and stays. */
+    .inside-pin[data-story="pinned"] .inside-part[data-story-step="next"] {
+      opacity: 0;
+      transform: translate3d(0, var(--space-3), 0);
+    }
   }
 
   /*
-   * Each label fades and rises in on the app's reveal curve and time (HealmMotion.reveal: a content reveal, read once,
-   * so the app's 400 ms). Leaving is quicker (HealmMotion.fade), and on a phone, where the labels share one place, the
-   * next waits for the app's arrival delay, so two never sit on top of each other. Transitions pick up from wherever
-   * they are when the scroll turns back. Under Reduce Motion there is no pin, so nothing moves.
+   * Each label (each line, on a phone) fades and rises in on the app's reveal curve and time (HealmMotion.reveal: a
+   * content reveal, read once, so the app's 400 ms). Leaving is quicker (HealmMotion.fade), and on a phone, where the
+   * lines share one place, the next waits for the app's arrival delay, so two never sit on top of each other. The ring
+   * fades the same way and follows the scroll with no easing of its own. Transitions pick up from wherever they are
+   * when the scroll turns back. Under Reduce Motion there is no pin, so nothing moves.
    */
   @media (prefers-reduced-motion: no-preference) {
-    .inside-part {
+    .inside-part,
+    .inside-part-line {
       transition:
         opacity var(--dur-reveal) var(--ease-reveal),
         transform var(--dur-reveal) var(--ease-reveal);
     }
-    .inside-pin[data-story="pinned"] .inside-part:not([data-story-step="current"]) {
+    .inside-pin[data-story="pinned"] .inside-part:not([data-story-step="current"]),
+    .inside-pin[data-story="pinned"] .inside-part:not([data-story-step="current"]) .inside-part-line {
       transition-duration: var(--dur-fade);
+    }
+    .inside-marker {
+      transition: opacity var(--dur-fade) var(--ease-reveal);
     }
   }
   @media (prefers-reduced-motion: no-preference) and (max-width: 899px) {
-    .inside-pin[data-story="pinned"] .inside-part[data-story-step="current"] {
+    .inside-pin[data-story="pinned"] .inside-part[data-story-step="current"] .inside-part-line {
       transition-delay: var(--dur-arrival-delay);
     }
   }

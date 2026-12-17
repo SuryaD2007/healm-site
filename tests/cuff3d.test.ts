@@ -160,6 +160,34 @@ test('reduced motion: the model shows, but never turns by itself', async () => {
   turning.dispose();
 });
 
+test('anchor() measures the Cuff as it is now, not as it was last drawn', async () => {
+  // The inside story (Task 5) rings a part from anchor() straight after open(t), before the next frame. The camera is
+  // not in the scene, so three.js only updates its view when it draws (as this stub's render does, like WebGLRenderer).
+  const { gpu, ticks } = stubGpu();
+  const drawing: Gpu = {
+    ...gpu,
+    createRenderer() {
+      const r = gpu.createRenderer();
+      return { ...r, render: (scene: unknown, camera: { parent: unknown; updateMatrixWorld(): void }) => {
+        r.render(scene as never, camera as never);
+        if (camera.parent === null) camera.updateMatrixWorld();
+      } } as RendererLike;
+    },
+  };
+  const near = (a: { x: number; y: number } | null, b: { x: number; y: number } | null) =>
+    !!a && !!b && Math.hypot(a.x - b.x, a.y - b.y) < 0.5;
+  const front = { ...opts, turn: false } as const;
+  const stage = await mountCuff(asEl(stubEl()), front, drawing);
+  stage.open(0.3); // the camera is halfway into the cutaway
+  ticks.at(-1)!(1 / 60);
+  stage.open(1); // and the scroll moves on, before the next frame
+  const before = stage.anchor('sensor');
+  ticks.at(-1)!(2 / 60);
+  const after = stage.anchor('sensor');
+  assert.ok(near(before, after), `the same point before and after the frame (${JSON.stringify(before)} and ${JSON.stringify(after)})`);
+  stage.dispose();
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // 3. Every part is a named mesh in the model
 // ---------------------------------------------------------------------------------------------------------------

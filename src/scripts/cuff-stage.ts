@@ -100,8 +100,13 @@ class HealmCuffStage extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this.control?.dispose();
-    this.control = null;
+    // A pin (ScrollTrigger's spacer) moves the stage: out of the page and straight back in, in the same task. Wait a
+    // microtask so a moved stage keeps its live Cuff, and only a stage that stays out is disposed.
+    queueMicrotask(() => {
+      if (this.isConnected) return;
+      this.control?.dispose();
+      this.control = null;
+    });
   }
 
   /** The live Cuff once it is mounted, or null where this spot keeps its still. */

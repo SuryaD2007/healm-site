@@ -15,7 +15,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { INSIDE_PARTS, OPEN_BY, STORY_LEAD, openAt } from '../src/lib/inside-story.ts';
+import { INSIDE_PARTS, OPEN_BY, STORY_LEAD, markedPart, openAt } from '../src/lib/inside-story.ts';
+import { buildCuff } from '../src/lib/cuff3d/model.ts';
 import { pinLength, pinStory, stepAt, storyMode, type StoryState } from '../src/lib/scroll-story.ts';
 import { STILLS, stillFor } from '../src/lib/cuff3d/options.ts';
 import { startCuffStage, type ClientDeps } from '../src/lib/cuff3d/client.ts';
@@ -53,6 +54,24 @@ test('each label has a one-line caption in wellness words', () => {
       assert.ok(!re.test(caption), `${name}: "${caption}" matches ${re}`);
     }
   }
+});
+
+test('each label names a part of the model, so the live Cuff can point at it', () => {
+  const model = buildCuff({ finish: 'gold', size: 'pro' });
+  for (const { name, mesh } of INSIDE_PARTS) {
+    assert.ok(model.root.getObjectByName(mesh), `"${name}": the model has a mesh named "${mesh}"`);
+  }
+  model.dispose();
+});
+
+test('the marker: on the named part only while pinned, the live Cuff is drawing, and a label is in view', () => {
+  assert.equal(markedPart(-1, true, true), null, 'the lead: the Cuff is still opening');
+  assert.equal(markedPart(0, true, true), 'sensor');
+  assert.equal(markedPart(2, true, true), 'chip');
+  assert.equal(markedPart(3, true, true), 'battery');
+  assert.equal(markedPart(2, false, true), null, 'no pin: all four labels at once, so no one part is marked');
+  assert.equal(markedPart(2, true, false), null, 'the still is showing: there is nothing to measure');
+  assert.equal(markedPart(9, true, true), null);
 });
 
 test('the Cuff is open before the first label comes, and the story ends on all four', () => {
@@ -385,12 +404,24 @@ test('a stage swaps its still as it opens and closes, once each way', async () =
   control.dispose();
 });
 
+test('a Cuff stage survives the pin moving it: it is disposed only when it stays out of the page', () => {
+  // ScrollTrigger wraps a pinned section in its spacer, which takes the stage out of the page and puts it back in
+  // the same task. Disposing at once would drop the live Cuff and resolve its `ready` with null.
+  const element = read('src/scripts/cuff-stage.ts');
+  const disconnected = element.match(/disconnectedCallback\(\)\s*\{([\s\S]*?)\n  \}/)?.[1] ?? '';
+  assert.match(disconnected, /queueMicrotask\(/, 'waits a microtask before deciding');
+  assert.match(disconnected, /if \(this\.isConnected\) return;/, 'a moved stage keeps its live Cuff');
+  assert.match(disconnected, /this\.control\?\.dispose\(\)/, 'a removed stage is still disposed');
+});
+
 test('the inside story stage starts opened, so with no JavaScript it shows the opened still', () => {
   const component = read('src/components/home/InsideStory.astro');
   assert.match(component, /<CuffStage\b[^>]*\sopen\b/, 'the stage is opened');
   assert.match(component, /pinStory\(/, 'the story is pinned through pinStory');
   assert.match(component, /needs3d:\s*true/, 'no WebGL: no pin');
   assert.match(component, /\bopen(?:\?\.)?\(openAt\(/, 'the scroll drives open(t)');
+  assert.match(component, /markedPart\(/, 'the named part is marked on the live Cuff');
+  assert.match(component, /\.anchor\(/, "through the Cuff module's anchor()");
   const stage = read('src/components/home/CuffStage.astro');
   assert.match(stage, /data-open=/, 'the stage tells its script it starts opened');
 });
