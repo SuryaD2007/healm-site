@@ -150,9 +150,45 @@ line and a small chart, and "Illustrations, not real data" said once), and a com
 
 ## WhatHealmDoes
 
-Task 7 writes these words. The brief: a carousel of six cards, in this order: Ask Healm, Sick Warning, Sleep and
-stress, Skin, hair and food scans, Exam mode for students. A card for something not in the app today is labelled
-as coming.
+A carousel of the plan's five cards, in this order (the plan says six, but its list names five: "Skin, hair and food
+scans" is one card). It moves only when the reader moves it: swipe, the previous and next buttons, or the arrow
+keys. A card for something not in the app today is labelled as coming and shows a concept screen, called one.
+
+**Heading:** What Healm does
+
+**Line:** Healm reads your Apple Health each morning, answers from your own health file, and walks you through a
+scan. Anything marked coming isn't in the app yet.
+
+**Buttons (read aloud only):** Previous card. Next card.
+
+1. **Ask Healm** (the Ask screen)
+   Ask about last night's sleep, a sore throat or what to eat before a run. Healm answers from your own health
+   file, shows the numbers it used, and says how soon to see someone. If a question sounds like an emergency, it
+   points you to 911 first.
+
+2. **Sick Warning** (label: Coming 2027; a concept screen)
+   Overnight, the Healm Cuff watches your breathing, resting heart rate and skin temperature. When they drift from
+   your normal, Healm tells you in the morning and shows you why, with your own numbers.
+   Note: Concept screen. Example numbers.
+   The concept screen: Sick Warning. Your body worked harder last night. Your breathing and resting heart rate ran
+   above your normal. Plan an easy day and an early night. Each row, as it shows: Resting heart rate: 61, usual 54.
+   Breathing: 17, usual 14. Example numbers.
+
+3. **Sleep and stress** (the Today screen)
+   Every morning Healm reads your sleep, resting heart rate and HRV from Apple Health, compares them with your own
+   usual, and sums up the day in one plain line. On a heavy day, Calm breath and Sleep wind-down are a tap away.
+
+4. **Skin, hair and food scans** (the face scan screen, in the face-scan slot; Task 21 puts the face scan demo
+   there)
+   Turn your head slowly and Healm's voice walks you through a face scan. Hair and body scans work the same way.
+   For food, type what you ate or scan a barcode, and Healm logs the calories and protein.
+
+5. **Exam mode for students** (label: Coming soon; a concept screen)
+   Add your exam dates and Healm plans the days around them, with a bedtime that protects your sleep and Calm
+   breath before you study.
+   Note: Concept screen. Example plan.
+   The concept screen: Exam mode. Three days to your chemistry final. Here's a plan to walk in rested. Each row, as
+   it shows: Lights out: 11:00 PM. Up: 7:00 AM. Calm breath: Before you study. A walk: After lunch. Example plan.
 
 ---
 
