@@ -365,6 +365,19 @@ test('a visitor already below the story when the pin starts keeps their place', 
   assert.equal(scrolledBy.length, 1, 'a visitor above the story is not moved');
 });
 
+test('a visitor below a story whose list is taller than its pin keeps their place too', async () => {
+  // What the Cuff tracks (Task 18) and the Sick Warning story: without the pin each step is a row with its picture,
+  // far taller than the one screen the pin holds, so the page above the visitor shrinks as well as gaining the pin.
+  const { section, handle } = story(14, {});
+  const tall = { top: -3000, bottom: -600, left: 0, right: 390, width: 390, height: 2400 };
+  const pinnedHeight = 664;
+  section.getBoundingClientRect = () =>
+    section.dataset.story === 'pinned' ? { ...tall, bottom: tall.top + pinnedHeight, height: pinnedHeight } : tall;
+  await handle.ready;
+  const t = triggers[0]!;
+  assert.deepEqual(scrolledBy, [t.end - t.start + (pinnedHeight - tall.height)], 'moved by the pin, less what the section lost');
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // 3. The opened still
 // ---------------------------------------------------------------------------------------------------------------

@@ -152,12 +152,55 @@ information, not diagnosis or treatment, and it isn't a doctor.
 
 **Heading:** What the Cuff tracks
 
-**Line:** Heart rate, breathing, skin temperature and sleep, read day and night from the inside of the band.
+**Line:** Each part inside the band has a job, from reading your heartbeat at night to paying with a tap.
 
 **Label:** Coming with the Cuff in 2027.
 
-Tasks 18 and 19 add the pinned Cuff whose parts light up, the owner's 14 features in order (each with its icon, its
-line and a small chart, and "Illustrations, not real data" said once), and a compact grid of all 14.
+The owner's 14 features, in order, told as you scroll (Task 18). The words live in `src/lib/cuff-features.ts`. One 3D
+Cuff holds still on a night panel while each feature's parts light up on it, and its icon, name and line come in
+beside it. With Reduce Motion, no WebGL, a low-power phone or no JavaScript, each feature is a row beside a studio
+render of the Cuff, its part marked. Every picture's note: Concept design. The owner's own words are kept for Sick
+Warning, the hidden dot display and Talk to Healm, and "day and night" and "10 to 14 days of battery" with them.
+
+**The features, in order:**
+
+1. **Sick Warning**
+   Notices when your body drifts from your normal, 1 to 2 days before you feel it.
+2. **Heart rate and HRV**
+   Follows your heart rate and the tiny shifts between beats, day and night.
+3. **Blood oxygen**
+   Reads your blood oxygen while you sleep, for your wellness.
+4. **Skin temperature**
+   Tracks small changes in your skin temperature from night to night.
+5. **Breathing rate**
+   Counts your breaths a minute while you sleep, so Healm knows your normal.
+6. **Sleep and recovery**
+   Shows how well you slept and how ready you are for the day.
+7. **Steps and activity**
+   Counts your steps and active minutes, all day long.
+8. **Stress**
+   Notices when stress builds up and nudges you to take a slow breath.
+9. **Voice Check**
+   Say a few words, and Healm listens for how rested or tired you sound.
+10. **Hidden dot display**
+    Time, alerts and heart rate show through the metal, invisible when off.
+11. **Silent alarm and buzz alerts**
+    A gentle buzz wakes you up and taps your wrist when something needs you.
+12. **Talk to Healm**
+    Hold the Cuff and ask.
+13. **Tap to pay, Find My, SOS hold, friend sync**
+    Pay with a tap, find it if it's lost, hold to call for help, and sync with friends.
+14. **Ceramic charging dish**
+    A full charge on its dish gives you 10 to 14 days of battery.
+
+**Under the list:** Every reading is for your wellness, not a diagnosis. In an emergency, call 911.
+
+**The grid's 18 names** (Task 19 draws the grid; each shows its step's icon and line): Sick Warning, Heart rate and
+HRV, Blood oxygen, Skin temperature, Breathing rate, Sleep and recovery, Steps and activity, Stress, Voice Check,
+Hidden dot display, Silent alarm and buzz alerts, Talk to Healm, Tap to pay, Find My, SOS, Friend sync, Ceramic
+charging, 10 to 14 day battery.
+
+Task 19 adds a small chart to each feature ("Illustrations, not real data" said once) and the grid.
 
 ---
 

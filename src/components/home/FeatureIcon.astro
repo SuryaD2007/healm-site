@@ -1,0 +1,37 @@
+---
+/**
+ * One feature's icon (homepage v4, Tasks 18 and 19): drawn here on a 24 px grid from the plain path data in
+ * src/lib/cuff-features.ts (FEATURE_ICONS), stroked at 1.5 in the current ink, round caps and joins, its dots solid.
+ * No icon library, no icon font, no emoji. Decoration only: the feature's name beside it says what it is.
+ * What the Cuff tracks shows one in each step (Task 18) and in each cell of the grid of 18 (Task 19, through
+ * gridFeature()). Not a section: no data-home.
+ */
+import { FEATURE_ICONS, type FeatureId } from '@/lib/cuff-features';
+
+interface Props {
+  id: FeatureId;
+  class?: string;
+}
+const { id, class: className } = Astro.props;
+const shapes = FEATURE_ICONS[id];
+if (!shapes) throw new Error(`FeatureIcon: no icon for "${id}"`);
+---
+<svg class:list={['feature-icon', className]} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+  {shapes.map((s) => <path d={s.d} class:list={[s.fill && 'feature-icon-dot']} />)}
+</svg>
+
+<style>
+  .feature-icon {
+    display: block;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .feature-icon-dot {
+    fill: currentColor;
+    stroke: none;
+  }
+</style>

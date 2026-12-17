@@ -161,8 +161,11 @@ export function pinStory(
     gsap.registerPlugin(ScrollTrigger);
     startSmoothScroll();
 
-    // A visitor who is already past the story (a link to the waitlist) keeps their place when the pin adds its room.
-    const past = section.getBoundingClientRect().bottom <= 0;
+    // A visitor who is already past the story (a link to the waitlist) keeps their place when the pin adds its room,
+    // and when the section itself changes height: without the pin a story is a list of its steps, often taller than
+    // the one screen it holds pinned (What the Cuff tracks, the Sick Warning story).
+    const before = section.getBoundingClientRect();
+    const past = before.bottom <= 0;
     section.dataset.story = 'pinned';
     trigger = ScrollTrigger.create({
       trigger: section,
@@ -178,7 +181,7 @@ export function pinStory(
     // again, in page order.
     ScrollTrigger.sort();
     ScrollTrigger.refresh();
-    if (past && trigger) scrollBy(0, trigger.end - trigger.start);
+    if (past && trigger) scrollBy(0, trigger.end - trigger.start + (section.getBoundingClientRect().height - before.height));
   };
 
   const ready = new Promise<void>((resolve) => {
