@@ -23,6 +23,7 @@ import {
   RESEARCH_PHOTOS,
   type ImageSource,
 } from '../src/lib/cuff-images.ts';
+import { STILLS } from '../src/lib/cuff3d/options.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const page = (body: string) => `<html><body><main>${body}</main></body></html>`;
@@ -211,4 +212,13 @@ test('guardedFiles lists every file under the two folders, and nothing else', ()
 
 test('every Cuff image in the repo is listed in IMAGE_SOURCES', () => {
   assert.deepEqual(checkSources(guardedFiles(root), IMAGE_SOURCES), []);
+});
+
+// Task 3's stills are rendered from the model by scripts/render-cuff.mjs, one per entry in STILLS: a still added
+// there is listed as a model render with no second edit, and a file in src/assets/cuff/ that no still names is not.
+test('every still in STILLS (src/lib/cuff3d/options.ts) is listed as a render of the model', () => {
+  for (const { key } of STILLS) {
+    assert.deepEqual(IMAGE_SOURCES[`src/assets/cuff/still-${key}.png`], { kind: 'render', from: MODEL }, `still-${key}.png`);
+  }
+  assert.equal(IMAGE_SOURCES['src/assets/cuff/still-unknown.png'], undefined);
 });

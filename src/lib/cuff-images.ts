@@ -14,6 +14,7 @@
 //               source: a crop of one of the three research photos, or a render of the model.
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { STILLS } from './cuff3d/options.ts';
 import { cut, elements, isHidden, type Block } from './future.ts';
 import { attributesOf, extractPage } from './words.ts';
 
@@ -47,11 +48,9 @@ export type ImageSource =
  * commit that adds it (Tasks 3, 15 and 16); anything else is a stock photo, and fails the check.
  */
 export const IMAGE_SOURCES: Readonly<Record<string, ImageSource>> = {
-  // Task 3's interim stills, rendered from the model (its plan names them). Listed ahead so Task 3 and this check
-  // merge in either order; Task 16's renders replace them.
-  'src/assets/cuff/still-gold.png': { kind: 'render', from: MODEL },
-  'src/assets/cuff/still-silver.png': { kind: 'render', from: MODEL },
-  'src/assets/cuff/still-black.png': { kind: 'render', from: MODEL },
+  // Task 3's stills: scripts/render-cuff.mjs renders one still-<key>.png from the model for each entry in STILLS
+  // (src/lib/cuff3d/options.ts), so they are listed from that same list.
+  ...Object.fromEntries(STILLS.map(({ key }) => [`src/assets/cuff/still-${key}.png`, { kind: 'render', from: MODEL } as const])),
 };
 
 export interface CuffImageProblem {
