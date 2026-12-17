@@ -180,17 +180,30 @@ test('order: catches a swapped section, an extra element and an old chapter', ()
   assert.deepEqual(orderProblems('<div></div>'), ['no <main id="main">']);
 });
 
+/**
+ * A component in src/components/home/ is a section (its root carries data-home, and the page renders it) or a part
+ * that sections share, such as CuffStage (no data-home anywhere). A data-home component the page does not render is
+ * a forgotten section.
+ */
+function partProblems(files: (readonly [string, string])[]): string[] {
+  return files
+    .map(([f, s]) => [f.replace(/^.*\/|\.astro$/g, ''), s] as const)
+    .filter(([n]) => !HOME_SECTIONS.includes(n as never))
+    .filter(([, s]) => /\sdata-home\b/.test(markupOf(s)))
+    .map(([n]) => `${n} carries data-home, but the page does not render it`);
+}
+
 test('every home section has its component, and its root carries data-home', () => {
-  assert.deepEqual(
-    componentFiles.map((f) => f.replace(/^.*\/|\.astro$/g, '')).filter((n) => !HOME_SECTIONS.includes(n as never)),
-    [],
-    'a component in src/components/home/ that the page does not render',
-  );
+  assert.deepEqual(partProblems(components), [], 'a section component in src/components/home/ that the page does not render');
   for (const name of HOME_SECTIONS) {
     const file = `src/components/home/${name}.astro`;
     assert.ok(existsSync(root + file), `${file} is missing`);
     assert.deepEqual(rootProblems(name, read(file)), []);
   }
+});
+test('parts: a shared part passes, a forgotten section fails', () => {
+  assert.deepEqual(partProblems([['src/components/home/CuffStage.astro', '---\n---\n<healm-cuff-stage><figure></figure></healm-cuff-stage>']]), []);
+  assert.equal(partProblems([['src/components/home/Press.astro', '---\n---\n<section data-home="Press"></section>']]).length, 1);
 });
 test('root: catches a missing data-home, and skips the frontmatter, comments and styles', () => {
   assert.equal(rootProblems('Students', '---\nconst a = "<b>";\n---\n<section id="students"></section>').length, 1);
