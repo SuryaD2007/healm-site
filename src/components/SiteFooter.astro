@@ -1,11 +1,15 @@
 ---
 /**
- * The footer on every page: the pages, the contact email, the socials, and the line every Healm page
- * carries (the app's own callout: information, not diagnosis or treatment; 911 in an emergency; 988 for crisis help).
+ * The footer on every page: the pages, the contact email, the socials, and the lines every Healm page carries (the
+ * app's own callout): information, not diagnosis or treatment, and 911 in an emergency; then crisis help, 988, on a
+ * line of its own. tests/support-faq.test.ts and scripts/check-words.mjs hold both, and the Privacy and Terms links.
+ *
+ * Homepage v4 (Task 11): the questions and the waitlist at the end of the home page are linked from every page. Once
+ * there is an App Store ID (src/lib/site.ts), the App Store takes the waitlist's place, as it does on the home page.
  */
 import HealmMark from '@/components/HealmMark.astro';
 import { url } from '@/lib/url';
-import { site } from '@/lib/site';
+import { appStoreUrl, site } from '@/lib/site';
 
 const year = new Date().getFullYear();
 ---
@@ -17,15 +21,20 @@ const year = new Date().getFullYear();
         <HealmMark size={22} />
         <span class="footer-word" aria-hidden="true">Healm</span>
       </a>
-      <p class="footer-line">
-        Healm gives health information, not diagnosis or treatment. In an emergency, call 911. If you are thinking about harming yourself, call or text 988.
-      </p>
+      <p class="footer-line">Healm gives health information, not diagnosis or treatment. In an emergency, call 911.</p>
+      <p class="footer-line">If you are thinking about harming yourself, call or text 988, the Suicide and Crisis Lifeline.</p>
     </div>
 
     <nav class="footer-col" aria-label="Pages">
       <p class="footer-head">Healm</p>
       <ul>
         <li><a href={`${url()}#what-healm-does`}>What Healm does</a></li>
+        <li><a href={`${url()}#faq`}>Questions</a></li>
+        {appStoreUrl ? (
+          <li><a href={appStoreUrl}>Get Healm on the App Store</a></li>
+        ) : (
+          <li><a href={`${url()}#waitlist`}>Join the waitlist</a></li>
+        )}
         <li><a href={url('support.html')}>Support</a></li>
         <li><a href={url('press.html')}>Press kit</a></li>
         <li><a href={url('privacy.html')}>Privacy policy</a></li>
