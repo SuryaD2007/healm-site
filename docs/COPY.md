@@ -82,8 +82,8 @@ scan. Anything marked coming isn't in the app yet.
    your normal, Healm tells you in the morning and shows you why, with your own numbers.
    Note: Concept screen. Example numbers.
    The concept screen: Sick Warning. Your body worked harder last night. Your breathing and resting heart rate ran
-   above your normal. Plan an easy day and an early night. Resting heart rate 61, usual 54. Breathing 17, usual 14.
-   Example numbers.
+   above your normal. Plan an easy day and an early night. Each row, as it shows: Resting heart rate: 61, usual 54.
+   Breathing: 17, usual 14. Example numbers.
 
 3. **Sleep and stress** (the Today screen)
    Every morning Healm reads your sleep, resting heart rate and HRV from Apple Health, compares them with your own
@@ -98,8 +98,8 @@ scan. Anything marked coming isn't in the app yet.
    Add your exam dates and Healm plans the days around them, with a bedtime that protects your sleep and Calm
    breath before you study.
    Note: Concept screen. Example plan.
-   The concept screen: Exam mode. Three days to your chemistry final. Here's a plan to walk in rested. Lights out
-   11:00 PM. Up 7:00 AM. Calm breath before you study. A walk after lunch. Example plan.
+   The concept screen: Exam mode. Three days to your chemistry final. Here's a plan to walk in rested. Each row, as
+   it shows: Lights out: 11:00 PM. Up: 7:00 AM. Calm breath: Before you study. A walk: After lunch. Example plan.
 
 ---
 
