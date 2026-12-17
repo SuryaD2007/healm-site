@@ -22,18 +22,19 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { FACE_SCAN_VIDEO } from '../src/lib/face-scan.ts';
 
 const root = new URL('../', import.meta.url).pathname;
 const SOURCE = join(root, 'research/cuff-3d/face-circle.mp4');
-const WEBM = join(root, 'public/media/ai-face-scan.webm');
-const MP4 = join(root, 'public/media/ai-face-scan.mp4');
-const POSTER = join(root, 'src/assets/home/ai-face-scan-poster.png');
+const WEBM = join(root, 'public', FACE_SCAN_VIDEO.webm);
+const MP4 = join(root, 'public', FACE_SCAN_VIDEO.mp4);
+const POSTER = join(root, FACE_SCAN_VIDEO.poster);
 const FRAMES_DIR = join(root, 'reports/face-scan-frames');
 
-const SIZE = { width: 720, height: 1280 };
-const FPS = 24;
+const SIZE = { width: FACE_SCAN_VIDEO.width, height: FACE_SCAN_VIDEO.height };
+const FPS = FACE_SCAN_VIDEO.fps;
 /** Size limits in bytes (Task 20: WebM under 1.0 MB, MP4 under 1.6 MB), and the share of each the encode aims under. */
-const LIMIT = { webm: 1_000_000, mp4: 1_600_000 };
+const LIMIT = FACE_SCAN_VIDEO.limits;
 const HEADROOM = 0.95;
 /** The cross-fade into the first frame: the last 10 frames, about 0.4 s. */
 const FADE_FRAMES = 10;
@@ -152,7 +153,8 @@ function encodeAll() {
     const webm = underLimit('WebM (VP9)', LIMIT.webm, CRF.webm, (crf, out) => {
       const vp9 = ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf), '-row-mt', '1', '-deadline', 'good', '-cpu-used', '1', '-passlogfile', passlog];
       ffmpeg([...common, ...vp9, '-pass', '1', '-f', 'null', '-']);
-      ffmpeg([...common, ...vp9, '-pass', '2', out]);
+      // bitexact: WebM IDs from the content, not random, so a re-run writes the same bytes (the MP4 already does).
+      ffmpeg([...common, ...vp9, '-pass', '2', '-fflags', '+bitexact', out]);
     }, webmTmp);
 
     // The poster: the loop's first frame, which is also where it comes back to (the fade ends on it).
