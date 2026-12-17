@@ -54,10 +54,20 @@ path because the App Store links to it. Edit it in place only; never move, renam
   `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts`,
   `tests/support-beta.test.ts` and `tests/head.test.ts`.
 - Every `tests/*.test.ts` must be listed in package.json's test script; `tests/test-list.test.ts` enforces it.
+- Prices (`tests/pricing.test.ts`, `tests/prices.test.ts`, run by `npm test`): `src/lib/pricing.ts` throws when
+  PRICING.md lacks a value it needs or disagrees with itself, and no file in `src/**/*.{astro,ts,tsx,mdx}` but
+  `src/lib/pricing.ts` may write a `$` followed by a digit, except the two sourced figures (urgent care's average
+  $220 and the founder's own $300 story, `ALLOWED` in `src/lib/prices.ts`).
+- `node scripts/check-pricing-source.mjs` (the end of `npm test`): `vendor/healm/PRICING.md` must equal
+  `git -C ~/Developer/Healm show main:docs/PRICING.md` byte for byte (read only; `HEALM_REPO` points it elsewhere).
+  Without the Healm repo (GitHub's build) it prints `skipped: Healm repo not here` and passes. When it differs,
+  copy Healm main's file again, byte for byte, in a commit that names the Healm commit.
 - `npm run build`: `astro build`, the static site into `dist/`.
 - `node scripts/check-words.mjs` (run after `npm run build`): checks the built pages for medical claims, fake
   social proof, emoji, competitor names (on every built page, tools too), the footer's safety line and the AI face
-  label on any page that shows the face (rules in `src/lib/words.ts`).
+  label on any page that shows the face (rules in `src/lib/words.ts`), and prices: a built page may show only
+  PRICING.md's prices, each with its own period ("a month", "/yr"), and the two sourced figures, and no price may
+  be typed in `src/` (rules in `src/lib/prices.ts`).
 - `node scripts/check-head.mjs` (run after `npm run build`): checks each built page's share and search tags (title,
   description, canonical, Open Graph, JSON-LD without ratings, sitemap, robots.txt; rules in `src/lib/head-check.ts`,
   which names the site's address, so change it there too for a custom domain).
@@ -133,10 +143,9 @@ Swift file it came from. Change the app first, then the tokens.
 - No fake testimonials, reviews, ratings or user counts.
 - Apple's App Store badge only as Apple supplies it (`public/badges/`), at least 40 px tall.
 - Privacy page words change only with the owner's approval. The app repo's `docs/site/` is their source.
-- **No prices on the site.** Healm's prices live only in the app repo (`docs/PRICING.md`, `plans.json`,
-  `Healm.storekit`) and App Store Connect. The site shows no plan, Cuff, doctor-review or video-visit price, no
-  "$0" and no discount. Video visits have no price yet: never write one. The only dollar figures allowed are the
-  cited facts already on the page: urgent care's average $220 and the founder's own $300 story.
+- **Prices only from PRICING.md.** The owner approved showing prices (December 14, 2026). Every price comes from
+  `src/lib/pricing.ts`, which reads `vendor/healm/PRICING.md`, a byte copy of the app repo's `docs/PRICING.md`;
+  never type a price. Video visits have no price yet: never write one. Waitlist only: no deposits, no checkout.
 - **Wellness wording only.** Never say "abnormal". Never say "you have X" or name a disease or condition as the
   reader's. Never say "you're sick". Healm gives information, not diagnosis or treatment, and never talks anyone
   out of the ER: emergencies mean call 911.
@@ -248,6 +257,7 @@ conflicts, so where a skill says otherwise:
 - Never commit `.env*`, `.claude/settings.local.json` or keys.
 - No medical claims, no fake testimonials, reviews or user counts.
 - No shadows, no gradients, no emoji.
-- Never show a price on the site: prices live in the app repo and App Store Connect only.
+- Never type a price: every price on the site comes from `src/lib/pricing.ts` (`vendor/healm/PRICING.md`). Video
+  visits have no price: never write one. Waitlist only: no deposits, no checkout.
 - Never say "abnormal", "you have X" or "you're sick", and never talk anyone out of the ER: emergencies mean call 911.
 - Never describe the Cuff, doctor booking, video visits or home visits as available today; only as "Coming next" or "Later".

@@ -287,7 +287,9 @@ class Stage implements CuffHandle {
     if (!target) return null;
     this.place();
     this.scene.updateMatrixWorld(true);
-    const at = new Box3().setFromObject(target).getCenter(new Vector3()).project(this.camera);
+    // The camera is not in the scene: three.js updates its view only when it draws, which may be a frame away.
+    this.camera.updateMatrixWorld();
+    const at =new Box3().setFromObject(target).getCenter(new Vector3()).project(this.camera);
     const w = this.host.clientWidth || 1;
     const h = this.host.clientHeight || 1;
     return { x: ((at.x + 1) / 2) * w, y: ((1 - at.y) / 2) * h };
