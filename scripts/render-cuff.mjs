@@ -35,7 +35,10 @@ const jobs = qa
       ['glow-inside-sensor', 'finish=gold&size=pro&view=inside&highlight=sensor'],
       ...['time', 'alert', 'heart'].map((d) => [`display-${d}`, `finish=black&size=pro&view=front&display=${d}`]),
     ]).filter(([name]) => !only.length || only.some((o) => name.includes(o)))
-  : STILLS.filter((s) => !only.length || only.includes(s.key)).map((s) => [`still-${s.key}`, `finish=${s.finish}&size=${s.size}&view=${s.view}`]);
+  : STILLS.filter((s) => !only.length || only.includes(s.key)).map((s) => [
+      `still-${s.key}`,
+      `finish=${s.finish}&size=${s.size}&view=${s.view}${'open' in s ? `&open=${s.open}` : ''}`,
+    ]);
 const out = qa ? `${root}reports/cuff-qa/` : `${root}src/assets/cuff/`;
 mkdirSync(out, { recursive: true });
 
