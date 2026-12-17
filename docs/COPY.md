@@ -72,10 +72,44 @@ no WebGL or no JavaScript, the opened Cuff shows with all four at once.
 
 ## SickWarningStory
 
-Task 6 writes these words. The brief: four steps, in order. 1 AM: the Cuff notices breathing and resting heart rate
-drifting from your normal. Morning: a calm alert explains why, with your own numbers. A care plan. A doctor video
-visit in one tap. Sample numbers are labelled "Example numbers", an emergency line says to call 911, and the
-section is labelled Coming 2027.
+Four steps in the owner's order, told as you scroll, each with one line and a concept screen of that moment (Task 6).
+The words and example numbers live in `src/lib/sick-warning.ts`. With Reduce Motion, no WebGL, a low-power phone or no
+JavaScript, the four steps are a plain list, each with its screen. The section never says "sick" or "abnormal".
+
+**Heading:** An early warning, while you sleep
+
+**Line:** The Cuff learns your normal, night by night. When your body drifts from it, Healm tells you calmly, before
+you feel it.
+
+**Label:** Coming 2027.
+
+**The steps, in order:**
+
+1. **1 AM**
+   While you sleep, the Cuff notices your breathing and resting heart rate drifting from your normal.
+2. **Morning**
+   A calm alert explains what changed and why, with your own numbers.
+3. **A care plan**
+   A plan for today in plain steps, with a check-in tonight to see how you feel.
+4. **A doctor video visit in one tap**
+   If you want a doctor's view, start a video visit right from your plan.
+
+**Note under each screen:** Example numbers. Concept design.
+
+**The screens** (each a picture with its own description for screen readers, in `src/lib/sick-warning.ts`):
+
+- 1 AM, a chart: **Last night** with a key for **Your normal**. **Breathing rate** and **Resting heart rate**, each
+  marked **Above your normal**, across 11 PM, 1 AM, 3 AM and 5 AM.
+- Morning, the alert: **Healm** at 7:02 AM. **Breathing and resting heart rate are up**. Both drifted above your normal
+  overnight. That can happen when your body needs extra rest. **Breathing rate**: 17 breaths a minute, Your normal 13
+  to 15. **Resting heart rate**: 64 beats a minute, Your normal 55 to 59.
+- A care plan: **Today's plan**. Take it easy: a walk, not a hard workout. Water with every meal. Lights out by 10:30.
+  Check in with Healm tonight.
+- The visit: **Want a doctor's view?** Start a video visit and choose what to share. Last night: breathing 17, resting
+  heart rate 64. Today's plan. **Button (drawn, not pressed):** Start a video visit
+
+**Emergency line:** Chest pain or trouble breathing? Don't wait for an alert: call 911 now. Healm gives wellness
+information, not diagnosis or treatment, and it isn't a doctor.
 
 ---
 
