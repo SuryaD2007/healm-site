@@ -289,14 +289,18 @@ test('a price of 0 in structured data is flagged, real prices are not', () => {
   for (const price of ['4.99', 10, '10.00', '']) assert.deepEqual(rules(offer(price)), [], String(price));
 });
 
-test('CLAUDE.md Words section states the December 12 rules', () => {
+test('CLAUDE.md Words section states the December 12 rules, with prices as of December 14', () => {
   const claude = readFileSync(fileURLToPath(new URL('../CLAUDE.md', import.meta.url)), 'utf8');
   const start = claude.indexOf('## Words');
   const end = claude.indexOf('## Skills');
   assert.ok(start >= 0 && end > start, 'CLAUDE.md must have a Words section before Skills');
   const words = claude.slice(start, end);
   const phrases: Array<[string, string]> = [
-    ['No prices on the site', 'rule 1 (no prices on the site)'],
+    // The owner approved showing prices on December 14, 2026, only from PRICING.md (src/lib/pricing.ts).
+    ['Prices only from PRICING.md', 'rule 1 (prices only from PRICING.md)'],
+    ['never type a price', 'rule 1 (never type a price)'],
+    ['Video visits have no price yet: never write one', 'rule 1 (no video visit price)'],
+    ['Waitlist only: no deposits, no checkout', 'rule 1 (waitlist only)'],
     ['Wellness wording only', 'rule 2 (wellness wording only)'],
     ['Describe only what exists', 'rule 3 (describe only what exists)'],
   ];
