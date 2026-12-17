@@ -1,56 +1,206 @@
 /**
- * The home page's questions (src/components/Faq.astro) and their FAQPage structured data: the twelve approved in
- * v3 step 2 (docs/COPY.md, section 11), each checked against the app's code and its privacy policy (privacy.html,
- * the app's November 20 version). When the app, the terms or the privacy policy change, change the answer here
- * too. No medical claims: Healm does not diagnose, treat or cure.
+ * The home page's questions (homepage v4, Task 11), one list for the page (src/components/home/FaqWaitlist.astro) and
+ * its FAQPage structured data (the launched questions and parts only). The words are in docs/COPY.md (## FaqWaitlist); tests/support-faq.test.ts and
+ * tests/copy-sync.test.ts hold them to their rules.
+ *
+ * - Answers that were in the v3 questions keep their approved words, each checked against the app's code and its
+ *   privacy policy. When the app, the terms or the privacy policy change, change the answer here too.
+ * - Wellness wording only: Healm gives information, not diagnosis or treatment, and in an emergency you call 911.
+ * - The Cuff, video visits and doctor reviews are not launched. A question or part about them carries `future`, its
+ *   visible label, and the page renders it as a data-future block (src/lib/future.ts).
+ * - No price is typed here. The price answer reads `pricing` and `formatUsd` from src/lib/pricing.ts (Task 1, which
+ *   reads vendor/healm/PRICING.md) through `pricingFrom`. Until that file exists the answer shows no figure.
  */
-export const faqs = [
-  {
-    q: 'Is Healm a doctor?',
-    a: 'No. Healm gives health information based on what you tell it and what Apple Health records. It doesn’t diagnose, treat, or prescribe, and it isn’t a substitute for a clinician. When something may need care, it says so under the answer: worth watching, see a clinician this week, see a clinician today, or call 911 now.',
-  },
-  {
-    q: 'Is my data safe?',
-    a: 'Your health file lives on your iPhone, protected by iOS file encryption and Healm’s Face ID lock. It isn’t synced to iCloud or copied to Healm’s server. Face and hair scan photos stay on your phone, encrypted, and never go to our servers except for analysis, where they are not kept. Body scan photos never leave your phone. When you ask something, only what that one answer needs goes to the AI model, with your permission, and Healm keeps none of it.',
-  },
-  {
-    q: 'What does it cost?',
-    a: 'Healm is free while it’s in beta. Pricing comes at launch, and you’ll be told in the app before you’re asked to pay for anything.',
-  },
-  {
-    q: 'Who is it for?',
-    a: 'Adults 18 and older in the United States with an iPhone who want to understand their own health: their sleep, their skin, their habits.',
-  },
-  {
-    q: 'Do I need an Apple Watch?',
-    a: 'No. Without one, Healm counts your steps from your iPhone, and Ask, scans, food, and guided sessions all work. With an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and gives you a number each morning.',
-  },
-  {
-    q: 'Which phones does it work on?',
-    a: 'iPhones with iOS 17 or later.',
-  },
-  {
-    q: 'What does a scan look at?',
-    a: 'The face scan takes five photos as you turn your head and reads your skin, area by area. The hair scan takes photos of your hairline, the top of your head, and your part, plus the back of your head if someone takes it for you. The body scan reads your posture, and measurements once you add your height. Results describe what a photo looks like. They’re not a diagnosis.',
-  },
-  {
-    q: 'What happens in an emergency?',
-    a: 'Before any question is sent, and when you answer “I feel sick”, Healm checks your words on your phone against a list of warning signs. If they suggest an emergency, it shows a Call 911 button at once. If they suggest thoughts of self-harm, it shows the 988 Suicide and Crisis Lifeline, to call or text. If you think you’re having an emergency, call 911.',
-  },
-  {
-    q: 'Can I delete my data?',
-    a: 'Yes, any time. In Healm, open You, then Settings. Export everything gives you a zip of your file. Delete everything removes your account from Healm’s server and everything from your phone.',
-  },
-  {
-    q: 'Which AI writes the answers?',
-    a: 'Claude, an AI model made by Anthropic. Healm asks your permission before the first answer, sends only what each answer needs, and keeps none of it. You can turn AI answers off in Settings.',
-  },
-  {
-    q: 'Will it send me a lot of notifications?',
-    a: 'One a day at most, with your daily note, and you can switch it off in Settings. If you track food, one line about the day’s food can arrive in the evening on days you log something, and you can turn that off too. Any other reminder, like bedtime, a rescan, a walk, or Check on me tomorrow, comes only if you ask for it.',
-  },
-  {
-    q: 'When is it out?',
-    a: 'Healm is in testing now. Join the waitlist and you’ll get an email the day it’s in the App Store.',
-  },
-] as const;
+
+/** A label the future check accepts on a data-future block (src/lib/future.ts). */
+export type FutureLabel = 'Coming 2027' | 'Coming later';
+
+export interface FaqPart {
+  /** Plain words, no markup. */
+  text: string;
+  /** Not launched: the part is a data-future block, its label shown before the words. */
+  future?: FutureLabel;
+  /** A small note under the answer, such as the Cuff's concept line. */
+  note?: boolean;
+}
+
+export interface Faq {
+  /** The question's anchor on the page: #faq-<id>. */
+  id: string;
+  q: string;
+  /** The whole question is about something not launched: the label shows beside it and the question is a data-future block. */
+  future?: FutureLabel;
+  parts: FaqPart[];
+}
+
+/** What the price answer reads from src/lib/pricing.ts: the part of Task 1's `pricing` it shows, and `formatUsd`. */
+export interface FaqPricing {
+  pricing: {
+    cuff: Record<'slim' | 'pro' | 'max', { cents: number; includes: string }>;
+    doctorReviewCents: number;
+  };
+  formatUsd: (cents: number) => string;
+}
+
+const CUFFS = ['slim', 'pro', 'max'] as const;
+const isCents = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0;
+const objectAt = (v: unknown): Record<string, unknown> | undefined =>
+  v && typeof v === 'object' ? (v as Record<string, unknown>) : undefined;
+
+/**
+ * The prices from src/lib/pricing.ts, given as the page loads it: `import.meta.glob('/src/lib/pricing.ts', { eager:
+ * true })`, which is `{}` until the file exists. Then this is null and the price answer shows no figure. Once the file
+ * is there, a value the answer needs that is missing or not whole cents throws, so the build fails rather than show a
+ * wrong price.
+ */
+export function pricingFrom(modules: Record<string, unknown>): FaqPricing | null {
+  const found = Object.values(modules);
+  if (found.length === 0) return null;
+  if (found.length > 1) throw new Error('faqs: expected one src/lib/pricing.ts module');
+  const mod = objectAt(found[0]) ?? {};
+  const fail = (what: string): never => {
+    throw new Error(`faqs: src/lib/pricing.ts has no ${what}, which the FAQ's price answer shows`);
+  };
+  const pricing = objectAt(mod.pricing) ?? fail('pricing');
+  const cuff = objectAt(pricing.cuff) ?? fail('pricing.cuff');
+  for (const k of CUFFS) {
+    const c = objectAt(cuff[k]) ?? fail(`pricing.cuff.${k}`);
+    if (!isCents(c.cents)) fail(`pricing.cuff.${k}.cents in whole cents`);
+    if (typeof c.includes !== 'string' || !c.includes) fail(`pricing.cuff.${k}.includes`);
+  }
+  if (!isCents(pricing.doctorReviewCents)) fail('pricing.doctorReviewCents in whole cents');
+  if (typeof mod.formatUsd !== 'function') fail('formatUsd');
+  return { pricing: pricing as unknown as FaqPricing['pricing'], formatUsd: mod.formatUsd as FaqPricing['formatUsd'] };
+}
+
+/** The questions, in the order the page shows them. `prices` is `pricingFrom(...)`: null shows no figure. */
+export function faqItems(prices: FaqPricing | null): Faq[] {
+  const cost: FaqPart[] = [
+    {
+      text: 'The app is free while it’s in beta. When membership starts, you’ll see the price in the app before you’re asked to pay for anything. Emergency warnings and crisis help stay free on every plan.',
+    },
+  ];
+  if (prices) {
+    const { pricing, formatUsd } = prices;
+    const { slim, pro, max } = pricing.cuff;
+    cost.push(
+      {
+        future: 'Coming 2027',
+        text: `Each Cuff comes with a year of membership: Cuff Slim ${formatUsd(slim.cents)} with 1 year of ${slim.includes}, Cuff Pro ${formatUsd(pro.cents)} with 1 year of ${pro.includes}, and Cuff Max ${formatUsd(max.cents)} with 1 year of ${max.includes}.`,
+      },
+      { future: 'Coming later', text: `Doctor reviews: a ${formatUsd(pricing.doctorReviewCents)} add-on, per review.` },
+    );
+  }
+  cost.push({ future: 'Coming later', text: 'Video visits with a doctor don’t have a price yet.' });
+
+  return [
+    {
+      id: 'cuff',
+      q: 'What is the Healm Cuff?',
+      future: 'Coming 2027',
+      parts: [
+        {
+          text: 'A slim metal band for your wrist, in gold, silver or black, and in three widths: Slim, Pro and Max. Sensors on the inside read your heart rate, heart rate variability, blood oxygen and skin temperature, and Healm tells you when they drift from your normal.',
+        },
+        { text: 'You don’t need it to use Healm. The app works with your iPhone today, and with an Apple Watch if you have one.' },
+        { note: true, text: 'Coming 2027. Renders are concept designs.' },
+      ],
+    },
+    {
+      id: 'doctor',
+      q: 'Is Healm a doctor?',
+      parts: [
+        {
+          text: 'No. Healm gives health information based on what you tell it and what Apple Health records. It doesn’t diagnose, treat, or prescribe, and it isn’t a substitute for a clinician. When something may need care, it says so under the answer: worth watching, see a clinician this week, see a clinician today, or call 911 now.',
+        },
+      ],
+    },
+    { id: 'cost', q: 'What does it cost?', parts: cost },
+    {
+      id: 'waitlist',
+      q: 'How does the waitlist work?',
+      parts: [
+        {
+          text: 'Leave your email below and we’ll email you when Healm is on the App Store. It’s a waitlist only. We don’t take deposits, and we never ask for a card.',
+        },
+      ],
+    },
+    {
+      id: 'apple-watch',
+      q: 'Do I need an Apple Watch?',
+      parts: [
+        {
+          text: 'No. Without one, Healm counts your steps from your iPhone, and Ask, scans, food, and guided sessions all work. With an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and gives you a number each morning.',
+        },
+      ],
+    },
+    {
+      id: 'data',
+      q: 'Is my data safe?',
+      parts: [
+        {
+          text: 'Your health file lives on your iPhone, protected by iOS file encryption and Healm’s Face ID lock. It isn’t synced to iCloud or copied to Healm’s server. Face and hair scan photos stay on your phone, encrypted, and never go to our servers except for analysis, where they are not kept. Body scan photos never leave your phone. When you ask something, only what that one answer needs goes to the AI model, with your permission, and Healm keeps none of it.',
+        },
+      ],
+    },
+    {
+      id: 'emergency',
+      q: 'What happens in an emergency?',
+      parts: [
+        {
+          text: 'Before any question is sent, and when you answer “I feel sick”, Healm checks your words on your phone against a list of warning signs. If they suggest an emergency, it shows a Call 911 button at once. If they suggest thoughts of self-harm, it shows the 988 Suicide and Crisis Lifeline, to call or text. If you think you’re having an emergency, call 911.',
+        },
+      ],
+    },
+    {
+      id: 'delete',
+      q: 'Can I delete my data?',
+      parts: [
+        {
+          text: 'Yes, any time. In Healm, open You, then Settings. Export everything gives you a zip of your file. Delete everything removes your account from Healm’s server and everything from your phone.',
+        },
+      ],
+    },
+    {
+      id: 'who',
+      q: 'Who is it for?',
+      parts: [
+        {
+          text: 'Adults 18 and older in the United States who want to understand their own health: their sleep, their skin, their habits. You need an iPhone with iOS 17 or later.',
+        },
+      ],
+    },
+  ];
+}
+
+/** An answer as one plain string, every part, each not-launched one after its label. */
+export function plainAnswer(f: Faq): string {
+  const parts = f.parts.map((p) => (p.future ? `${p.future}: ${p.text}` : p.text));
+  const labelled = !f.future || parts.some((p) => p.includes(f.future!));
+  return (labelled ? parts : [`${f.future}.`, ...parts]).join(' ');
+}
+
+/**
+ * The FAQPage structured data: the launched questions, each with its launched parts, word for word. A search result
+ * shows this text with no label beside it, and the future check reads JSON-LD too, so nothing about the Cuff, video
+ * visits or doctor reviews goes in. No ratings or reviews.
+ */
+export function faqPage(items: readonly Faq[]): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items
+      .filter((f) => !f.future)
+      .map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.parts.filter((p) => !p.future).map((p) => p.text).join(' ') },
+      })),
+  };
+}
+
+/**
+ * The questions as plain text with no figures, for src/components/Faq.astro (the v3 component, on no page since
+ * homepage v4). The home page uses faqItems.
+ */
+export const faqs: readonly { q: string; a: string }[] = faqItems(null).map((f) => ({ q: f.q, a: plainAnswer(f) }));

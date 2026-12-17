@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- The page scripts/render-cuff.mjs draws the Cuff on. Served by Vite only, never built into the site. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>cuff-render</title>
+    <style>
+      html, body { margin: 0; background: transparent; }
+      #stage { position: relative; width: 100vw; height: 100vh; }
+      #stage [data-cuff-canvas] { position: absolute; inset: 0; }
+      #stage canvas { display: block; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><div data-cuff-canvas></div></div>
+    <script type="module" src="./render-cuff-page.ts"></script>
+  </body>
+</html>
