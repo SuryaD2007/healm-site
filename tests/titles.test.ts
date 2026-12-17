@@ -76,7 +76,8 @@ test('planted: noindex and 404 pages are skipped', () => {
   assert.deepEqual(run([['a.html', page(T, D)], ['p.html', hidden], ['404.html', page('x', 'y')]]), []);
 });
 
-test('every indexable built page has a unique title and description of a good length', { skip: !existsSync('dist') }, () => {
+test('every indexable built page has a unique title and description of a good length', () => {
+  assert.ok(existsSync('dist'), 'run npm run build first');
   const pages = new Map(
     readdirSync('dist')
       .filter((f) => f.endsWith('.html'))
