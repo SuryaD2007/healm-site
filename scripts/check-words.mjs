@@ -1,13 +1,17 @@
 // Checks the words on every built page (rules: src/lib/words.ts), and that every price comes from PRICING.md
 // (src/lib/prices.ts): on the built pages, and as typed in src/. Run after `npm run build`.
+// CHECK_WORDS_DIST points it at a stand-in dist/ (tests/face-scan-demo.test.ts runs it on a built page without its
+// AI face label); the typed-price rule still reads this repo's src/.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkPriceSources, findPrices, readPriceSources } from '../src/lib/prices.ts';
 import { checkPage, extractPage, findCompetitors } from '../src/lib/words.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = fileURLToPath(new URL('../dist', import.meta.url));
+const dist = process.env.CHECK_WORDS_DIST
+  ? resolve(process.env.CHECK_WORDS_DIST)
+  : fileURLToPath(new URL('../dist', import.meta.url));
 // Tools, not pages: they get only the competitor rule, which holds on every built page.
 const tools = new Set(['styleguide.html', 'share-card.html']);
 
