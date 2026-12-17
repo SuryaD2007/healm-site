@@ -61,6 +61,11 @@ path because the App Store links to it. Edit it in place only; never move, renam
   another server; only the waitlist's `fetch` is allowed (rules in `src/lib/third-party.ts`).
 - `node scripts/check-hidden-links.mjs` (run after `npm run build`): fails if a public page links to a noindex page
   (investors, the tools; rules in `src/lib/hidden-links.ts`, known exceptions in the script's `KNOWN` list).
+- `node scripts/check-cuff-images.mjs`: runs at the end of `npm test` (its page rules only on a build newer than
+  `src/` and `docs/COPY.md`) and after every `npm run build` through `postbuild`. Every Cuff image sits in a
+  `<figure data-cuff-image>` whose visible caption says "Concept design" ("Concept design. AI-generated image." for a
+  photo), and every file under `src/assets/home/photos/` and `src/assets/cuff/` is listed in `IMAGE_SOURCES` (rules
+  in `src/lib/cuff-images.ts`).
 - `npm run check`: `astro check` (types and Astro diagnostics).
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
 - Before merging, `npm test` and `npm run build` must both pass.

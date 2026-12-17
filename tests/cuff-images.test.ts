@@ -1,6 +1,6 @@
 // The Cuff's image notes (homepage v4, Task 13; the owner, December 14, 2026: "No stock photos. Every image of the
-// Cuff gets a small 'Concept design' note."). Rules in src/lib/cuff-images.ts, run on the built pages by
-// scripts/check-cuff-images.mjs at the end of npm test:
+// Cuff gets a small 'Concept design' note."). Rules in src/lib/cuff-images.ts, run by scripts/check-cuff-images.mjs
+// after every npm run build (postbuild) and at the end of npm test, where the page rules wait for a fresh build:
 //   (a) note:   every figure[data-cuff-image] has a visible figcaption with "Concept design"; a photo's also says
 //               "AI-generated image" (the people in the photos are AI-generated, not customers).
 //   (b) figure: every <img> or <picture> whose file is under src/assets/home/photos/ or src/assets/cuff/ sits in such
@@ -9,7 +9,9 @@
 //               or a render of the model.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -221,4 +223,68 @@ test('every still in STILLS (src/lib/cuff3d/options.ts) is listed as a render of
     assert.deepEqual(IMAGE_SOURCES[`src/assets/cuff/still-${key}.png`], { kind: 'render', from: MODEL }, `still-${key}.png`);
   }
   assert.equal(IMAGE_SOURCES['src/assets/cuff/still-unknown.png'], undefined);
+});
+
+// --- The script -----------------------------------------------------------------------------------------------------
+// .github/workflows/deploy.yml runs npm test on a fresh checkout before npm run build, so with no build the script
+// runs the source rule and skips the page rules; it reads the page rules only from a build newer than src/ and
+// docs/COPY.md, so it never judges a leftover page. CHECK_CUFF_IMAGES_ROOT points it at a stand-in repo.
+
+const script = fileURLToPath(new URL('../scripts/check-cuff-images.mjs', import.meta.url));
+
+function runCheck(at: string): { code: number; out: string } {
+  try {
+    const out = execFileSync(process.execPath, [script], {
+      env: { ...process.env, CHECK_CUFF_IMAGES_ROOT: at },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    return { code: 0, out };
+  } catch (e) {
+    const failed = e as { status: number | null; stdout: string; stderr: string };
+    return { code: failed.status ?? -1, out: `${failed.stdout}${failed.stderr}` };
+  }
+}
+
+/** A stand-in repo in a temporary folder: `files` maps paths from its root to their contents. Removed after the test. */
+function standIn(t: { after: (fn: () => void) => void }, files: Record<string, string>): string {
+  const at = mkdtempSync(join(tmpdir(), 'healm-cuff-images-'));
+  t.after(() => rmSync(at, { recursive: true, force: true }));
+  for (const [path, body] of Object.entries(files)) {
+    mkdirSync(join(at, path, '..'), { recursive: true });
+    writeFileSync(join(at, path), body);
+  }
+  return at;
+}
+
+const unnoted = page('<figure data-cuff-image data-kind="photo"><img src="a.webp" alt=""><figcaption>Concept design</figcaption></figure>');
+
+test('script: with no build it skips the page rules and passes, as on a fresh checkout', (t) => {
+  const { code, out } = runCheck(standIn(t, { 'src/pages/index.astro': '<p>Hi</p>', 'docs/COPY.md': '# Words\n' }));
+  assert.equal(code, 0, out);
+  assert.match(out, /check-cuff-images: skipped page rules: no build newer than the sources \(run npm run build\)/);
+});
+
+test('script: with no build it still fails an unlisted Cuff image', (t) => {
+  const { code, out } = runCheck(standIn(t, { 'src/assets/cuff/stock-wrist.jpg': 'jpeg', 'docs/COPY.md': '# Words\n' }));
+  assert.equal(code, 1, out);
+  assert.match(out, /src\/assets\/cuff\/stock-wrist\.jpg is not in IMAGE_SOURCES/);
+});
+
+test('script: it judges the pages of a build newer than the sources, and skips an older one', (t) => {
+  const at = standIn(t, { 'src/pages/index.astro': '<p>Hi</p>', 'docs/COPY.md': '# Words\n', 'dist/index.html': unnoted });
+  const sources = new Date('2026-12-17T10:00:00Z');
+  for (const p of ['src/pages/index.astro', 'docs/COPY.md']) utimesSync(join(at, p), sources, sources);
+
+  const later = new Date('2026-12-17T11:00:00Z');
+  utimesSync(join(at, 'dist/index.html'), later, later);
+  const fresh = runCheck(at);
+  assert.equal(fresh.code, 1, fresh.out);
+  assert.match(fresh.out, /index\.html: note: .*AI-generated image/);
+
+  const earlier = new Date('2026-12-17T09:00:00Z');
+  utimesSync(join(at, 'dist/index.html'), earlier, earlier);
+  const stale = runCheck(at);
+  assert.equal(stale.code, 0, stale.out);
+  assert.match(stale.out, /skipped page rules/);
 });
