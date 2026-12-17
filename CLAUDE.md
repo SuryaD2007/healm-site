@@ -68,6 +68,7 @@ path because the App Store links to it. Edit it in place only; never move, renam
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
 - `npm run secrets:scan`: gitleaks over the repo's history; needs gitleaks installed. A worker may run it.
 - `npm run share-image`: renders `public/share/healm.png` from the share card; needs the dev server running. Run it only when the share card changes.
+- `tests/tracked-files.test.ts`: fails if a tracked file is an env file, key, credential, an `.npmrc` token, raw media, a video off the allow list or over 5 MB (rules and allow list in `src/lib/tracked-files.ts`).
 - Before merging, `npm test` and `npm run build` must both pass.
 - Checking the build: `npm run build && node scripts/check-dist.mjs` (pages, internal links, image alt text, one h1,
   waitlist form labels). It warns, not fails, while the waitlist URL is the REPLACE-WITH placeholder.
