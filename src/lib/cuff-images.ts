@@ -1,26 +1,39 @@
-// The Cuff's image notes (homepage v4, Task 13). The owner, December 14, 2026: "No stock photos. Every image of the
-// Cuff gets a small 'Concept design' note." The only images of the Cuff are crops of the three research photos
-// (research/cuff-3d/images/) and stills rendered from the three.js model. The people in the photos are
-// AI-generated, not customers, and the site labels any AI-generated person as one, so a photo's note reads
-// "Concept design. AI-generated image." and a render's reads "Concept design".
+// Every image of the Healm Cuff on the site, where it comes from, and the note it carries (homepage v4; Tasks 13 and
+// 16). The owner, December 14, 2026: "No stock photos. Every image of the Cuff gets a small 'Concept design' note."
+// The only images of the Cuff are stills rendered from the three.js model and crops of the three research photos
+// (research/cuff-3d/images/). The people in the photos are AI-generated, not customers, and the site labels any
+// AI-generated person as one, so a photo's note reads "Concept design. AI-generated image." and a render's reads
+// "Concept design" (CUFF_NOTES, which src/components/home/CuffPicture.astro puts in its figcaption).
 //
-// A Cuff image is <figure data-cuff-image data-kind="photo|render"> with the note in its <figcaption>. The rules,
-// run on every built page by scripts/check-cuff-images.mjs (in npm test) and tested in tests/cuff-images.test.ts:
-//   (a) note:   every figure[data-cuff-image] has a visible figcaption containing "Concept design", and for a photo
-//               "AI-generated image" too.
-//   (b) figure: every <img> or <picture> whose file is under assets/home/photos/ or assets/cuff/ sits in such a
-//               figure; a photo sits in a photo figure, so it always carries the AI note.
-//   (c) source: every file under src/assets/home/photos/ and src/assets/cuff/ is listed in IMAGE_SOURCES with its
-//               source: a crop of one of the three research photos, or a render of the model.
+//   - IMAGE_SOURCES: each file under src/assets/cuff/ and src/assets/home/photos/, from the repo's root, with its
+//     source. tests/renders.test.ts holds every render to it.
+//   - The rules, run by scripts/check-cuff-images.mjs (after every build, and at the end of npm test) and tested in
+//     tests/cuff-images.test.ts. A Cuff image is <figure data-cuff-image data-kind="photo|render"> with the note in its
+//     <figcaption>:
+//       (a) note:   every figure[data-cuff-image] has a visible figcaption containing "Concept design", and for a
+//                   photo "AI-generated image" too.
+//       (b) figure: every <img> or <picture> whose file is under assets/home/photos/ or assets/cuff/ sits in such a
+//                   figure; a photo sits in a photo figure, so it always carries the AI note.
+//       (c) source: every file under src/assets/home/photos/ and src/assets/cuff/ is listed in IMAGE_SOURCES with its
+//                   source: a crop of one of the three research photos, or a render of the model.
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { STILLS } from './cuff3d/options.ts';
 import { cut, elements, isHidden, type Block } from './future.ts';
+import { RENDERS, RENDER_DIR } from './renders.ts';
 import { attributesOf, extractPage } from './words.ts';
 
-/** The note every Cuff image carries, in the owner's words. */
+export type ImageKind = 'render' | 'photo';
+
+/** The note under each kind of Cuff image: the owner's words ("Concept design"; Rulings, 1, for photos). */
+export const CUFF_NOTES: Readonly<Record<ImageKind, string>> = {
+  render: 'Concept design',
+  photo: 'Concept design. AI-generated image.',
+};
+
+/** What every Cuff image's caption must contain. */
 export const NOTE = 'Concept design';
-/** The second note a photo carries: the person in it is AI-generated. */
+/** What a photo's caption must contain too: the person in it is AI-generated. */
 export const PHOTO_NOTE = 'AI-generated image';
 
 /** The folders that hold images of the Cuff, from the repo root. */
@@ -38,19 +51,22 @@ export type ResearchPhoto = (typeof RESEARCH_PHOTOS)[number];
 export const MODEL = 'src/lib/cuff3d/model.ts';
 
 export type ImageSource =
-  /** A crop of one of the research photos: it shows a person, so its note says "AI-generated image" too. */
-  | { kind: 'photo'; from: ResearchPhoto }
-  /** A still rendered from the model. */
-  | { kind: 'render'; from: typeof MODEL };
+  /** Rendered from the model by the script that drew it. */
+  | { kind: 'render'; from: typeof MODEL; by: string }
+  /** A crop of one of the owner's three photos: it shows a person, so its note says "AI-generated image" too. */
+  | { kind: 'photo'; from: ResearchPhoto; by: string };
+
+const model = (by: string): ImageSource => ({ kind: 'render', from: MODEL, by });
 
 /**
- * Where each file under GUARDED came from, keyed by its path from the repo root. Add a file here in the same
- * commit that adds it (Tasks 3, 15 and 16); anything else is a stock photo, and fails the check.
+ * Where each file under GUARDED came from, keyed by its path from the repo root. A file is listed in the same commit
+ * that adds it (Task 15 adds the photo crops); anything else is a stock photo, and fails the check.
  */
 export const IMAGE_SOURCES: Readonly<Record<string, ImageSource>> = {
-  // Task 3's stills: scripts/render-cuff.mjs renders one still-<key>.png from the model for each entry in STILLS
-  // (src/lib/cuff3d/options.ts), so they are listed from that same list.
-  ...Object.fromEntries(STILLS.map(({ key }) => [`src/assets/cuff/still-${key}.png`, { kind: 'render', from: MODEL } as const])),
+  // Task 3: the live stage's first frames (CuffStage.astro), on a clear background: one still-<key>.png per STILLS.
+  ...Object.fromEntries(STILLS.map((s) => [`src/assets/cuff/still-${s.key}.png`, model('scripts/render-cuff.mjs')])),
+  // Task 16: the studio renders, on the night ground.
+  ...Object.fromEntries(RENDERS.map((r) => [`${RENDER_DIR}/${r.file}`, model('scripts/render-cuff.mjs --renders')])),
 };
 
 export interface CuffImageProblem {

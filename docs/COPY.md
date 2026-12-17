@@ -28,8 +28,14 @@ They are in git history: `docs/COPY.md` at commit 199c146.
 
 ## PromoBar
 
-Task 9 writes these words. The brief: the founding offer, Pro for the founding yearly price
-(`pricing.founding.yearlyCents`) for as long as you stay subscribed, and a link to the waitlist.
+The founding offer, in the owner's words, on a strip of the night above the hero (Task 9). The seats and the price
+come from `src/lib/pricing.ts`. The owner keeps PRICING.md's "while they stay subscribed". No countdown, no seats-left
+count, no scarcity and no "offer ends".
+
+**Line:** Founding `pricing.founding.seats`: Pro for `formatUsd(pricing.founding.yearlyCents)` a year, for as long as
+you stay subscribed. Join the waitlist.
+
+**Link:** Join the waitlist (to the waitlist below; the whole strip is its target)
 
 ---
 
@@ -160,10 +166,54 @@ designs. The waitlist is the only action: no buying, no deposit.
 
 ## Membership
 
-Task 9 writes these words. The brief: Free; Plus, a month; Pro, a month or a year, with the badge "Our pick"; Max, a
-month or a year, with "up to 4 family profiles". Doctor reviews: an add-on per review
-(`pricing.doctorReviewCents`), coming later. Usage refills every 5 hours (`pricing.usageWindowHours`). Student Pro
-(`pricing.student`), labelled as coming at launch. The waitlist is the only button.
+Four plans in the owner's order, then the usage window, Student Pro and the safety line (Task 9). Every price and
+figure comes from `src/lib/pricing.ts`, each price with its own period; Plus has no yearly price ("not offered" in
+PRICING.md), so it shows none. Pro carries the owner's pick. Doctor reviews are not launched: their line is a
+`data-future` block, labelled coming later. The waitlist is the only button: no buying, no checkout, no deposit, no
+trial, no countdown.
+
+**Heading:** Choose how much Healm you want
+
+**Line:** Healm is free while it’s in beta. When membership starts, you’ll see the price in the app before you pay for
+anything.
+
+**The plans, in order:**
+
+1. **Free**
+   For getting to know Healm.
+   `formatUsd(pricing.plans.free.monthlyCents)` a month
+   - Ask Healm about your sleep, skin and habits
+   - A face, hair or body scan each week
+   - Basic Apple Health trends
+   - Try lab results once
+2. **Plus**
+   For checking in every day.
+   `formatUsd(pricing.plans.plus.monthlyCents)` a month
+   - Everything in Free, with much more usage
+   - More scans each week
+   - Full Apple Health trends
+   - Lab results in plain words
+3. **Pro**, with the label **Our pick**
+   For going deeper.
+   `formatUsd(pricing.plans.pro.monthlyCents)` a month, or `formatUsd(pricing.plans.pro.yearlyCents)` a year
+   - Everything in Plus, with more usage again
+   - More scans each week
+   - Healm’s smartest model, for deeper answers
+4. **Max**
+   For you and your family.
+   `formatUsd(pricing.plans.max.monthlyCents)` a month, or `formatUsd(pricing.plans.max.yearlyCents)` a year
+   - Everything in Pro, with the most usage
+   - Up to `pricing.familyProfiles` family profiles
+   - Doctor reviews: a `formatUsd(pricing.doctorReviewCents)` add-on per review, coming later. (`data-future`)
+
+**Below the plans:**
+
+- Usage refills every `pricing.usageWindowHours` hours, up to a weekly limit. Each plan holds more than the one before
+  it.
+- **Label:** Coming at launch. Student Pro: Pro for students, at `formatUsd(pricing.student.monthlyCents)` a month.
+- Emergency warnings and crisis help stay free on every plan.
+
+**Button:** Join the waitlist (to the waitlist below)
 
 ---
 

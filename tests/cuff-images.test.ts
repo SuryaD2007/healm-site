@@ -18,6 +18,7 @@ import {
   checkFigures,
   checkNotes,
   checkSources,
+  CUFF_NOTES,
   GUARDED,
   guardedFiles,
   IMAGE_SOURCES,
@@ -42,6 +43,14 @@ test('note: a render with "Concept design" and a photo with "Concept design. AI-
   assert.deepEqual(checkNotes(page(photo('<figcaption>Concept design. AI-generated image.</figcaption>'))), []);
   assert.deepEqual(checkNotes(page(photo('<figcaption>Gold, Pro width. <span>Concept design.</span> <em>AI-generated image.</em></figcaption>'))), []);
   assert.deepEqual(checkNotes(page('<p>No figures here.</p>')), []);
+});
+
+// CuffPicture.astro (Task 16) writes CUFF_NOTES[kind] as the whole figcaption: the rule must take each as it is.
+test('note: each of CUFF_NOTES passes as the whole caption for its kind, and a render\'s note is not enough for a photo', () => {
+  assert.deepEqual(CUFF_NOTES, { render: 'Concept design', photo: 'Concept design. AI-generated image.' });
+  assert.deepEqual(checkNotes(page(render(`<figcaption class="cuff-picture-note">${CUFF_NOTES.render}</figcaption>`))), []);
+  assert.deepEqual(checkNotes(page(photo(`<figcaption class="cuff-picture-note">${CUFF_NOTES.photo}</figcaption>`))), []);
+  assert.equal(checkNotes(page(photo(`<figcaption>${CUFF_NOTES.render}</figcaption>`))).length, 1);
 });
 
 test('note: a figure with no figcaption, or a caption without "Concept design", fails', () => {
@@ -104,9 +113,9 @@ test('note: a figure in a script, a template or a comment is not on the page', (
 
 const files = ['src/assets/home/photos/gold-pro.png', 'src/assets/cuff/renders/slim-gold.png', 'src/assets/cuff/still-gold.png'];
 const sources: Record<string, ImageSource> = {
-  'src/assets/home/photos/gold-pro.png': { kind: 'photo', from: 'research/cuff-3d/images/cuff-gold-trio.png' },
-  'src/assets/cuff/renders/slim-gold.png': { kind: 'render', from: MODEL },
-  'src/assets/cuff/still-gold.png': { kind: 'render', from: MODEL },
+  'src/assets/home/photos/gold-pro.png': { kind: 'photo', from: 'research/cuff-3d/images/cuff-gold-trio.png', by: 'scripts/crop-photos.mjs' },
+  'src/assets/cuff/renders/slim-gold.png': { kind: 'render', from: MODEL, by: 'scripts/render-cuff.mjs --renders' },
+  'src/assets/cuff/still-gold.png': { kind: 'render', from: MODEL, by: 'scripts/render-cuff.mjs' },
 };
 
 test('figure: Cuff images inside their noted figures pass', () => {
@@ -172,9 +181,9 @@ test('source: an unlisted file fails', () => {
 
 test('source: a source that is neither a research photo nor the model fails (no stock photos)', () => {
   for (const source of [
-    { kind: 'photo', from: 'stock/wrist-1234.jpg' },
-    { kind: 'render', from: 'research/cuff-3d/images/cuff-gold-trio.png' },
-    { kind: 'drawing', from: MODEL },
+    { kind: 'photo', from: 'stock/wrist-1234.jpg', by: 'a download' },
+    { kind: 'render', from: 'research/cuff-3d/images/cuff-gold-trio.png', by: 'scripts/render-cuff.mjs' },
+    { kind: 'drawing', from: MODEL, by: 'scripts/render-cuff.mjs' },
   ]) {
     const problems = checkSources(files, { ...sources, 'src/assets/cuff/still-gold.png': source as unknown as ImageSource });
     assert.equal(problems.length, 1, JSON.stringify(source));
@@ -183,7 +192,7 @@ test('source: a source that is neither a research photo nor the model fails (no 
 });
 
 test('source: an entry outside the two folders fails', () => {
-  const problems = checkSources(files, { ...sources, 'src/assets/day/today.png': { kind: 'render', from: MODEL } });
+  const problems = checkSources(files, { ...sources, 'src/assets/day/today.png': { kind: 'render', from: MODEL, by: 'scripts/render-cuff.mjs' } });
   assert.equal(problems.length, 1);
   assert.match(problems[0]!.snippet, /src\/assets\/day\/today\.png/);
 });
@@ -220,7 +229,9 @@ test('every Cuff image in the repo is listed in IMAGE_SOURCES', () => {
 // there is listed as a model render with no second edit, and a file in src/assets/cuff/ that no still names is not.
 test('every still in STILLS (src/lib/cuff3d/options.ts) is listed as a render of the model', () => {
   for (const { key } of STILLS) {
-    assert.deepEqual(IMAGE_SOURCES[`src/assets/cuff/still-${key}.png`], { kind: 'render', from: MODEL }, `still-${key}.png`);
+    const source = IMAGE_SOURCES[`src/assets/cuff/still-${key}.png`];
+    assert.equal(source?.kind, 'render', `still-${key}.png`);
+    assert.equal(source?.from, MODEL, `still-${key}.png`);
   }
   assert.equal(IMAGE_SOURCES['src/assets/cuff/still-unknown.png'], undefined);
 });
