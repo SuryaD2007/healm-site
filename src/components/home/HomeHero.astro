@@ -1,25 +1,612 @@
 ---
 /**
- * The hero (homepage v4): the owner's headline on the night ground, which dissolves into the paper page as it
- * scrolls away (.home-dusk, src/styles/home.css). The only h1 on the page.
+ * The hero (homepage v4, Task 4; docs/superpowers/plans/2026-12-14-homepage-v4.md): the owner's headline beside the
+ * Cuff on the night, its finish and size pickers, and the waitlist button. The only h1 on the page. Its words live in
+ * src/lib/home-hero.ts (HERO_HEADLINE, written once) and docs/COPY.md ## HomeHero.
  *
- * A placeholder until Task 4 builds it: the turning Cuff (Task 3's CuffStage), the finish and size pickers, and the
- * label "Coming 2027. Renders are concept designs." The headline promises video visits, which are not launched, so
- * the hero is a labelled data-future block (src/lib/future.ts). Keep data-home on the root element.
+ * The picture (the owner, December 16: "Lead with studio-quality 3D renders"):
+ *   - First paint is Task 16's studio render of the picked finish and size, black and Pro first, through CuffPicture:
+ *     the page's LCP image (eager, high priority, AVIF first), in its figure with "Concept design" under it.
+ *   - The live Cuff (the Cuff module: src/scripts/cuff-stage.ts, src/lib/cuff3d/) waits in a template. Where motion is
+ *     welcome the script adds it; it loads three.js only when the hero is in view and the browser is idle, and fades in
+ *     over the render once its first frame is drawn, turning under the stage's soft studio light. Its square sits where
+ *     the render shows the Cuff (LIVE_BOX), at the same scale. Under Reduce Motion, with no WebGL, on a low-power phone
+ *     or with no JavaScript, the render stays. One live renderer per page: when a later Cuff takes it, the render
+ *     comes back here.
+ *   - A pick sends setFinish or setSize to the live Cuff, and swaps the render with a 300 ms crossfade (every
+ *     finish and size is encoded at build time, in data-renders, exactly as CuffPicture encodes its picture).
+ *   - Each finish option shows a round swatch cut from that finish's close-up (SWATCH_CROP).
+ *
+ * The pickers are two WAI-ARIA radio groups: one tab stop each (the picked option), arrow keys to move and pick, Home
+ * and End, a 2 px focus ring, 44 px targets. With no JavaScript they show the options and the render stays.
+ *
+ * Design (frontend-design, docs/design-direction-v4.md): night, flat, no scrim. Under 900 px the words come first
+ * (the headline, its line and the button within the first screen), then the Cuff at about half the screen's height
+ * with the pickers under it. From 900 px the words take seven columns and the Cuff the other five, as tall as the
+ * screen allows, bleeding a gutter past the column; the pickers sit inside its lower edge, on the render's flat
+ * night under the Cuff. Words never sit on the picture. The headline and its line fade and rise once as the page
+ * first paints (the motion kit's reveal, in CSS: see the styles), never under Reduce Motion. As the hero scrolls
+ * away, its words and its Cuff fade before the night turns to paper (.home-dusk, src/styles/home.css).
+ *
+ * The headline promises a doctor in one tap, and the Cuff is not launched: the hero is a data-future block with its
+ * visible label (src/lib/future.ts). Keep data-home on the root element.
  */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import CuffPicture from './CuffPicture.astro';
+import { FINISHES, SIZES, type Finish, type Size } from '@/lib/cuff3d/options';
+import { CUFF_NOTES } from '@/lib/cuff-images';
+import { closeUp, render, renderAlt } from '@/lib/renders';
+import {
+  FINISH_NAMES,
+  HERO_HEADLINE,
+  HERO_LABEL,
+  HERO_START,
+  LIVE_BOX,
+  SIZE_NAMES,
+  SWATCH_CROP,
+  renderKey,
+} from '@/lib/home-hero';
+
+const sizes = Object.keys(SIZES) as Size[];
+const { finish: first, size: firstSize } = HERO_START;
+
+/** The picture's width: about half a phone's screen in height (a 4:5 still), and up to 640 px beside the words. */
+const PICTURE_SIZES = '(min-width: 900px) min(640px, 66vh), min(calc(100vw - 32px), 40vh)';
+
+// Every render the pickers can swap to, encoded as CuffPicture encodes its picture (the same widths and quality, so
+// the first one is the very file the page already has): AVIF and WebP at 480 to 1600 px, and a JPEG fallback.
+const WIDTHS = [480, 768, 1080, 1600];
+const QUALITY = { avif: 62, webp: 80, jpeg: 82 } as const;
+async function encodeRender(src: ImageMetadata) {
+  const widths = src.width >= WIDTHS.at(-1)! ? WIDTHS : [...WIDTHS.filter((w) => w < src.width), src.width];
+  const srcset = async (format: 'avif' | 'webp') =>
+    (await Promise.all(widths.map((width) => getImage({ src, width, format, quality: QUALITY[format] }))))
+      .map((o, i) => `${o.src} ${widths[i]}w`)
+      .join(', ');
+  const [avif, webp, fallback] = await Promise.all([
+    srcset('avif'),
+    srcset('webp'),
+    getImage({ src, width: Math.min(src.width, 1080), format: 'jpeg', quality: QUALITY.jpeg }),
+  ]);
+  return { avif, webp, src: fallback.src };
+}
+const renders = Object.fromEntries(
+  await Promise.all(
+    FINISHES.flatMap((finish: Finish) =>
+      sizes.map(async (size) => [renderKey(finish, size), { ...(await encodeRender(render(finish, size))), alt: renderAlt(finish, size) }] as const),
+    ),
+  ),
+);
+
+// The swatches: each finish's display close-up, small. CSS shows only SWATCH_CROP's square of it, in a circle 24 px
+// across, so the file is drawn about 125 px wide: 160 and 320 px cover one and two device pixels to the CSS pixel.
+const SWATCH_WIDTHS = [160, 320];
+const swatches = Object.fromEntries(
+  await Promise.all(
+    FINISHES.map(async (finish) => {
+      const src = closeUp(finish, 'display');
+      const srcset = async (format: 'avif' | 'webp') =>
+        (await Promise.all(SWATCH_WIDTHS.map((width) => getImage({ src, width, format, quality: QUALITY[format] }))))
+          .map((o, i) => `${o.src} ${SWATCH_WIDTHS[i]}w`)
+          .join(', ');
+      const [avif, webp, fallback] = await Promise.all([
+        srcset('avif'),
+        srcset('webp'),
+        getImage({ src, width: SWATCH_WIDTHS.at(-1)!, format: 'webp', quality: QUALITY.webp }),
+      ]);
+      return [finish, { avif, webp, src: fallback.src, width: src.width, height: src.height }] as const;
+    }),
+  ),
+);
+const crop = {
+  scale: swatches[first]!.width / SWATCH_CROP.size,
+  x: SWATCH_CROP.x / SWATCH_CROP.size,
+  y: SWATCH_CROP.y / SWATCH_CROP.size,
+};
+const SWATCH_SIZES = `${Math.ceil(24 * crop.scale)}px`;
+
+const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
 ---
-<section id="hero" class="home-hero home-night home-dusk theme-dark" data-home="HomeHero" data-future aria-labelledby="hero-title">
-  <div class="wrap home-hero-copy home-dusk-fade">
-    <h1 id="hero-title" class="home-display">
-      <span>Know before you feel it.</span>
-      <span>A doctor in one tap.</span>
-    </h1>
-    <p class="home-note">Coming 2027.</p>
-    <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+<section
+  id="hero"
+  class="home-hero home-night home-dusk theme-dark hero"
+  data-home="HomeHero"
+  data-future
+  data-hero
+  aria-labelledby="hero-title"
+>
+  <div class="wrap hero-grid">
+    <div class="home-hero-copy hero-copy home-dusk-fade">
+      <h1 id="hero-title" class="home-display hero-title">
+        {sentences.map((s) => <span>{s}</span>)}
+      </h1>
+      <p class="home-note hero-label">{HERO_LABEL}</p>
+      <a class="btn btn-primary hero-action" href="#waitlist">Join the waitlist</a>
+    </div>
+
+    <div class="hero-stage home-dusk-fade">
+      <div
+        class="hero-frame"
+        data-hero-frame
+        data-renders={JSON.stringify(renders)}
+        style={`--live-left: ${LIVE_BOX.left}; --live-top: ${LIVE_BOX.top}; --live-size: ${LIVE_BOX.size};`}
+      >
+        <template data-hero-live>
+          <healm-cuff-stage
+            class="hero-live"
+            data-cuff-stage
+            data-finish={first}
+            data-size={firstSize}
+            data-view="front"
+            data-turn="true"
+            data-open="0"
+            data-cuff-state="still"
+          >
+            <div class="hero-canvas" data-cuff-canvas aria-hidden="true"></div>
+          </healm-cuff-stage>
+        </template>
+        <CuffPicture
+          src={render(first, firstSize)}
+          kind="render"
+          alt={renderAlt(first, firstSize)}
+          sizes={PICTURE_SIZES}
+          eager
+          class="hero-picture"
+        />
+        <template data-hero-next>
+          <picture class="hero-next" aria-hidden="true">
+            <source type="image/avif" sizes={PICTURE_SIZES} />
+            <source type="image/webp" sizes={PICTURE_SIZES} />
+            <img alt="" width={render(first, firstSize).width} height={render(first, firstSize).height} decoding="async" />
+          </picture>
+        </template>
+      </div>
+
+      <figure class="hero-pickers" data-cuff-image data-kind="render">
+        <div
+          class="hero-group"
+          role="radiogroup"
+          aria-label="Finish"
+          data-pick="finish"
+          style={`--swatch-scale: ${crop.scale}; --swatch-x: ${crop.x}; --swatch-y: ${crop.y};`}
+        >
+          {
+            FINISHES.map((finish) => (
+              <button
+                type="button"
+                class="hero-option hero-option-finish"
+                role="radio"
+                aria-checked={finish === first ? 'true' : 'false'}
+                tabindex={finish === first ? 0 : -1}
+                data-value={finish}
+              >
+                <span class="hero-swatch" aria-hidden="true">
+                  <picture>
+                    <source type="image/avif" srcset={swatches[finish]!.avif} sizes={SWATCH_SIZES} />
+                    <source type="image/webp" srcset={swatches[finish]!.webp} sizes={SWATCH_SIZES} />
+                    <img
+                      src={swatches[finish]!.src}
+                      alt=""
+                      width={swatches[finish]!.width}
+                      height={swatches[finish]!.height}
+                      fetchpriority="low"
+                      decoding="async"
+                    />
+                  </picture>
+                </span>
+                <span>{FINISH_NAMES[finish]}</span>
+              </button>
+            ))
+          }
+        </div>
+        <div class="hero-group" role="radiogroup" aria-label="Size" data-pick="size">
+          {
+            sizes.map((size) => (
+              <button
+                type="button"
+                class="hero-option"
+                role="radio"
+                aria-checked={size === firstSize ? 'true' : 'false'}
+                tabindex={size === firstSize ? 0 : -1}
+                data-value={size}
+              >
+                {SIZE_NAMES[size]}
+              </button>
+            ))
+          }
+        </div>
+        <figcaption class="hero-pickers-note">{CUFF_NOTES.render}</figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
+<script>
+  import '@/scripts/cuff-stage';
+  import type { HealmCuffStage } from '@/scripts/cuff-stage';
+  import { prefersReducedMotion } from '@/lib/motion';
+  import { isFinish, isSize } from '@/lib/cuff3d/options';
+  import { CROSSFADE_MS, HERO_START, pickerStep, renderKey } from '@/lib/home-hero';
+
+  interface Still {
+    avif: string;
+    webp: string;
+    src: string;
+    alt: string;
+  }
+
+  const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+  /** Waits until an image can be drawn (or has failed), so a crossfade never fades in a blank. */
+  const decoded = (img: HTMLImageElement | null) => img?.decode().catch(() => undefined);
+
+  /** Points a <picture> at a render: its AVIF and WebP sets, then the fallback, which makes the browser choose again. */
+  function show(picture: Element, still: Still): HTMLImageElement | null {
+    picture.querySelector('source[type="image/avif"]')?.setAttribute('srcset', still.avif);
+    picture.querySelector('source[type="image/webp"]')?.setAttribute('srcset', still.webp);
+    const img = picture.querySelector('img');
+    if (img && img.getAttribute('src') !== still.src) img.src = still.src;
+    return img;
+  }
+
+  for (const hero of document.querySelectorAll<HTMLElement>('[data-hero]')) {
+    const frame = hero.querySelector<HTMLElement>('[data-hero-frame]');
+    const figure = frame?.querySelector<HTMLElement>('figure[data-cuff-image]');
+    const base = figure?.querySelector('picture');
+    if (!frame || !figure || !base) continue;
+
+    let stills: Record<string, Still> = {};
+    try {
+      stills = JSON.parse(frame.dataset.renders ?? '{}');
+    } catch {
+      // No swaps: the pickers still move the live Cuff.
+    }
+    const picked = { ...HERO_START };
+
+    // The live Cuff, only where motion is welcome: under Reduce Motion the studio render stays. The Cuff module takes
+    // it from here (src/scripts/cuff-stage.ts): no WebGL or a low-power phone keep the render, three.js loads only once
+    // the hero is in view and the browser is idle, and the canvas fades in over the render after its first frame.
+    let live: HealmCuffStage | null = null;
+    const waiting = frame.querySelector<HTMLTemplateElement>('template[data-hero-live]');
+    if (waiting && !prefersReducedMotion()) {
+      const stage = waiting.content.firstElementChild?.cloneNode(true);
+      if (stage instanceof HTMLElement) {
+        waiting.replaceWith(stage);
+        live = stage as HealmCuffStage;
+      }
+    }
+
+    // The crossfade: the new render decodes in a layer over the old one, fades in over CROSSFADE_MS, then takes the
+    // old one's place. A newer pick cancels an older one at each step.
+    let layer: HTMLElement | null = null;
+    let turn = 0;
+    const swap = async (still: Still) => {
+      const mine = ++turn;
+      const img = base.querySelector('img');
+      if (img) img.alt = still.alt;
+      // Live, the 3D follows the pick and the render is out of sight: keep it in step for when the 3D sleeps.
+      if (live?.dataset.cuffState === 'live') {
+        show(base, still);
+        return;
+      }
+      if (!layer) {
+        const made = frame.querySelector<HTMLTemplateElement>('template[data-hero-next]')?.content.firstElementChild?.cloneNode(true);
+        if (!(made instanceof HTMLElement)) {
+          show(base, still);
+          return;
+        }
+        layer = made;
+        figure.after(layer);
+      }
+      await decoded(show(layer, still));
+      if (mine !== turn) return;
+      layer.dataset.shown = '';
+      await wait(CROSSFADE_MS);
+      if (mine !== turn) return;
+      await decoded(show(base, still));
+      if (mine !== turn) return;
+      // The same render is under it now, so the layer can go without a change on screen.
+      delete layer.dataset.shown;
+    };
+
+    // The pickers: WAI-ARIA radio groups. Click or Space picks; the arrow keys move the focus and pick as they go.
+    for (const group of hero.querySelectorAll<HTMLElement>('[role="radiogroup"]')) {
+      const radios = [...group.querySelectorAll<HTMLElement>('[role="radio"]')];
+      const choose = (index: number, focus: boolean) => {
+        const chosen = radios[index];
+        if (!chosen) return;
+        radios.forEach((radio, i) => {
+          radio.setAttribute('aria-checked', String(i === index));
+          radio.tabIndex = i === index ? 0 : -1;
+        });
+        if (focus) chosen.focus();
+        const value = chosen.dataset.value;
+        if (group.dataset.pick === 'finish' && isFinish(value) && value !== picked.finish) {
+          picked.finish = value;
+          live?.setFinish(value);
+        } else if (group.dataset.pick === 'size' && isSize(value) && value !== picked.size) {
+          picked.size = value;
+          live?.setSize(value);
+        } else {
+          return;
+        }
+        const still = stills[renderKey(picked.finish, picked.size)];
+        if (still) void swap(still);
+      };
+      group.addEventListener('click', (event) => {
+        const radio = (event.target as Element).closest<HTMLElement>('[role="radio"]');
+        const index = radio ? radios.indexOf(radio) : -1;
+        if (index >= 0) choose(index, false);
+      });
+      group.addEventListener('keydown', (event) => {
+        const index = pickerStep(event.key, radios.indexOf(document.activeElement as HTMLElement), radios.length);
+        if (index === null) return;
+        event.preventDefault();
+        choose(index, true);
+      });
+    }
+  }
+</script>
+
 <style>
-  /* One sentence to a line, each balanced on its own. */
-  .home-display > span { display: block; }
+  /*
+   * The stage's height: about half a phone's screen; from 900 px, the screen under the bar less the hero's padding
+   * and the note under the picture. The picture is 4:5, so its width follows.
+   */
+  .hero {
+    --hero-stage-h: clamp(320px, 50svh, 480px);
+    align-content: center;
+  }
+  .hero-grid {
+    display: grid;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  /* The words: the headline, its line (level 1), then the button (a lede and its action, level 1). */
+  .hero-copy {
+    gap: var(--space-4);
+  }
+  .hero-title > span {
+    display: block;
+  }
+  .hero-action {
+    margin-block-start: var(--space-2);
+  }
+
+  /* The stage: the render in flow; the live Cuff and the crossfade's layer over it. */
+  .hero-stage {
+    display: grid;
+    justify-items: center;
+    min-width: 0;
+  }
+  .hero-frame {
+    position: relative;
+    container-type: inline-size;
+    width: min(100%, calc(var(--hero-stage-h) * 0.8));
+  }
+  .hero-frame :global(.hero-picture img) {
+    transition: opacity var(--dur-reveal) var(--ease-reveal);
+  }
+  /* The note sits under the Cuff, not at the picture's edge: on the night the picture's edge is not seen. */
+  .hero-frame :global(.hero-picture figcaption) {
+    text-align: center;
+  }
+
+  /* The live Cuff's square, where the render shows the Cuff (LIVE_BOX), so it takes over at the same scale. */
+  .hero-live {
+    position: absolute;
+    z-index: 1;
+    left: calc(var(--live-left) * 100cqw);
+    top: calc(var(--live-top) * 125cqw);
+    width: calc(var(--live-size) * 100cqw);
+    aspect-ratio: 1 / 1;
+    pointer-events: none;
+  }
+  .hero-canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .hero-canvas :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity var(--dur-reveal) var(--ease-reveal);
+  }
+  /* Live: its first frame is drawn, so the canvas fades in and the render fades out under it. */
+  .hero-live[data-cuff-state="live"] .hero-canvas :global(canvas) {
+    opacity: 1;
+  }
+  .hero-live[data-cuff-state="live"] ~ :global(.hero-picture img),
+  .hero-live[data-cuff-state="live"] ~ .hero-next {
+    opacity: 0;
+  }
+
+  /* The crossfade's layer: exactly over the picture (the top of the figure, 4:5), the new render fading in. */
+  .hero-next {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms var(--ease-reveal);
+  }
+  .hero-next[data-shown] {
+    opacity: 1;
+  }
+  .hero-next img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* The pickers: under the picture's note on a phone (a level-1 space), across the column, centered under the Cuff.
+     A figure: the swatches are cut from the close-up renders, so they carry the note too (Task 13's image check). */
+  .hero-pickers {
+    position: relative;
+    z-index: 2;
+    justify-self: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-5);
+    margin: var(--space-4) 0 0;
+  }
+  /* The swatches' note: CuffPicture's quiet note, on its own line under both groups. */
+  .hero-pickers-note {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--ink-soft, var(--ink2));
+    font-size: var(--type-caption);
+    line-height: 1.45;
+    text-align: center;
+  }
+  .hero-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  /* An option: a pill on the night with a control border; picked, the selection fill and an ink edge fade in. */
+  .hero-option {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--size-tap);
+    min-width: var(--size-tap);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--type-secondary);
+    line-height: 1.25;
+  }
+  .hero-option-finish {
+    padding-inline-start: var(--space-2);
+  }
+  .hero-option::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border: 1px solid var(--ink);
+    border-radius: inherit;
+    background: var(--selection);
+    opacity: 0;
+    transition: opacity var(--dur-fade) var(--ease-reveal);
+  }
+  .hero-option[aria-checked="true"]::before {
+    opacity: 1;
+  }
+  /* Only where a pointer really hovers: after a tap on a phone the edge would stay lit. */
+  @media (hover: hover) {
+    .hero-option:hover {
+      border-color: var(--ink2);
+    }
+  }
+  .hero-option:focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 3px;
+  }
+  /* High contrast modes repaint fills and edges in system colors, so the picked option keeps a thicker edge. */
+  @media (forced-colors: active) {
+    .hero-option[aria-checked="true"]::before {
+      border-width: 3px;
+    }
+  }
+
+  /* The swatch: SWATCH_CROP's square of the close-up, in a circle 24 px across with a hairline edge. */
+  .hero-swatch {
+    position: relative;
+    flex: none;
+    width: var(--space-lg);
+    height: var(--space-lg);
+    overflow: hidden;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    background: var(--night);
+  }
+  .hero-swatch img {
+    position: absolute;
+    max-width: none;
+    width: calc(var(--space-lg) * var(--swatch-scale));
+    height: auto;
+    left: calc(var(--space-lg) * var(--swatch-x) * -1);
+    top: calc(var(--space-lg) * var(--swatch-y) * -1);
+  }
+
+  @media (min-width: 900px) {
+    .hero {
+      --hero-stage-h: clamp(440px, calc(100svh - 72px - var(--space-7) - var(--space-6) - var(--space-5)), 820px);
+      padding-block-end: var(--space-6);
+    }
+    .hero-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+    }
+    .hero-copy {
+      grid-column: 1 / span 7;
+      grid-row: 1;
+    }
+    /*
+     * The picture may bleed one gutter past the column on its outer side; the words never do. The pickers share the
+     * picture's place, inside its lower edge on the render's flat night under the Cuff: above the note (one line of
+     * caption under the figure's unit space) by a level-1 space.
+     */
+    .hero-stage {
+      grid-column: 8 / -1;
+      grid-row: 1;
+      grid-template-areas: "stage";
+      justify-items: end;
+      margin-inline-end: calc(-1 * var(--gutter));
+    }
+    .hero-frame,
+    .hero-pickers {
+      grid-area: stage;
+      width: min(100%, calc(var(--hero-stage-h) * 0.8));
+    }
+    .hero-pickers {
+      justify-self: end;
+      align-self: end;
+      margin: 0 0 calc(var(--space-2) + 1.45 * var(--type-caption) + var(--space-4));
+    }
+    /* Over the picture the swatches' note leads, so the two notes never stack: Cuff, note, pickers, note, as on a phone. */
+    .hero-pickers-note {
+      order: -1;
+    }
+  }
+
+  /*
+   * The headline and its line fade and rise once, as the page first paints: the motion kit's reveal
+   * (src/lib/home-motion.ts: RISE_PX, the app's reveal curve and time, one stagger between them), in CSS, because the
+   * kit's gsap would put the first-load JavaScript over its budget (scripts/check-bundle.mjs) and a script that runs
+   * after the first paint must leave what is already on screen alone. Never under Reduce Motion; with no JavaScript it
+   * plays all the same and ends with every word in place.
+   */
+  @keyframes hero-rise {
+    from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-title,
+    .hero-label {
+      animation-name: hero-rise;
+      animation-duration: var(--dur-reveal);
+      animation-timing-function: var(--ease-reveal);
+      animation-fill-mode: backwards;
+    }
+    .hero-label {
+      animation-delay: var(--dur-stagger);
+    }
+  }
 </style>
