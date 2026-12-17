@@ -446,6 +446,48 @@ test('countUp leaves text with no number alone', () => {
   assert.equal(el.textContent, 'Coming with the Cuff');
 });
 
+// A pinned story (What the Cuff tracks, Task 19) stacks its steps in one place, so every step's number enters the view
+// at once, as the pin arrives; the story itself knows when a step comes in on the scroll, and counts it then.
+test('countUp with now: counts at once, on its FrameLoop, even on screen, with no trigger of its own', () => {
+  paint = { supported: true, done: true };
+  const el = fake(['10 to 14 days'], { top: 300 });
+  const dispose = countUp(h(el), { now: true });
+  assert.equal(triggers.length, 0, 'no ScrollTrigger: the caller brings it in');
+  assert.equal(observers.length, 1, 'its FrameLoop, which runs only while it is on screen');
+  assert.deepEqual(numbersIn(el.textContent), [0, 0], `it starts at 0: "${el.textContent}"`);
+  const seen = runOut(el);
+  assert.equal(el.textContent, '10 to 14 days', 'ends on the written text, exactly');
+  assert.ok(seen.some((s) => numbersIn(s).some((n, i) => n > 0 && n < [10, 14][i]!)), 'it counts through the values between');
+  for (const s of seen) assert.equal(s.length, '10 to 14 days'.length, `every frame keeps the text's width: "${s}"`);
+  assert.equal(frames.size, 0, 'the loop stops');
+  dispose();
+  assert.equal(el.textContent, '10 to 14 days');
+});
+
+test('countUp with now: again from 0 on each call, dispose() puts back the final text, and Reduce Motion leaves it', () => {
+  const el = fake(['1 to 2 days']);
+  countUp(h(el), { now: true })();
+  assert.equal(el.textContent, '1 to 2 days', 'disposed before a frame: the final text');
+  countUp(h(el), { now: true });
+  assert.deepEqual(numbersIn(el.textContent), [0, 0], 'a second call counts again from 0');
+  runOut();
+  assert.equal(el.textContent, '1 to 2 days');
+
+  reduced = true;
+  styleWrites = [];
+  const still = fake(['1 to 2 days']);
+  countUp(h(still), { now: true });
+  assert.equal(still.textContent, '1 to 2 days');
+  assert.equal(observers.length, 2, 'no FrameLoop under Reduce Motion (the two above only)');
+  assert.deepEqual([triggers.length, frames.size, styleWrites.length], [0, 0, 0]);
+  // A price never counts, now or later.
+  reduced = false;
+  const price = fake(['$99']);
+  countUp(h(price), { now: true });
+  assert.equal(price.textContent, '$99');
+  assert.equal(frames.size, 0);
+});
+
 // ------------------------------------------------------------------------------------------------
 // parallax
 // ------------------------------------------------------------------------------------------------
