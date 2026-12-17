@@ -21,28 +21,9 @@ import {
   type View,
 } from '@/lib/cuff3d/options';
 import type { CuffHandle } from '@/lib/cuff3d/stage';
+// One WebGL probe and one low-power rule per page, shared with the scroll stories (src/lib/scroll-story.ts).
+import { hasWebGL, lowPower } from '@/lib/cuff3d/device';
 import { prefersReducedMotion } from '@/lib/motion';
-
-let webglWorks: boolean | null = null;
-/** One probe per page, after first paint (the first WebGL context starts the GPU process). Released at once. */
-function hasWebGL(): boolean {
-  if (webglWorks !== null) return webglWorks;
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    webglWorks = !!gl;
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch {
-    webglWorks = false;
-  }
-  return webglWorks;
-}
-
-function lowPower(): boolean {
-  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-  if (nav.connection?.saveData) return true;
-  if ((nav.hardwareConcurrency ?? 4) <= 2) return true;
-  return nav.deviceMemory !== undefined && nav.deviceMemory < 2;
-}
 
 interface StillSet {
   avif: string;
@@ -113,11 +94,19 @@ class HealmCuffStage extends HTMLElement {
       },
       browserDeps(this),
     );
+    // A stage that starts opened (<CuffStage open />): the live Cuff mounts opened, like its still.
+    const open = Number(d.open);
+    if (open > 0) this.control.open(open);
   }
 
   disconnectedCallback() {
-    this.control?.dispose();
-    this.control = null;
+    // A pin (ScrollTrigger's spacer) moves the stage: out of the page and straight back in, in the same task. Wait a
+    // microtask so a moved stage keeps its live Cuff, and only a stage that stays out is disposed.
+    queueMicrotask(() => {
+      if (this.isConnected) return;
+      this.control?.dispose();
+      this.control = null;
+    });
   }
 
   /** The live Cuff once it is mounted, or null where this spot keeps its still. */
