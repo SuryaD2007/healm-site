@@ -1,28 +1,530 @@
 ---
 /**
- * What the Cuff tracks (homepage v4, the evening additions): right after the Sick Warning story, the feature it leads
- * with. A placeholder until Tasks 18 and 19 build it: the pinned 3D Cuff whose parts light up as each of the owner's
- * 14 features comes in beside it (src/lib/cuff-features.ts), each with its icon, its line and a small chart, then a
- * compact grid of all 14. Any Cuff render here sits in a figure[data-cuff-image] noted "Concept design"
- * (src/lib/cuff-images.ts).
+ * What the Cuff tracks, part 1 (homepage v4, Task 18; docs/superpowers/plans/2026-12-14-homepage-v4.md): right after
+ * the Sick Warning story, the feature it leads with. The owner's 14 features, in order, each with its icon, its name
+ * and one line (src/lib/cuff-features.ts; the words are also in docs/COPY.md ## CuffTracks). Task 19 adds a small
+ * chart to each step and the grid of all 18 names (CUFF_GRID_NAMES) at the end.
  *
- * The Cuff is not launched, so the section is a data-future block labelled "Coming with the Cuff in 2027"
- * (src/lib/future.ts). Wellness words only: nothing here detects or diagnoses. Words: docs/COPY.md, ## CuffTracks.
- * Keep data-home on the root element.
+ * How it moves: pinStory (src/lib/scroll-story.ts, Task 5) pins one 3D Cuff on a night panel for a short scroll per
+ * feature, shorter on phones. Each step lights its parts on the live Cuff (the stage's highlight(parts); the time on
+ * the hidden display for its step, setDisplay('time')) and brings its icon, name and line in beside it, every step's
+ * words in one place, a rail of 14 ticks filling as you go. From 900 px the Cuff takes 7 columns on the left (across
+ * from the Sick Warning story's picture) and the words 5; on a phone the Cuff sits on top, the rail and the words under
+ * it, sized from the page that's left so all of it fits a 550 px Safari page. The stage is the page's shared 3D Cuff
+ * spot (CuffStage): it shows its still until it is the one live renderer on the page.
+ *
+ * Without the pin (Reduce Motion, no WebGL, a low-power phone, a window too short, or no JavaScript) there is no 3D:
+ * each feature is a row beside one of Task 16's studio renders, drawn in on its part, which a mint ring marks (the
+ * accent on night: a part lighting up). The finish turns from row to row. That is also the HTML: nothing starts
+ * hidden. Every picture is a figure[data-cuff-image] noted "Concept design" (CuffPicture, CuffStage).
+ *
+ * Design (frontend-design, docs/design-direction-v4.md): one idea per screen, the Cuff, lit where it works. Night only
+ * as the picture's panel, paper around it; ink for words; mint only on night, for the lit parts and their marks.
+ *
+ * The Cuff is not launched: a data-future section labelled "Coming with the Cuff in 2027" (src/lib/future.ts).
+ * Wellness words only: nothing here detects or diagnoses, and the section says once that every reading is for your
+ * wellness, with 911 for an emergency. Keep data-home on the root element.
  */
+import CuffStage from './CuffStage.astro';
+import CuffPicture from './CuffPicture.astro';
+import FeatureIcon from './FeatureIcon.astro';
+import { closeUp, render } from '@/lib/renders';
+import { CUFF_FEATURES, FEATURE_STILLS, TRACKS, TRACKS_STAGE, markView, ringedParts, stillAlt } from '@/lib/cuff-features';
+
+/** Enough rings on the stage for the step with the most marked parts. */
+const RINGS = Math.max(...CUFF_FEATURES.map((f) => ringedParts(f.parts).length));
+
+/** A row's picture box: 7.5rem on a phone, 10rem from 900 px. It is drawn in by its zoom, so ask for that much. */
+const ROW_PX = { phone: 120, wide: 160 } as const;
+const rows = CUFF_FEATURES.map((f) => {
+  const still = FEATURE_STILLS[f.id];
+  const view = markView(still);
+  return {
+    feature: f,
+    src: still.shot === 'front' ? render(still.finish, still.size) : closeUp(still.finish, still.shot),
+    alt: stillAlt(f),
+    sizes: `(min-width: 900px) ${Math.round(ROW_PX.wide * still.zoom)}px, ${Math.round(ROW_PX.phone * still.zoom)}px`,
+    style: `--ox: ${view.origin.x}; --oy: ${view.origin.y}; --zoom: ${still.zoom}`,
+    marks: view.marks.map((m) => `--mx: ${m.x}; --my: ${m.y}`),
+  };
+});
 ---
-<section id="cuff-tracks" class="home-section tracks" data-home="CuffTracks" data-future aria-labelledby="tracks-title">
+<section
+  id="cuff-tracks"
+  class="home-section tracks"
+  data-home="CuffTracks"
+  data-future
+  data-cuff-tracks
+  aria-labelledby="tracks-title"
+>
   <div class="wrap tracks-head">
-    <h2 id="tracks-title" class="home-title">What the Cuff tracks</h2>
-    <p class="home-lede">Heart rate, breathing, skin temperature and sleep, read day and night from the inside of the band.</p>
-    <p class="home-note tracks-note">Coming with the Cuff in 2027.</p>
+    <h2 id="tracks-title" class="home-title" data-tracks-reveal>{TRACKS.title}</h2>
+    <p class="home-lede" data-tracks-reveal>{TRACKS.lede}</p>
+    <p class="home-note tracks-label" data-tracks-reveal>{TRACKS.label}</p>
+  </div>
+
+  <div class="tracks-pin" data-tracks-pin>
+    <div class="wrap tracks-frame">
+      <div class="tracks-stage" data-tracks-stage>
+        <CuffStage
+          finish={TRACKS_STAGE.finish}
+          size={TRACKS_STAGE.size}
+          view="front"
+          turn={false}
+          label="A silver Healm Cuff from the front, the parts inside it lighting up one at a time"
+          sizes="(min-width: 1280px) 1020px, (min-width: 900px) 81vw, calc(150vw - 48px)"
+        />
+        {Array.from({ length: RINGS }, () => <span class="tracks-ring" data-tracks-ring aria-hidden="true" />)}
+      </div>
+
+      <div class="tracks-words">
+        <div class="tracks-rail" aria-hidden="true">
+          {CUFF_FEATURES.map(() => <span class="tracks-tick" data-tracks-tick />)}
+        </div>
+        <ol class="tracks-list" role="list">
+          {
+            rows.map((row) => (
+              <li class="tracks-step" data-tracks-step data-feature={row.feature.id}>
+                <div class="tracks-still" style={row.style}>
+                  <CuffPicture src={row.src} kind="render" alt={row.alt} sizes={row.sizes} />
+                  {row.marks.map((mark) => (
+                    <span class="tracks-mark" style={mark} aria-hidden="true" />
+                  ))}
+                </div>
+                <div class="tracks-text">
+                  <span class="tracks-icon">
+                    <FeatureIcon id={row.feature.id} />
+                  </span>
+                  <h3 class="tracks-name">{row.feature.name}</h3>
+                  <p class="tracks-line">{row.feature.line}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <p class="tracks-wellness">{TRACKS.wellness}</p>
   </div>
 </section>
 
+<script>
+  import type { CuffHandle } from '@/lib/cuff3d/stage';
+  import { pinStory } from '@/lib/scroll-story';
+  import { ringedParts, stageFor } from '@/lib/cuff-features';
+  import { prefersReducedMotion } from '@/lib/motion';
+
+  const idle = (fn: () => void) => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1500 });
+    else setTimeout(fn, 200);
+  };
+
+  for (const section of document.querySelectorAll<HTMLElement>('[data-cuff-tracks]')) {
+    const pin = section.querySelector<HTMLElement>('[data-tracks-pin]');
+    if (!pin) continue;
+    const steps = [...pin.querySelectorAll<HTMLElement>('[data-tracks-step]')];
+    const ticks = [...pin.querySelectorAll<HTMLElement>('[data-tracks-tick]')];
+    const cuff = pin.querySelector('healm-cuff-stage');
+    const stage = pin.querySelector<HTMLElement>('[data-tracks-stage]');
+    const rings = [...pin.querySelectorAll<HTMLElement>('[data-tracks-ring]')];
+    let live: CuffHandle | null = null;
+    let step = Number.NaN;
+    let pinned = false;
+
+    // A ring on each lit part, at the live Cuff's anchor() for it, measured from the stage's corner. The Cuff holds
+    // still, so this runs only when the step, the live Cuff or the stage's size changes. A ring already showing glides
+    // to its next part; one coming in starts where its part is. CSS shows the rings only while the live Cuff draws.
+    const mark = () => {
+      const host = cuff?.querySelector<HTMLElement>('[data-cuff-canvas]');
+      const parts = ringedParts(stageFor(step, pinned).parts);
+      let at: ({ x: number; y: number } | null)[] = [];
+      if (live && stage && host && parts.length) {
+        const s = stage.getBoundingClientRect();
+        const h = host.getBoundingClientRect();
+        at = parts.map((part) => {
+          const a = live!.anchor(part);
+          return a && { x: h.left - s.left + a.x, y: h.top - s.top + a.y };
+        });
+      }
+      const coming: HTMLElement[] = [];
+      rings.forEach((ring, i) => {
+        const p = at[i];
+        if (!p) {
+          delete ring.dataset.shown;
+          return;
+        }
+        ring.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+        if (!('shown' in ring.dataset)) coming.push(ring);
+      });
+      if (!coming.length) return;
+      void coming[0]!.offsetWidth; // its place takes effect before it shows, so it fades in there
+      for (const ring of coming) ring.dataset.shown = '';
+    };
+
+    // The live Cuff lights the step's parts, and the time on its display for the display's step. The stage keeps
+    // them while it sleeps and shows them when it wakes; it fades the glow on its own FrameLoop.
+    const light = () => {
+      const { parts, display } = stageFor(step, pinned);
+      cuff?.highlight?.(parts);
+      cuff?.setDisplay?.(display);
+      mark();
+    };
+
+    // pinStory marks each step past, current or next, and the CSS shows it. Here: the rail's ticks and the Cuff,
+    // written only when the step changes, never on every frame of the scroll.
+    const story = pinStory(
+      pin,
+      steps,
+      (state) => {
+        const now = pin.dataset.story === 'pinned';
+        if (state.step === step && now === pinned) return;
+        step = state.step;
+        pinned = now;
+        ticks.forEach((tick, i) => {
+          const on = pinned && i <= step;
+          if (on && !('on' in tick.dataset)) tick.dataset.on = '';
+          else if (!on && 'on' in tick.dataset) delete tick.dataset.on;
+        });
+        light();
+      },
+      { needs3d: true },
+    );
+    // A step shown before the stage's own script has run still reaches the Cuff; the rings wait for the live one.
+    void customElements
+      .whenDefined('healm-cuff-stage')
+      .then(() => {
+        light();
+        return cuff?.ready;
+      })
+      .then((handle) => {
+        live = handle ?? null;
+        mark();
+      });
+    if (stage && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => mark()).observe(stage);
+
+    // The head fades and rises once as it comes into view, and so do the rows when there is no pin (no WebGL, a slow
+    // phone): the motion kit (gsap, ScrollTrigger, lenis) loads after first paint, so it stays out of the page's
+    // first-load JavaScript. Pinned, the steps are the pin's to show. Nothing moves under Reduce Motion.
+    if (!prefersReducedMotion()) {
+      idle(() => {
+        void import('@/lib/home-motion')
+          .then(async ({ reveal }) => {
+            reveal([...section.querySelectorAll('[data-tracks-reveal]')]);
+            await story.ready;
+            if (story.mode === 'static') reveal(steps);
+          })
+          .catch(() => {});
+      });
+    }
+  }
+</script>
+
 <style>
+  /*
+   * One level-3 space between two paper sections, not two (docs/design-direction-v4.md, section rhythm): right after
+   * the Sick Warning story this section's top padding goes, and that one's bottom padding is the space between them.
+   */
+  :global(.home-section) + .tracks {
+    padding-block-start: 0;
+  }
+
+  /* The words, then the story: a level-2 space between them, on the head so the pinned block has no margin. */
   .tracks-head {
     display: grid;
     justify-items: start;
+    padding-block-end: var(--space-7);
   }
-  .tracks-note { margin-top: var(--space-4); }
+  .tracks-label {
+    margin-block-start: var(--space-4);
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * The rows: the HTML, and the page under Reduce Motion, without WebGL or on a low-power phone. No stage and no
+   * rail: each feature is a row, its still beside its icon, name and line.
+   * ------------------------------------------------------------------------------------------------------ */
+  .tracks-pin:not([data-story="pinned"]) .tracks-stage,
+  .tracks-pin:not([data-story="pinned"]) .tracks-rail {
+    display: none;
+  }
+  .tracks-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-5);
+  }
+  .tracks-step {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    column-gap: var(--space-4);
+    align-items: start;
+    min-width: 0;
+  }
+
+  /* The still: Task 16's render, drawn in on the part (its zoom, about the part), a mint ring on the part. */
+  .tracks-still {
+    position: relative;
+    container-type: inline-size;
+    min-width: 0;
+  }
+  .tracks-still :global(.cuff-picture-frame img) {
+    transform-origin: calc(var(--ox) * 100%) calc(var(--oy) * 100%);
+    scale: var(--zoom);
+  }
+  /* The ring: centred on the part, the picture being 4:5 (125cqw tall). The accent on night: a part lighting up. */
+  .tracks-mark {
+    position: absolute;
+    left: calc(var(--mx) * 100cqw);
+    top: calc(var(--my) * 125cqw);
+    box-sizing: border-box;
+    width: var(--space-4);
+    height: var(--space-4);
+    margin: calc(var(--space-4) / -2) 0 0 calc(var(--space-4) / -2);
+    border: var(--size-progress) solid var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .tracks-text {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+  }
+  /* The icon on a mist disc, the one quiet panel step on paper, in the ink. */
+  .tracks-icon {
+    display: grid;
+    place-items: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    margin-block-end: var(--space-3);
+    border-radius: 50%;
+    background: var(--mist);
+    color: var(--ink);
+  }
+  .tracks-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-card-title);
+    line-height: 1.2;
+    letter-spacing: var(--type-display-tracking);
+    text-wrap: balance;
+  }
+  /* Secondary text under its name (docs/design-direction-v4.md, type scale): 15 in the second ink. */
+  .tracks-line {
+    margin: var(--space-2) 0 0;
+    max-width: 34rem;
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .tracks-wellness {
+    margin: var(--space-6) 0 0;
+    max-width: 34rem;
+    color: var(--ink);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 900px) {
+    /* Two columns of rows, each row 6 of the 12. */
+    .tracks-pin:not([data-story="pinned"]) .tracks-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      row-gap: var(--space-6);
+    }
+    .tracks-step {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      column-gap: var(--space-5);
+      padding-inline-end: var(--space-5);
+    }
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * Pinned (src/lib/scroll-story.ts sets data-story="pinned" and marks each step past, current or next): the Cuff
+   * and the words fill one screen, the small viewport height so a phone's bars never cut them. The rows' stills
+   * go: the live Cuff shows each part instead. Every step's words share one place, the current one on top.
+   * ------------------------------------------------------------------------------------------------------ */
+  .tracks-pin[data-story="pinned"] {
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100svh;
+    padding-block: var(--space-4);
+  }
+  .tracks-pin[data-story="pinned"] .tracks-frame {
+    box-sizing: border-box;
+    height: 100%;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    row-gap: var(--space-4);
+  }
+  .tracks-pin[data-story="pinned"] .tracks-still {
+    display: none;
+  }
+
+  /* The stage takes the room the words leave: as wide as its column, or as tall as the space left under its note. */
+  .tracks-stage {
+    container-type: size;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    justify-items: center;
+    align-items: end;
+  }
+  .tracks-stage :global(.cuff-stage) {
+    width: min(100cqw, 100cqh - var(--space-2) - 1.45 * var(--type-caption));
+  }
+  /* The picture: the stage's frame as a night panel, with the card's corners. The lit parts glow in the accent. */
+  .tracks-stage {
+    position: relative;
+  }
+  .tracks-stage :global(.cuff-stage-frame) {
+    background: var(--night);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  /*
+   * Drawn in close: the live Cuff and its still are half again as large as the panel, so the strip of parts under the
+   * face (where every part that lights up lives) sits near the middle, a little above it, and the band runs off the
+   * panel's sides. The renderer draws at this size, so it stays sharp; the still is asked for at this size too.
+   */
+  .tracks-stage :global(.cuff-stage-canvas),
+  .tracks-stage :global(.cuff-stage-frame picture) {
+    position: absolute;
+    inset: auto;
+    left: -25%;
+    top: -23%;
+    width: 150%;
+    height: 150%;
+  }
+
+  /* A ring on each lit part (the script places it at the live Cuff's anchor()): the accent on night, a part lit. */
+  .tracks-ring {
+    --ring: var(--space-5);
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: var(--ring);
+    height: var(--ring);
+    margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2);
+    border: var(--size-progress) solid var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tracks-stage :global(.cuff-stage[data-cuff-state="live"]) ~ .tracks-ring[data-shown] {
+    opacity: 1;
+  }
+
+  .tracks-words {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+  }
+  .tracks-pin[data-story="pinned"] .tracks-list {
+    gap: 0;
+  }
+  .tracks-pin[data-story="pinned"] .tracks-step {
+    grid-area: 1 / 1;
+    display: block;
+  }
+  .tracks-pin[data-story="pinned"] .tracks-step[data-story-step="current"] {
+    z-index: 1;
+  }
+  .tracks-pin[data-story="pinned"] .tracks-step:not([data-story-step="current"]) {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-rise), 0);
+  }
+
+  /* The rail: one tick per feature, filled in the ink up to the one in view. */
+  .tracks-rail {
+    display: flex;
+    gap: var(--space-1);
+    margin-block-end: var(--space-4);
+  }
+  .tracks-tick {
+    position: relative;
+    flex: 1;
+    height: var(--size-progress);
+    border-radius: var(--radius-pill);
+    background: var(--rule);
+    overflow: hidden;
+  }
+  .tracks-tick::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  .tracks-tick[data-on]::after {
+    transform: scaleX(1);
+  }
+
+  @media (min-width: 900px) {
+    .tracks-pin[data-story="pinned"] .tracks-frame {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr);
+      column-gap: var(--gutter);
+      align-items: center;
+    }
+    .tracks-pin[data-story="pinned"] .tracks-stage {
+      grid-column: 1 / span 7;
+      align-self: stretch;
+      align-items: center;
+    }
+    .tracks-pin[data-story="pinned"] .tracks-words {
+      grid-column: 8 / -1;
+      padding-inline-start: var(--space-5);
+    }
+    .tracks-pin[data-story="pinned"] .tracks-name {
+      font-size: var(--type-display);
+      line-height: var(--type-display-leading);
+    }
+    .tracks-rail {
+      margin-block-end: var(--space-5);
+    }
+    .tracks-ring {
+      --ring: var(--space-6);
+    }
+  }
+
+  /*
+   * Each step's words fade and rise in on the app's reveal curve and time (HealmMotion.reveal, 400 ms); leaving is
+   * quicker (HealmMotion.fade), and the next waits for the app's arrival delay, so two never sit on top of each other.
+   * A tick fills on the same curve. Transitions pick up from wherever they are when the scroll turns back. Under
+   * Reduce Motion there is no pin, so nothing moves.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .tracks-pin[data-story="pinned"] .tracks-step {
+      transition:
+        opacity var(--dur-reveal) var(--ease-reveal) var(--dur-arrival-delay),
+        transform var(--dur-reveal) var(--ease-reveal) var(--dur-arrival-delay);
+    }
+    .tracks-pin[data-story="pinned"] .tracks-step:not([data-story-step="current"]) {
+      transition-duration: var(--dur-fade);
+      transition-delay: 0s;
+    }
+    .tracks-tick::after {
+      transition: transform var(--dur-reveal) var(--ease-reveal);
+    }
+    /* A ring fades in where its part is, glides to the next part on the app's move curve, and fades out quickly. */
+    .tracks-ring {
+      transition: opacity var(--dur-fade) var(--ease-reveal);
+    }
+    .tracks-ring[data-shown] {
+      transition:
+        opacity var(--dur-reveal) var(--ease-reveal) var(--dur-arrival-delay),
+        transform var(--dur-reveal) var(--ease-move);
+    }
+  }
 </style>
