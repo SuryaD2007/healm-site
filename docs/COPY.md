@@ -234,10 +234,14 @@ scan. Anything marked coming isn't in the app yet.
    Every morning Healm reads your sleep, resting heart rate and HRV from Apple Health, compares them with your own
    usual, and sums up the day in one plain line. On a heavy day, Calm breath and Sleep wind-down are a tap away.
 
-4. **Skin, hair and food scans** (the face scan screen, in the face-scan slot; Task 21 puts the face scan demo
-   there)
+4. **Skin, hair and food scans** (the face scan demo, in the face-scan slot: Task 21)
    Turn your head slowly and Healm's voice walks you through a face scan. Hair and body scans work the same way.
    For food, type what you ate or scan a barcode, and Healm logs the calories and protein.
+   The phone: the app's face scan screen, with an AI-generated face turning in its circle and the ring filling
+   round it. On the screen, above the circle: AI-generated face for demo. The app's line under the circle: Move
+   your head slowly in a circle. At 7 seconds, as the ring closes: Scan complete. With JavaScript off, and under
+   Reduce Motion, the screen shows the finished scan: the full ring and Scan complete.
+   **Button (read aloud only):** Pause the face scan video. Play the face scan video.
 
 5. **Exam mode for students** (label: Coming soon; a concept screen)
    Add your exam dates and Healm plans the days around them, with a bedtime that protects your sleep and Calm

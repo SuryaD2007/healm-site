@@ -8,7 +8,8 @@
  * ScreenPicture: AVIF and WebP with a PNG fallback, lazy). Sick Warning (it comes with the Cuff) and Exam mode aren't
  * in the app, so there is no screen to show: each is a labelled data-future block (src/lib/future.ts) with a concept
  * screen drawn here and called one, never a made-up real screen. The scans card's phone sits in
- * <div data-slot="face-scan">, where Task 21 puts the face scan demo; until then it holds the scan screen still.
+ * <div data-slot="face-scan">: the face scan demo (FaceScanDemo.astro, Task 21), the app's scan screen with an
+ * AI-generated face turning in its circle and the ring filling round it, labelled on the screen as AI-generated.
  * No result screen: no severity, face map, product pick or score. tests/what-healm-does.test.ts holds all this.
  *
  * Design (frontend-design): the page's paper with one quiet mist stage per card, its phone rising out of the stage's
@@ -18,9 +19,9 @@
  */
 import PhoneFrame from '@/components/PhoneFrame.astro';
 import ScreenPicture from '@/components/ScreenPicture.astro';
+import FaceScanDemo from '@/components/home/FaceScanDemo.astro';
 import ask from '@/assets/day/ask.png';
 import today from '@/assets/day/today.png';
-import scanScreen from '@/assets/chapters/scan-screen.png';
 
 /** The phone is 56% of a card, and a card is 82vw on phones and 400 px from 488 px up. */
 const sizes = '(min-width: 488px) 224px, 46vw';
@@ -108,9 +109,7 @@ const sizes = '(min-width: 488px) 224px, 46vw';
       <div class="whd-card" data-slide role="group" aria-roledescription="slide" aria-label="4 of 5: Skin, hair and food scans">
         <div class="whd-stage">
           <div class="whd-device" data-slot="face-scan">
-            <PhoneFrame label="Healm’s face scan screen: a ring of ticks filling in around the camera circle, and “Move your head slowly in a circle.”">
-              <ScreenPicture src={scanScreen} sizes={sizes} />
-            </PhoneFrame>
+            <FaceScanDemo sizes={sizes} />
           </div>
         </div>
         <h3 class="whd-name">Skin, hair and food scans</h3>
