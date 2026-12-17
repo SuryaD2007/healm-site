@@ -50,7 +50,7 @@ import {
 const sizes = Object.keys(SIZES) as Size[];
 const { finish: first, size: firstSize } = HERO_START;
 
-/** The picture's width: about half a phone's screen in height (a 4:5 still), and up to 600 px beside the words. */
+/** The picture's width: about half a phone's screen in height (a 4:5 still), and up to 640 px beside the words. */
 const PICTURE_SIZES = '(min-width: 900px) min(640px, 66vh), min(calc(100vw - 32px), 40vh)';
 
 // Every render the pickers can swap to, encoded as CuffPicture encodes its picture (the same widths and quality, so
@@ -497,12 +497,21 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
   .hero-option[aria-checked="true"]::before {
     opacity: 1;
   }
-  .hero-option:hover {
-    border-color: var(--ink2);
+  /* Only where a pointer really hovers: after a tap on a phone the edge would stay lit. */
+  @media (hover: hover) {
+    .hero-option:hover {
+      border-color: var(--ink2);
+    }
   }
   .hero-option:focus-visible {
     outline: 2px solid var(--action);
     outline-offset: 3px;
+  }
+  /* High contrast modes repaint fills and edges in system colors, so the picked option keeps a thicker edge. */
+  @media (forced-colors: active) {
+    .hero-option[aria-checked="true"]::before {
+      border-width: 3px;
+    }
   }
 
   /* The swatch: SWATCH_CROP's square of the close-up, in a circle 24 px across with a hairline edge. */

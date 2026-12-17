@@ -104,6 +104,16 @@ test('the options: 44 px targets and a visible focus ring on the night', () => {
   assert.ok(contrast(night('--control-border'), night('--night')) >= 3, "an option's edge stands out (3:1)");
 });
 
+test('the options: hover only where a pointer hovers, and the pick still shows in high contrast modes', () => {
+  // A tap on a phone must not leave an option lit: every :hover rule sits inside @media (hover: hover).
+  const ungated = css.replace(/@media\s*\(hover:\s*hover\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  assert.doesNotMatch(ungated, /:hover/, 'every hover style is gated behind @media (hover: hover)');
+  assert.match(css, /@media\s*\(hover:\s*hover\)/);
+  // Forced colors repaint the selection fill and every edge alike, so the picked option keeps a thicker edge.
+  const forced = /@media\s*\(forced-colors:\s*active\)\s*\{([\s\S]*?)\n  \}/.exec(css)?.[1] ?? '';
+  assert.match(forced, /\.hero-option\[aria-checked="true"\]::before\s*\{[^}]*border-width\s*:\s*3px/);
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // 3. The picture and the live Cuff
 // ---------------------------------------------------------------------------------------------------------------
