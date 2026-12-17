@@ -38,6 +38,8 @@ path because the App Store links to it. Edit it in place only; never move, renam
   more strictly, so after any dependency change run `npx npm@11.19.1 install --package-lock-only` too and
   check `npm ci` from a clean clone with both before pushing to main.
 
+- `public/.well-known/security.txt` (RFC 9116, contact from `src/lib/site.ts`) is checked by `tests/security-txt.test.ts`: renew its `Expires` (yearly) before it passes.
+
 ## Tests and build
 
 - `npm test`: runs `node --test` over `tests/scan.test.ts`, `tests/media.test.ts`, `tests/v3.test.ts`,
