@@ -1,0 +1,21 @@
+name: Bad, curl piped to a shell
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.13.0
+      - run: curl https://example.com/install | sh
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
