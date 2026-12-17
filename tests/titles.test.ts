@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { readHead } from '../src/lib/head-check.ts';
 import { hiddenPages } from '../src/lib/hidden-links.ts';
 
@@ -76,12 +77,16 @@ test('planted: noindex and 404 pages are skipped', () => {
   assert.deepEqual(run([['a.html', page(T, D)], ['p.html', hidden], ['404.html', page('x', 'y')]]), []);
 });
 
+const DIST = join(import.meta.dirname, '..', 'dist');
+
 test('every indexable built page has a unique title and description of a good length', () => {
-  assert.ok(existsSync('dist'), 'run npm run build first');
-  const pages = new Map(
-    readdirSync('dist')
-      .filter((f) => f.endsWith('.html'))
-      .map((f) => [f, readFileSync(`dist/${f}`, 'utf8')] as [string, string]),
-  );
+  assert.ok(existsSync(DIST), 'run npm run build first');
+  const pages = new Map<string, string>();
+  for (const e of readdirSync(DIST, { recursive: true, withFileTypes: true })) {
+    if (!e.isFile() || !e.name.endsWith('.html')) continue;
+    const full = join(e.parentPath, e.name);
+    pages.set(relative(DIST, full).split(sep).join('/'), readFileSync(full, 'utf8'));
+  }
+  assert.ok(pages.size > 0, 'no built pages');
   assert.deepEqual(checkTitles(pages), []);
 });
