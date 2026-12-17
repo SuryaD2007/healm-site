@@ -30,13 +30,19 @@ export interface PageWords {
   footerText: string | null;
   /** True when the page's JSON-LD has a `price` of 0 (a free offer: paid plans are coming). */
   zeroPrice?: boolean;
-  /** True when the page shows the AI-generated face (public/media/ai-face.*, or its poster ai-face-first.png). */
+  /**
+   * True when the page shows an AI-generated face: a file named ai-face* (the loops ai-face.* and the face scan
+   * demo's ai-face-scan.*, and their posters ai-face-first.png and ai-face-scan-poster.png).
+   */
   aiFace?: boolean;
 }
 
 export const AI_LABEL = 'AI-generated face for demo';
 
-/** A file of the AI face: the loops in public/media and the poster, which Astro renames ai-face-first.<hash>.webp. */
+/**
+ * A file of an AI face: the loops in public/media (ai-face.*, and the face scan demo's ai-face-scan.*) and their
+ * posters, which Astro renames ai-face-first.<hash>.webp and ai-face-scan-poster.<hash>.webp.
+ */
 const AI_FACE_FILE = /(?:^|[\s/,("'])ai-face[\w.-]*\.(?:mp4|webm|mov|m4v|png|jpe?g|webp|avif|gif)\b/i;
 
 const CONTEXT = 40;
