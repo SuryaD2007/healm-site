@@ -21,9 +21,9 @@ set -eu
 SRC=${SRC:-ai-face-source/face-circle.mp4}
 START=${START:-0}
 END=${END:-10}
-WRAP=${WRAP:-0.875}
-FADE=${FADE:-0.5}
-CROP=${CROP:-720:720:0:240}
+WRAP=${WRAP:-0.25}   # front, eyes open, just before her blink and first turn
+FADE=${FADE:-0.25}   # at most WRAP - START: the fade's second half is START to WRAP
+CROP=${CROP:-720:720:0:40}   # her bun stays inside the circle at every turn (0:100 clips it)
 SIZE=${SIZE:-680}
 POSTER_AT=${POSTER_AT:-0}
 WORK=${WORK:-ai-face-source/work}

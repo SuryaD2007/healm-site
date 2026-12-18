@@ -49,43 +49,41 @@ export function railTick(progress: number, stopTicks: readonly number[]): number
  *
  * - each side has 15 of the ring's 60 ticks (6 degrees apart, clockwise from the top, as in scan-ring.ts). Left
  *   and right are as seen on screen. A side's ticks fill in a line, clockwise, while she turns that way;
- * - where she is back at center between right and down, the ring holds;
+ * - between right and down the ring holds at 45: she comes back through center and looks left a second time
+ *   (the left side is already scanned), then settles at center;
  * - the last bottom tick fills as she is back at center after looking down: the ring is full (`done`), pulses
  *   once (0.75 s, the app's ringPulse), holds, fades out from `clear`, and the loop starts over empty.
  *
  * Times are seconds of the loop (the video's currentTime), not of the source. The ring is a pure function of
  * them, so it can never drift from the face: not after a stall, a hidden tab, a seek or a loop.
  *
- * The loop (scripts/encode-face-loop.sh) is the source's 0 to 10 s turned round to start at 0.875 s, the last
- * front-facing frame before her first turn: loop time = source time - 0.875. So the ring is full for 1.4 s
- * (pulse, then hold) before it empties, and empties just before she turns again.
- *
- * PROVISIONAL: these times are the owner's rough timings of ai-face-source/face-circle.mp4 (front to 1.2 s, left
- * 1.5 to 2.5, up 3 to 3.8, right 4.3 to 5.2, center 5.5 to 6.3, down 7.8 to 8.8, front from 9), each turn
- * taken from leaving the last pose to the end of its own; down from 7.4 s, when she would start to tip. They were
- * not measured on the frames, because the worker that wrote this could not read the source (docs/AI-FACE.md).
- * Measure them when the loop is encoded; `node scripts/check-face-loop.mjs` fails until the video's length
- * matches `seconds`.
+ * The loop (scripts/encode-face-loop.sh, CROP=720:720:0:40 WRAP=0.25 FADE=0.25) is the source's 0.25 to 10 s,
+ * its last 0.25 s cross-faded into the source's first 0.25 s: loop time = source time - 0.25, 9.75 s long.
+ * Measured on ai-face-source/face-circle.mp4's frames (frame-to-frame SSIM and 12 fps tiles), in source seconds:
+ * a blink at 0.29 to 0.42; turning left 0.45 to 1.33, holding to 1.79; left to up 1.83 to 2.67, holding to 3.25;
+ * up to right 3.29 to 4.2, holding to 4.7; back through center and left again 4.75 to 6.0, holding to 6.6;
+ * back to center 6.67 to 7.6; a blink and a look down 7.85 to 8.2, settled by 8.75; still and front from there.
+ * Each side fills over its turn and hold, at least a second each (the app's 15 ticks a second at most).
  */
 export const FACE_LOOP = {
   /** The loop's length: the encoded video's duration. */
-  seconds: 9.5,
+  seconds: 9.75,
   /** Each turn, in the order she makes them. `first` is the side's first tick; 15 fill from it, clockwise. */
   sides: [
-    { side: 'left', from: 0.325, to: 1.625, first: 38 },
-    { side: 'up', from: 1.625, to: 2.925, first: 53 },
-    { side: 'right', from: 2.925, to: 4.325, first: 8 },
-    { side: 'down', from: 6.525, to: 8.125, first: 23 },
+    { side: 'left', from: 0.25, to: 1.5, first: 38 },
+    { side: 'up', from: 1.625, to: 2.875, first: 53 },
+    { side: 'right', from: 3, to: 4.375, first: 8 },
+    { side: 'down', from: 7.5, to: 8.5, first: 23 },
   ],
   /** Ticks per side, and in the ring. */
   perSide: 15,
   ticks: 60,
   /** Back at center after looking down: the end of the last turn. The ring is full and pulses. */
-  done: 8.125,
+  done: 8.5,
   /** The app's ring pulse (HealmMotion.ringPulse): out to 1.06 and back in 0.75 s. */
   pulse: 0.75,
   /** The ring fades out over its last 250 ms, so the restart is empty rather than a jump. */
-  clear: 9.25,
+  clear: 9.5,
 } as const;
 
 export type FaceSide = (typeof FACE_LOOP.sides)[number]['side'];

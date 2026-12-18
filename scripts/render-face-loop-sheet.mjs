@@ -38,12 +38,13 @@ if (!existsSync(`${root}dist/index.html`)) {
 const [left, up, right, down] = FACE_LOOP.sides;
 const through = (s, share = 0.8) => s.from + (s.to - s.from) * share;
 const shots = [
-  { name: 'Front', t: left.from / 2 },
+  { name: 'Front', t: 0 }, // the loop's first frame, the poster (she blinks just after it)
   { name: 'Left', t: through(left) },
   { name: 'Up', t: through(up) },
   { name: 'Right', t: through(right) },
-  { name: 'Center', t: (right.to + down.from) / 2 },
-  { name: 'Down', t: through(down) },
+  { name: 'Center', t: down.from - 0.125 }, // settled at center after her second look left, before down
+  { name: 'Down', t: through(down, 0.3) }, // her look down peaks early in the side's second
+
   { name: 'Back to center: full', t: FACE_LOOP.done },
   { name: 'The pulse', t: FACE_LOOP.done + 0.2 },
   { name: 'The hold', t: (FACE_LOOP.done + FACE_LOOP.pulse + FACE_LOOP.clear) / 2 },

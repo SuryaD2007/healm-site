@@ -3,84 +3,89 @@
 The face in the Scan chapter's phone is AI-generated, not a real person. The site labels it "AI-generated face for
 demo" wherever it shows and never presents it as a user.
 
-## Status (December 5, 2026): the code is ready, the video is not encoded yet
+## Source
 
-The source is the owner's `ai-face-source/face-circle.mp4` (kept on the owner's Mac, not committed: see
-.gitignore): 720 × 1280, 24 fps, 10.03 s, with sound. She looks ahead, turns her head left, up, right, back to
-center, down, and back to center.
+The owner's `ai-face-source/face-circle.mp4` (not committed: see .gitignore): 720 × 1280, 24 fps, 240 frames
+(10.0 s of picture, 10.03 s with its sound). Encoded December 18, 2026 (task t-1205-1531-ed1e).
 
-The worker on task t-1205-1531-ed1e could not read it (the policy hook stops reads outside the worktree), so:
+What she does, measured on the frames (frame-to-frame SSIM of her face, and 12 and 24 fps tiles), source seconds:
 
-- `public/media/ai-face.webm`, `ai-face.mp4` and `src/assets/chapters/ai-face-first.png` are still the old
-  Gemini loop (`gemini_generated_video_e2f8689b.mp4`, 3.25 s, one turn to profile);
-- the ring's timing table (`FACE_LOOP` in `src/lib/v3.ts`) is for the new loop, from the owner's rough timings,
-  not measured on the frames;
-- `node scripts/check-face-loop.mjs` fails until the encoded video is as long as the table says (9.5 s).
+| Source        | She                                                                 |
+| ------------- | ------------------------------------------------------------------- |
+| 0 to 0.29     | looks ahead, still                                                  |
+| 0.29 to 0.42  | blinks                                                              |
+| 0.45 to 1.33  | turns left (as seen on screen), holds to 1.79                       |
+| 1.83 to 2.67  | turns from left to up, holds to 3.25                                |
+| 3.29 to 4.2   | turns from up to right, holds to 4.7                                |
+| 4.75 to 6.0   | comes back through center and looks left again, holds to 6.6       |
+| 6.67 to 7.6   | comes back to center                                                |
+| 7.85 to 8.2   | blinks and looks down, settled by 8.75                              |
+| 8.75 to 10    | looks ahead, still                                                  |
 
-To finish, with the source in the worktree's `ai-face-source/`, follow the steps below.
+So the rough timings (left 1.5 to 2.5, up 3 to 3.8, right 4.3 to 5.2, center 5.5 to 6.3, down 7.8 to 8.8) run
+a little late, the "center" at 5.5 to 6.3 is a second look left, and "down" is a look down after a blink rather
+than a tilt of the head.
 
 ## The loop
 
-The site uses the source's 0 to 10 s, turned round to start at 0.875 s, the last front-facing frame before her
-first turn: 0.875 to 10 s, then a 0.5 s cross-fade from the front-facing 9.5 to 10 s into the front-facing 0 to
-0.5 s, then on to 0.875 s. A 9.5 s loop, cropped to a 680 px square round her head, no sound.
+`CROP=720:720:0:40 WRAP=0.25 FADE=0.25` (the script's defaults): the source's 0.25 to 10 s, its last 0.25 s
+(still, front-facing) cross-faded into the source's first 0.25 s (still, front-facing). A 9.75 s, 234-frame loop,
+a 680 px square, no sound. Loop time = source time − 0.25.
 
-Why this way round:
+- The whole 10 s is used: left, up, right and down each happen once in it, and it is front-facing and still at
+  both ends. The second look left can't be cut out cleanly: she is moving all through 4.75 to 7.6 s, so any splice
+  there would ghost. The ring holds through it (the left side is already scanned).
+- The loop starts at 0.25 s, the last front-facing, eyes-open frame before her blink and first turn, and that is
+  the poster. The fade can't be longer than that 0.25 s (its second half is the source's 0 to 0.25 s), and a longer
+  start would put the blink into the fade.
+- The crop: y 40 to 760 keeps her bun inside the circle at every turn (y 100 clipped it looking left, up and left
+  again). The circle on the page is inscribed in the square.
 
-- the loop's wrap (its last frame to its first) is two frames that follow each other in the source, so it has no
-  seam at all; the cut in the footage (10 s back to 0 s) is cross-faded where she is still and facing ahead, so
-  it is no bigger than an ordinary step;
-- the ring is full as she is back at center after looking down (8.125 s into the loop) and stays full for
-  1.4 s, its pulse and a hold, before it empties at the restart, just before she turns left again. Starting the
-  loop at 0 s instead would leave it under a second, with no hold after the pulse;
-- the loop's first frame, the poster, is front-facing (eyes open, to be checked on the tiles).
+Seam (SSIM of 680 px frames, from `encode`): the wrap (last frame to first) 0.990; the lowest step inside the
+cross-fade 0.989; ordinary steps median 0.960, lowest 0.903 (234 steps). The seam is smoother than an ordinary step.
 
-The whole 10 s is used because she does left, up, right and down once each, in that order, and is back at center
-at both ends; there is no shorter stretch with all four.
+Files: `public/media/ai-face.webm` 488,585 bytes (VP9, CRF 33, two passes), `ai-face.mp4` 822,868 bytes (H.264,
+CRF 22, faststart), `src/assets/chapters/ai-face-first.png` 341,575 bytes (Astro makes the AVIF/WebP).
 
 ## The ring's timing table (`FACE_LOOP`, src/lib/v3.ts)
 
-Loop time = source time − 0.875 s. Each side's 15 ticks fill evenly over its turn, taken from leaving the last
-pose to the end of its own (left and right as seen on screen):
+Each side's 15 ticks fill evenly over its turn and hold, at least a second each:
 
-| Turn  | Source (owner's rough timings)  | Loop            | Ticks              |
-| ----- | ------------------------------- | --------------- | ------------------ |
-| left  | 1.2 to 2.5 s (held 1.5 to 2.5)  | 0.325 to 1.625  | 38 to 52 (9 o'clock) |
-| up    | 2.5 to 3.8 s (held 3 to 3.8)    | 1.625 to 2.925  | 53 to 7 (12)       |
-| right | 3.8 to 5.2 s (held 4.3 to 5.2)  | 2.925 to 4.325  | 8 to 22 (3)        |
-| center, the ring holds | 5.2 to 7.4 s     | 4.325 to 6.525  |                    |
-| down  | 7.4 to 9.0 s (held 7.8 to 8.8)  | 6.525 to 8.125  | 23 to 37 (6)       |
+| Side  | Loop           | Source         | Ticks                 |
+| ----- | -------------- | -------------- | --------------------- |
+| left  | 0.25 to 1.5    | 0.5 to 1.75    | 38 to 52 (9 o'clock)  |
+| up    | 1.625 to 2.875 | 1.875 to 3.125 | 53 to 7 (12)          |
+| right | 3 to 4.375     | 3.25 to 4.625  | 8 to 22 (3)           |
+| hold at 45 | 4.375 to 7.5 | 4.625 to 7.75 | (back through center, the second look left, center) |
+| down  | 7.5 to 8.5     | 7.75 to 8.75   | 23 to 37 (6)          |
 
-Full (60 of 60) at 8.125 s, pulse 0.75 s, hold, fade from 9.25 s, empty at the restart. At most 15 ticks a second
-and 7.8 s from the first tick to full, inside the app's pace. These are PROVISIONAL: measure them on the tiles.
+Full (60 of 60) at 8.5 s as she settles at center, pulse 0.75 s, hold, fade from 9.5 s, empty at the restart
+(9.75 s). At most 15 ticks a second, 8.25 s from the first tick to full, inside the app's pace.
 
 The ring is drawn from the video's own time (`src/scripts/chapters/scan-video.ts`: requestVideoFrameCallback,
 otherwise requestAnimationFrame reading currentTime, and on "seeked"), never a timer of its own, so it can't
 drift from her head. Under Reduce Motion the video never loads: the front-facing poster, the ring drawn full,
 no pulse.
 
-## Steps
+## Steps (to encode again)
 
 ```sh
 # 1. Tiles of the source, 8 frames a second, with the crop drawn on each (ai-face-source/work/tile-NN.png).
-#    Check her whole head stays inside the square through every turn, up and down included; move CROP if not.
-CROP=720:720:0:240 sh scripts/encode-face-loop.sh frames
-# 2. Read each turn's times off the tiles (frame n of tile k is at (k - 1) * 5 + (n - 1) / 8 s), and pick WRAP:
-#    the last front-facing, eyes-open frame before she turns left. Keep times on frame boundaries (1/24 s).
-# 3. Encode: WebM, MP4, the poster (the loop's first frame), and the SSIM of the wrap and of the cross-fade
-#    beside an ordinary step.
-CROP=720:720:0:240 START=0 END=10 WRAP=0.875 FADE=0.5 sh scripts/encode-face-loop.sh encode
+sh scripts/encode-face-loop.sh frames
+# 2. Read each turn's times off the tiles (frame n of tile k is at (k - 1) * 5 + (n - 1) / 8 s).
+# 3. Encode: WebM, MP4, the poster (the loop's first frame), and the SSIM of the wrap and the cross-fade.
+sh scripts/encode-face-loop.sh encode
 # 4. Set FACE_LOOP in src/lib/v3.ts to the measured times (source - WRAP) and the printed length, then:
 npm test && npm run build && node scripts/check-face-loop.mjs
 node scripts/render-face-loop-sheet.mjs   # reports/face-loop/contact-sheet.png and reduced-motion.png
 ```
 
-What `encode` runs (with the defaults above):
+What `encode` runs (with the defaults):
 
 ```sh
-ffmpeg -i ai-face-source/face-circle.mp4 -filter_complex "[0:v]crop=720:720:0:240,scale=680:680:flags=lanczos,split[s1][s2];\
-[s1]trim=0.875:10,setpts=PTS-STARTPTS[a];[s2]trim=0:0.875,setpts=PTS-STARTPTS[b];\
-[a][b]xfade=transition=fade:duration=0.5:offset=8.625,format=yuv420p[v]" \
+ffmpeg -i ai-face-source/face-circle.mp4 -filter_complex "[0:v]crop=720:720:0:40,scale=680:680:flags=lanczos,split[s1][s2];\
+[s1]trim=0.25:10,setpts=PTS-STARTPTS[a];[s2]trim=0:0.25,setpts=PTS-STARTPTS[b];\
+[a][b]xfade=transition=fade:duration=0.25:offset=9.5,format=yuv420p[v]" \
   -map "[v]" -an -c:v libx264 -qp 0 -preset veryfast ai-face-source/work/master.mkv
 ffmpeg -i ai-face-source/work/master.mkv -an -c:v libx264 -preset veryslow -tune film -crf 22 -profile:v high \
   -pix_fmt yuv420p -movflags +faststart public/media/ai-face.mp4
@@ -91,9 +96,7 @@ ffmpeg -i ai-face-source/work/master.mkv -an -c:v libvpx-vp9 -b:v 0 -crf 33 -row
 ffmpeg -ss 0 -i ai-face-source/work/master.mkv -frames:v 1 src/assets/chapters/ai-face-first.png
 ```
 
-`-an` drops the sound. Both files must stay under 1,500,000 bytes (the old 3.25 s loop at these settings was
-165 KB WebM and 277 KB MP4, so 9.5 s should be about 0.5 and 0.8 MB); if one is over, raise the CRF. The script
-and the sheet were tried end to end on a synthetic stand-in (a disc moving on the owner's timings,
-`ai-face-source/synthetic/`): 9.500 s, 228 frames, 680 × 680, no audio, and the ring followed the disc.
+`-an` drops the sound. Both files must stay under 1,500,000 bytes (`node scripts/check-face-loop.mjs` checks size,
+no audio, square, the length against `FACE_LOOP.seconds`, and the poster); if one is over, raise the CRF.
 
 A loop over 5 s that loops on needs a pause button: the chapter has one.
