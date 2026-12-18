@@ -165,12 +165,8 @@ const rows = CUFF_FEATURES.map((f) => {
   import { pinStory } from '@/lib/scroll-story';
   import { ringedParts, stageFor } from '@/lib/cuff-features';
   import { prefersReducedMotion } from '@/lib/motion';
+  import { afterPaint as idle } from '@/lib/idle';
 
-  const idle = (fn: () => void) => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-    if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1500 });
-    else setTimeout(fn, 200);
-  };
   /** A module loaded after first paint, when the browser has a quiet moment, so it stays out of the first load. */
   const later = <T,>(load: () => Promise<T>): Promise<T> => new Promise((resolve, reject) => idle(() => load().then(resolve, reject)));
 

@@ -159,6 +159,21 @@ beforeEach(() => {
     fn();
     return 1;
   });
+  // A page that has painted: afterPaint (src/lib/idle.ts) waits for the first contentful paint before the idle wait.
+  stubGlobal(
+    'PerformanceObserver',
+    class {
+      static supportedEntryTypes = ['paint'];
+      cb: (list: { getEntriesByName(n: string): unknown[] }) => void;
+      constructor(cb: (list: { getEntriesByName(n: string): unknown[] }) => void) {
+        this.cb = cb;
+      }
+      observe() {
+        this.cb({ getEntriesByName: () => [{ name: 'first-contentful-paint' }] });
+      }
+      disconnect() {}
+    },
+  );
   stubGlobal('scrollBy', (_x: number, y: number) => scrolledBy.push(y));
   Object.defineProperty(globalThis, 'innerWidth', { get: () => view.width, configurable: true });
   Object.defineProperty(globalThis, 'innerHeight', { get: () => view.height, configurable: true });

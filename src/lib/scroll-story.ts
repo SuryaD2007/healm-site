@@ -27,6 +27,7 @@
  */
 import { prefersReducedMotion } from './motion.ts';
 import { hasWebGL, lowPower } from './cuff3d/device.ts';
+import { afterPaint } from './idle.ts';
 
 export type StoryMode = 'pinned' | 'static';
 
@@ -94,12 +95,8 @@ export function stepAt(progress: number, steps: number, lead = 0): { step: numbe
   return { step, local: round(Math.min(1, at - step)) };
 }
 
-/** After first paint, when the browser has a quiet moment. */
-function whenIdle(fn: () => void) {
-  const w = globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-  if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1500 });
-  else setTimeout(fn, 200);
-}
+/** After first paint, when the browser has a quiet moment (src/lib/idle.ts). */
+const whenIdle = (fn: () => void) => afterPaint(fn);
 
 interface Trigger {
   start: number;

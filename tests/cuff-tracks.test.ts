@@ -341,6 +341,21 @@ beforeEach(() => {
   webgl = true;
   stubGlobal('matchMedia', (q: string) => ({ matches: q === '(prefers-reduced-motion: reduce)' ? reduced : false }));
   stubGlobal('requestIdleCallback', (fn: () => void) => (fn(), 1));
+  // A page that has painted: afterPaint (src/lib/idle.ts) waits for the first contentful paint before the idle wait.
+  stubGlobal(
+    'PerformanceObserver',
+    class {
+      static supportedEntryTypes = ['paint'];
+      cb: (list: { getEntriesByName(n: string): unknown[] }) => void;
+      constructor(cb: (list: { getEntriesByName(n: string): unknown[] }) => void) {
+        this.cb = cb;
+      }
+      observe() {
+        this.cb({ getEntriesByName: () => [{ name: 'first-contentful-paint' }] });
+      }
+      disconnect() {}
+    },
+  );
   stubGlobal('scrollBy', () => {});
   stubGlobal('innerWidth', 390);
   stubGlobal('innerHeight', 664);

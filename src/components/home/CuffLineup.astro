@@ -105,12 +105,7 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
   import { isFinish, isSize } from '@/lib/cuff3d/options';
   import { prefersReducedMotion } from '@/lib/motion';
   import { whenScrollRests } from '@/lib/scroll-rest';
-
-  const idle = (fn: () => void) => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-    if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1500 });
-    else setTimeout(fn, 200);
-  };
+  import { afterPaint as idle } from '@/lib/idle';
 
   for (const section of document.querySelectorAll<HTMLElement>('[data-lineup]')) {
     // The row is a tab stop only while it scrolls sideways (a phone), not once all three cards fit.

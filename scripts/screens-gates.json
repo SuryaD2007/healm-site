@@ -1,0 +1,94 @@
+{
+  "notes": [
+    "Gates run in Task 12 (December 17, 2026) on the finished first live page: interface-review on the local diff only (base 630b975, the homepage-v4 merge base), audit-ai-design-slop, better-accessibility, accessibility-and-inclusive-design, responsive-and-multi-device and performance-and-perceived-speed. Findings marked pre-existing were not caused by Task 12 and are left for the owner.",
+    "Lighthouse could not run: it is not installed here (which lighthouse: not found), and the task allows no install and no npx. scripts/page-audit.mjs measured the page instead (no Lighthouse scores are claimed).",
+    "Keyboard walk (page-audit, 1440 x 900): every stop shows a focus ring, has a name and is at least 44 px. Accessibility tree: every control named. No sideways scroll at 320, 375 or 390 px.",
+    "The skills used to build each section are read from the plan, CLAUDE.md and the commit messages: each task's own report is in ~/Developer/foreman/reports/, outside this worktree, so they are marked not confirmed."
+  ],
+  "sections": {
+    "PromoBar": {
+      "interface-review": "approve, no findings from this change",
+      "audit-ai-design-slop": "passed: the offer line comes from PRICING.md, no countdown or scarcity",
+      "better-accessibility": "passed",
+      "accessibility-and-inclusive-design": "passed",
+      "responsive-and-multi-device": "passed: wraps to two lines at 390 px",
+      "performance-and-perceived-speed": "passed: frame check"
+    },
+    "HomeHero": {
+      "interface-review": "approve; pre-existing: on desktop the stage shows \"Concept design\" twice, under the render and under the pickers (the image check asks a note for each figure)",
+      "audit-ai-design-slop": "passed with one P2, pre-existing: the doubled \"Concept design\" note",
+      "better-accessibility": "passed: pickers are radio groups with names, 44 px",
+      "accessibility-and-inclusive-design": "passed: Reduce Motion keeps the render, no turn",
+      "responsive-and-multi-device": "passed",
+      "performance-and-perceived-speed": "fixed: the WebGL probe and the 3D now wait for a painted frame (src/lib/idle.ts); first paint 2.4 s to 1.6 s in software WebGL"
+    },
+    "InsideStory": {
+      "interface-review": "approve: now right after the hero (the lifestyle strip is held), both on paper, no seam",
+      "audit-ai-design-slop": "passed; pre-existing P3: on a phone the opened Cuff runs past the card's sides at the last steps",
+      "better-accessibility": "passed: the steps are a list, read in order without the pin",
+      "accessibility-and-inclusive-design": "passed: no pin under Reduce Motion, every part shown",
+      "responsive-and-multi-device": "passed",
+      "performance-and-perceived-speed": "fixed: the live Cuff takes the renderer once the scroll rests (frame check)"
+    },
+    "SickWarningStory": {
+      "interface-review": "approve, no findings from this change",
+      "audit-ai-design-slop": "passed: example numbers are labelled \"Example numbers. Concept design.\"",
+      "better-accessibility": "passed",
+      "accessibility-and-inclusive-design": "passed: no pin under Reduce Motion",
+      "responsive-and-multi-device": "passed",
+      "performance-and-perceived-speed": "passed: frame check"
+    },
+    "CuffTracks": {
+      "interface-review": "approve, no findings from this change",
+      "audit-ai-design-slop": "passed: charts labelled \"Illustrations, not real data.\"; pre-existing P3: on a phone the see-through Cuff runs past the card's sides",
+      "better-accessibility": "passed: the grid's lines show on focus and tap too",
+      "accessibility-and-inclusive-design": "passed: counted numbers at their final values with Reduce Motion on and JavaScript off",
+      "responsive-and-multi-device": "passed",
+      "performance-and-perceived-speed": "passed: frame check, with the 3D hand-over at rest"
+    },
+    "WhatHealmDoes": {
+      "interface-review": "approve, no findings from this change",
+      "audit-ai-design-slop": "passed: the AI face is labelled on the screen",
+      "better-accessibility": "passed: carousel buttons named, the demo's pause button named",
+      "accessibility-and-inclusive-design": "passed: the looping demo has a pause button; Reduce Motion shows the poster and a full ring",
+      "responsive-and-multi-device": "passed: the carousel scrolls inside itself, no page overflow",
+      "performance-and-perceived-speed": "passed: the video loads only near the card"
+    },
+    "CuffLineup": {
+      "interface-review": "approve: the cards keep their renders mid-scroll, the live Cuff comes in at rest",
+      "audit-ai-design-slop": "passed; pre-existing P3: on a phone the Cuff sits small in a tall dark card",
+      "better-accessibility": "passed",
+      "accessibility-and-inclusive-design": "passed",
+      "responsive-and-multi-device": "passed: the row scrolls inside itself",
+      "performance-and-perceived-speed": "passed: frame check"
+    },
+    "Membership": {
+      "interface-review": "approve, no findings from this change",
+      "audit-ai-design-slop": "passed: prices from PRICING.md, no pressure wording",
+      "better-accessibility": "passed",
+      "accessibility-and-inclusive-design": "passed",
+      "responsive-and-multi-device": "passed",
+      "performance-and-perceived-speed": "passed: frame check"
+    },
+    "FaqWaitlist": {
+      "interface-review": "approve, no findings from this change",
+      "audit-ai-design-slop": "passed",
+      "better-accessibility": "passed: the waitlist field has a label",
+      "accessibility-and-inclusive-design": "passed",
+      "responsive-and-multi-device": "passed",
+      "performance-and-perceived-speed": "passed: frame check"
+    }
+  },
+  "flags": {
+    "InsideStory": [
+      { "file": "src/assets/cuff/still-gold-open.png", "why": "not AI-made (rendered from the three.js model), but the opened parts are flat blocks, so it reads as a diagram, not a photo; by design" }
+    ],
+    "CuffTracks": [
+      { "file": "src/assets/cuff/renders/black-sensor.png", "why": "could read as rendered, not shot: the sensor window's two lights are flat mint discs with a soft halo (gold-sensor and silver-sensor the same)" },
+      { "file": "src/assets/cuff/renders/black-display.png", "why": "could read as rendered: depth of field blurs most of the frame, and faint stepped lines show on the band's top edge at full size (gold-display and silver-display blur the same way)" }
+    ],
+    "WhatHealmDoes": [
+      { "file": "src/assets/home/ai-face-scan-poster.png", "why": "AI-generated face, on purpose, and labelled \"AI-generated face for demo\" on the screen; at full size the skin, hair, earrings and chain read clean" }
+    ]
+  }
+}

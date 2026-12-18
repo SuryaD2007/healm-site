@@ -25,6 +25,7 @@ import type { CuffHandle } from '@/lib/cuff3d/stage';
 import { hasWebGL, lowPower } from '@/lib/cuff3d/device';
 import { prefersReducedMotion } from '@/lib/motion';
 import { whenScrollRests } from '@/lib/scroll-rest';
+import { afterPaint } from '@/lib/idle';
 
 interface StillSet {
   avif: string;
@@ -55,11 +56,7 @@ function browserDeps(el: HTMLElement): ClientDeps {
         visible.disconnect();
       };
     },
-    idle(fn) {
-      const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-      if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1500 });
-      else setTimeout(fn, 200);
-    },
+    idle: afterPaint,
     rest: whenScrollRests,
     loadStage: () => import('@/lib/cuff3d/stage'),
     showStill(key: StillKey) {
