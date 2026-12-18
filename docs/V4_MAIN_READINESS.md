@@ -1,7 +1,8 @@
 # Homepage v4 on main: what would fail
 
 - v4 commit tested: `7c09abf` (`foreman/homepage-v4`, a snapshot: v4 tasks were still merging).
-- main commit compared: `6fbed3b`. Merge base: `b40ee4d` (December 14). Main has 83 commits since.
+- main commit compared: `16f0af8` (the commit this task branch is now based on). Merge base: `b40ee4d` (December 14). Main has 86 commits since.
+- Since `6fbed3b` (the main commit this doc was first written against), main added exactly one test, `tests/a11y.test.ts` (in main's `package.json` test list), with its rules in `src/lib/a11y-check.ts` and its doc `docs/A11Y.md`. It is covered below.
 - Written December 18, 2026 by task t-1218-1608-40be (it restarts t-1217-1609-a113).
 
 ## How this was tested
@@ -15,20 +16,21 @@
    (v4's `renders` and `postbuild` scripts kept, v4's two closing steps kept at the end), `CLAUDE.md` got main's
    two new command lines (secrets scan and share image), `src/pages/styleguide.astro` got main's one added
    attribute, `docs/SKILLS.md` was left alone (no check reads it). Then `npm run build` again.
-3. Every `tests/*.test.ts` (71 files) was run on its own with `node --test`, and every `scripts/check-*.mjs`
+3. Every `tests/*.test.ts` (72 files, with `tests/a11y.test.ts` added in a second pass) was run on its own with `node --test`, and every `scripts/check-*.mjs`
    (20 files) on its own, from inside that folder, against its `dist/`. Nothing used the network.
-4. After the first run, three small fixes (six edits) were tried in that throwaway folder only (not committed here), the site
+4. After the first run, small fixes (seven edits; the typed-price one in four files) were tried in that throwaway folder only (not committed here), the site
    was rebuilt and everything re-run. The fixes marked "tried" in the Fix list passed. Nothing in v4 or main was changed.
 
-Totals over all 91 checks: 79 pass, 12 fail, 0 can't tell. The 12 fails are listed below.
+Totals over all 92 checks (72 test files and 20 scripts): 80 pass, 12 fail, 0 can't tell. The 12 fails are listed below.
 Two caveats, neither a "can't tell": `tests/pricing.test.ts` and `scripts/check-pricing-source.mjs` found no Healm
 app repo (`HEALM_REPO` pointed nowhere), so the byte comparison of `vendor/healm/PRICING.md` with the app repo's copy
 printed "skipped" and passed, as it does on GitHub's build; and `npm run check` (`astro check`) was not run.
 
 ## Checks on main that v4 lacks
 
-Tests (23, all in `tests/`, all listed in main's `package.json` test script):
+Tests (24, all in `tests/`, all listed in main's `package.json` test script):
 
+- `tests/a11y.test.ts`: every built `<img>` has an `alt` attribute (empty is fine for a decorative image) and every form `input`, `select` and `textarea` has an accessible label (rules in `src/lib/a11y-check.ts`, notes in `docs/A11Y.md`). Added to main after the first version of this doc.
 - `tests/asset-refs.test.ts`: every local asset a built page points at exists in `dist/`.
 - `tests/claude-commands.test.ts`: every npm script is named in `CLAUDE.md` as `npm run <name>`, every npm command it names exists, and its safety lines stay.
 - `tests/contrast.test.ts`: WCAG contrast of the site's text colors, read from `src/styles/tokens.css`.
@@ -72,11 +74,12 @@ Checks v4 has that main also changed: `tests/media.test.ts` and `tests/v3.test.t
 
 ## Checks on main that v4 would fail
 
-Result per check, from running it on the merged tree described above (before any fix). First the 23 + 6 checks v4 lacks,
+Result per check, from running it on the merged tree described above (before any fix). First the 24 + 6 checks v4 lacks,
 then the two v4 has that main changed, then three that v4 already has and that fail only because of files coming from main.
 
 | Check | Result | Where and why |
 | --- | --- | --- |
+| `tests/a11y.test.ts` | pass | 9 of 9 cases pass on the rebuilt merged tree: every `<img>` has `alt` and every form control has a label on all 8 pages. Its helper `src/lib/a11y-check.ts:20` is what trips the typed-price rule in the `scripts/check-words.mjs` row below. |
 | `tests/asset-refs.test.ts` | pass | |
 | `tests/claude-commands.test.ts` | fail | v4 `package.json:13` adds the script `postbuild`; `CLAUDE.md` says "through `postbuild`" in prose but never writes `npm run postbuild`, which the test looks for. (v4's other new script, `renders`, is named in `CLAUDE.md` and passes. Main's lines for `secrets:scan` and `share-image` arrive with the merge.) |
 | `tests/contrast.test.ts` | pass | |
@@ -103,28 +106,28 @@ then the two v4 has that main changed, then three that v4 already has and that f
 | `tests/media.test.ts` (v4 has it, main changed it) | pass | |
 | `tests/v3.test.ts` (v4 has it, main changed it) | pass | |
 | `tests/face-scan-demo.test.ts` (v4's own) | fail | Its two `check-words` cases (`:549` and `:614`) fail for the typed-price reason in the `scripts/check-words.mjs` row. They pass once that is fixed. |
-| `tests/prices.test.ts` (v4's own) | fail | The "no price typed in `src/`" test finds the same three places as the `scripts/check-words.mjs` row. |
+| `tests/prices.test.ts` (v4's own) | fail | The "no price typed in `src/`" test finds the same four places as the `scripts/check-words.mjs` row: `src/lib/a11y-check.ts:20`, `src/lib/image-sizes.ts:20`, `src/lib/names.ts:15` and `src/lib/safe-html.ts:9`. |
 | `scripts/check-face-loop.mjs` | pass | |
 | `scripts/check-image-sizes.mjs` | fail | `index.html` has 5 images with no `loading` attribute (limit 2). Three are the finish swatches at `src/components/home/HomeHero.astro:191-197` (`fetchpriority="low"`, no `loading`), one is the hero's empty swap image at `HomeHero.astro:164`, one is the hero Cuff still. |
 | `scripts/check-names.mjs` | pass | |
 | `scripts/check-page-weight.mjs` | fail | 13 findings on 8 pages (bytes on disk against budget). `index.html`: page 180,493 (102,400), assets 170,781 (157,696), lazy 333,435 (304,128), media 822,930 (630,784; the 822,930-byte `ai-face-scan.webm`). `investors`, `press`, `privacy`, `support`, `terms`: assets 83,494 (67,584) each, because the one shared stylesheet is 62,146 bytes (main's build measured 54,273 for the same pages, font included). `share-card.html`: assets 92,194 (78,848). `styleguide.html`: page 65,963 (57,344), assets 96,698 (78,848), lazy 168,871 (11,264). `src/pages/index.astro:23` imports the new `src/styles/home.css`, but only the index imports it, so why every page's stylesheet grew was not traced. |
 | `scripts/check-placeholders.mjs` | pass | |
 | `scripts/check-safe-html.mjs` | pass | |
-| `scripts/check-words.mjs` (v4 has it, v4 changed it) | fail | v4's new rule "no price typed in `src/`" (a dollar sign followed by a digit) trips on three regex replacement strings in main's new helper files: `src/lib/image-sizes.ts:20`, `src/lib/names.ts:15` and `src/lib/safe-html.ts:9` (each has the two group references in its `.replace(..., '...')` call). Built pages themselves pass the words check. |
+| `scripts/check-words.mjs` (v4 has it, v4 changed it) | fail | v4's new rule "no price typed in `src/`" (a dollar sign followed by a digit) trips on four regex replacement strings in main's new helper files: `src/lib/a11y-check.ts:20`, `src/lib/image-sizes.ts:20`, `src/lib/names.ts:15` and `src/lib/safe-html.ts:9` (each has the two group references in its `.replace(..., '...')` call). Built pages themselves pass the words check. |
 
 Every other check passed on the merged tree: the other 44 test files and 13 after-build scripts that v4 already has
 (`scripts/check-bundle.mjs`, `check-cuff-images.mjs`, `check-dist.mjs`, `check-contact.mjs`, `check-footnotes.mjs`,
 `check-future.mjs`, `check-head.mjs`, `check-hidden-links.mjs`, `check-legal.mjs`, `check-press-kit.mjs`,
 `check-pricing-source.mjs` (skipped, see above), `check-store.mjs`, `check-third-party.mjs`).
 
-Counts by row of the table above: 34 rows, 22 pass, 12 fail, 0 can't tell.
+Counts by row of the table above: 35 rows, 23 pass, 12 fail, 0 can't tell.
 
 ## Merge conflicts
 
 From a trial merge of `foreman/homepage-v4` into main (on a throwaway branch, aborted afterwards). Files both sides
 changed since the merge base `b40ee4d`:
 
-- `package.json`: **conflict.** Both sides edited the single long `"test"` line (main added 23 tests, v4 added 21 tests and a trailing `&& node scripts/check-pricing-source.mjs && node scripts/check-cuff-images.mjs`), and v4 added the `postbuild` and `renders` scripts next to it. Resolve by keeping every test from both lists and v4's two closing steps; `tests/test-list.test.ts` then passes. The lockfile and dependencies are unchanged on both sides.
+- `package.json`: **conflict.** Both sides edited the single long `"test"` line (main added 24 tests, v4 added 21 tests and a trailing `&& node scripts/check-pricing-source.mjs && node scripts/check-cuff-images.mjs`), and v4 added the `postbuild` and `renders` scripts next to it. Resolve by keeping every test from both lists and v4's two closing steps; `tests/test-list.test.ts` then passes. The lockfile and dependencies are unchanged on both sides.
 - `CLAUDE.md`: merged cleanly (different paragraphs: main added the check-script lines and the skills section, v4 added the 3D Cuff, prices and `check-cuff-images` lines). Needs one more line for `npm run postbuild` (Fix list 2). The privacy-path safety line is intact in both.
 - `docs/SKILLS.md`: merged cleanly.
 - `src/pages/styleguide.astro`: merged cleanly (main added `decoding="async"` to one badge image; v4 added two Cuff sections elsewhere in the file).
@@ -138,7 +141,7 @@ In the order to do them. Items marked "tried" were applied in the throwaway fold
 
 1. Merge `package.json`: union of both test lists, keep `postbuild` and `renders`, keep `&& node scripts/check-pricing-source.mjs && node scripts/check-cuff-images.mjs` at the end. This is the only textual conflict.
 2. `CLAUDE.md`: add one short line that writes `npm run postbuild` (it runs `scripts/check-cuff-images.mjs` after each build). Fixes `tests/claude-commands.test.ts`. Not tried (it is one line; the other two missing lines come from main in the merge).
-3. In main's `src/lib/image-sizes.ts:20`, `src/lib/names.ts:15` and `src/lib/safe-html.ts:9`, replace the `'...'` replacement string with a function that returns the open and close tags, for example `(_all, open, _tag, close) => open + close`, so no dollar-and-digit text remains in `src/`. Fixes `scripts/check-words.mjs`, `tests/prices.test.ts` and the two `tests/face-scan-demo.test.ts` cases. Tried.
+3. In main's four helper files `src/lib/a11y-check.ts:20`, `src/lib/image-sizes.ts:20`, `src/lib/names.ts:15` and `src/lib/safe-html.ts:9`, replace the `'...'` replacement string with a function that returns the open and close tags, for example `(_all, open, _tag, close) => open + close`, so no dollar-and-digit text remains in `src/`. Fixes `scripts/check-words.mjs`, `tests/prices.test.ts` and the two `tests/face-scan-demo.test.ts` cases. Tried on all four files: with `a11y-check.ts` still unfixed, `scripts/check-words.mjs` printed exactly the two findings for `src/lib/a11y-check.ts:20`; after the fourth fix it prints "ok: 8 pages", and `tests/a11y.test.ts`, `tests/prices.test.ts` and `tests/face-scan-demo.test.ts` pass.
 4. `format: 'jpeg'` to `format: 'jpg'` at `src/components/home/HomeHero.astro:72` and `src/components/home/CuffPicture.astro:60`. Fixes `tests/dist-files.test.ts`. Tried (all 14 files now end in `.jpg`; `scripts/check-cuff-images.mjs` and the Cuff image tests still pass).
 5. Add `loading="lazy"` to the three swatch images at `src/components/home/HomeHero.astro:191-197`. That leaves two eager images (the limit). Fixes `scripts/check-image-sizes.mjs`. Tried.
 6. `src/components/home/FaceScanDemo.astro:87`: give the `<video>` a `poster` (the same file the `<picture>` above it shows), and change `tests/face-scan-demo.test.ts:446` to expect it; or exempt this video in `tests/video-tags.test.ts`. Needs the owner's pick (open question 2). Fixes `tests/video-tags.test.ts`. Not tried.
