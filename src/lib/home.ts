@@ -6,9 +6,10 @@
  * feature it leads with.
  *
  * HOME_SECTIONS is the live page (the plan's "The first live version", the owner, December 16, 2026; Task 12): the
- * owner's order without the sections that are not built yet, so no placeholder ships. Built for students and How the
- * Cuff knows came in with Task 10. HELD_SECTIONS come back, each in its place in OWNER_ORDER, with their own tasks
- * after launch: the lifestyle strip (Tasks 15 and 17). Its component file stays in src/components/home/ for them.
+ * owner's order without the sections that are not built yet, so no placeholder ships. HELD_SECTIONS come back, each
+ * in its place in OWNER_ORDER, with their own tasks. All have: Built for students and How the Cuff knows came in with
+ * Task 10, and the lifestyle strip after the hero with Task 17 (its photos from Task 15). A section held again later
+ * keeps its component file in src/components/home/ for its task.
  *
  * Each section is a component in src/components/home/ whose root element carries data-home="<name>", and each has its
  * own "## <name>" section in docs/COPY.md. src/pages/index.astro renders HOME_SECTIONS in this order inside
@@ -29,13 +30,14 @@ export const OWNER_ORDER = [
   'FaqWaitlist',
 ] as const;
 
-/** Out of the live page until their tasks land after launch (Task 12). */
-export const HELD_SECTIONS = ['LifestyleStrip'] as const;
+/** Out of the live page until their tasks land after launch (Task 12). None now: Tasks 10 and 17 brought them back. */
+export const HELD_SECTIONS: readonly (typeof OWNER_ORDER)[number][] = [];
 
 /** The live page, in the owner's order. */
 export const HOME_SECTIONS = [
   'PromoBar',
   'HomeHero',
+  'LifestyleStrip',
   'InsideStory',
   'SickWarningStory',
   'CuffTracks',

@@ -1,16 +1,18 @@
 ---
 /**
- * The home page, homepage v4 (docs/superpowers/plans/2026-12-14-homepage-v4.md): the live version's eleven sections
+ * The home page, homepage v4 (docs/superpowers/plans/2026-12-14-homepage-v4.md): the live version's twelve sections
  * in the owner's order (HOME_SECTIONS in src/lib/home.ts), each its own component in src/components/home/, inside
- * <main id="main">. The night hero dissolves into the light page (src/styles/home.css). The one section not built yet
- * (the lifestyle strip: HELD_SECTIONS) stays out until its tasks land after launch, so no placeholder ships (Task 12).
- * tests/home-shell.test.ts holds the order.
+ * <main id="main">. The night hero dissolves into the light page (src/styles/home.css), which the lifestyle strip
+ * starts (Task 17). Task 12 held the sections not built yet (HELD_SECTIONS), so no placeholder ships; Task 10 brought
+ * back Built for students and How the Cuff knows, and Task 17 the lifestyle strip. tests/home-shell.test.ts holds the
+ * order.
  */
 import Base from '@/layouts/Base.astro';
 import SiteHeader from '@/components/SiteHeader.astro';
 import SiteFooter from '@/components/SiteFooter.astro';
 import PromoBar from '@/components/home/PromoBar.astro';
 import HomeHero from '@/components/home/HomeHero.astro';
+import LifestyleStrip from '@/components/home/LifestyleStrip.astro';
 import InsideStory from '@/components/home/InsideStory.astro';
 import SickWarningStory from '@/components/home/SickWarningStory.astro';
 import CuffTracks from '@/components/home/CuffTracks.astro';
@@ -52,6 +54,7 @@ const structured = [
   <main id="main">
     <PromoBar />
     <HomeHero />
+    <LifestyleStrip />
     <InsideStory />
     <SickWarningStory />
     <CuffTracks />

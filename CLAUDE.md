@@ -21,6 +21,8 @@ path because the App Store links to it. Edit it in place only; never move, renam
 - Commands: `npm run dev` (Astro 7 runs it as a daemon: `npx astro dev stop` / `status` / `logs`),
   `npm run build`, `npm run check`, `npm run poster` (with the dev server running).
 - Bundle check: `npm run build && node scripts/check-bundle.mjs` fails if three.js loads before first paint or the eager JS passes its gzip budget.
+  Vite's dependency preload lists are off for the browser build (`noDependencyPreload` in astro.config.mjs): every
+  lazy import waits for first paint anyway, and the lists cost the home page about 0.75 KB of that budget.
 - The hero's 3D: `src/three/head.ts` builds a generic bust from simple shapes and samples it as scan lines
   (seeded, so it is the same every time); `src/three/HeadScene.tsx` draws it; `src/scripts/hero.ts` decides
   when to load it. Change anything that affects the first frame (shape, camera, light, point size), then run
