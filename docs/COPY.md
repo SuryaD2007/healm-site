@@ -5,9 +5,9 @@ Built on its own branch and shown to the owner before anything goes live.
 
 The home page is twelve sections, each a component in `src/components/home/`, in the owner's order
 (`src/lib/home.ts`). Each has its own section below, named after its component, and the task that builds a section
-writes its words there and nowhere else. The page shows ten of them: ## Students and ## HowItKnows are held until
-their tasks land after launch (`HELD_SECTIONS`, Task 12), so their words below are not on the page yet. The lifestyle
-strip came back after the hero with Task 17. `tests/copy-sync.test.ts` checks that every heading and every visible line
+writes its words there and nowhere else. The live version shows all twelve: Task 12 held the sections not built yet
+(`HELD_SECTIONS`), Task 10 brought back Built for students and How the Cuff knows, and Task 17 brought back the
+lifestyle strip after the hero. `tests/copy-sync.test.ts` checks that every heading and every visible line
 of the built home page is in its own section here (on a build newer than the sources), and that every question and
 answer in `src/lib/faqs.ts` is in ## FaqWaitlist.
 
@@ -391,19 +391,63 @@ anything.
 
 ## Students
 
-Held until after launch (Task 12): not on the first live page. It comes back with Task 10.
+Who Healm starts with (Task 10). The words live in `src/lib/students.ts`. UT Austin is named as where Healm starts,
+never as a backer: no logo, no picture, and nothing that reads as an endorsement, a partnership or approval. No
+counts, stats or quotes. Student Pro is Membership's line, word for word, with its "Coming at launch" label and its
+price from `src/lib/pricing.ts`. No button: the waitlist is the next button down the page.
 
-Task 10 writes these words. The brief: "UT Austin first" and "Founding members shape the product", with no logo and
-nothing that implies UT Austin endorses or partners with Healm.
+**Heading:** Built for students
+
+**Line:** Early classes, late nights, exam weeks and a sleep schedule that never sits still. Healm is built by a
+student, for that life.
+
+**The points, in order:**
+
+1. **UT Austin first**
+   Healm is built by a UT Austin student, so it starts on that campus, with people who keep the same hours.
+2. **Founding members shape the product**
+   Join early and tell us what your week needs: founding members help decide what Healm builds next.
+
+**Label:** Coming at launch. Student Pro: Pro for students, at `formatUsd(pricing.student.monthlyCents)` a month.
+
+**Note:** Healm is independent: no university runs it.
 
 ---
 
 ## HowItKnows
 
-Held until after launch (Task 12): not on the first live page. It comes back with Task 10.
+How the Cuff reads your pulse and breathing, in three beats told as you scroll (Task 10). The words and the drawings'
+numbers live in `src/lib/how-it-knows.ts`. With Reduce Motion, no WebGL, a low-power phone or no JavaScript, the three
+beats are three static, labelled panels. The Cuff is not launched: the section is a `data-future` block. Wellness
+words only: the Cuff follows your pulse and breathing; it never finds, names or scores a condition.
 
-Task 10 writes these words. The brief: three beats, in our own words: a green light shines into the skin; every
-heartbeat is timed; breathing is read from the small gaps between beats. Labelled Coming 2027.
+**Heading:** How the Cuff knows
+
+**Line:** A little light, careful timing and your body’s own rhythm: that’s how the Cuff follows your pulse and
+breathing from your wrist.
+
+**Label:** Coming 2027. Renders are concept designs.
+
+**The beats, in order:**
+
+1. **A green light shines into the skin**
+   With each beat, a little more blood passes under the light and soaks some of it up, so less bounces back.
+2. **Every heartbeat is timed**
+   The Cuff marks the peak of each pulse and the time from one beat to the next.
+3. **Breathing is read from the small gaps between beats**
+   Your heart quickens a touch as you breathe in and eases as you breathe out, so the gaps follow each breath.
+
+**Under each drawing:** Illustration, not a real reading.
+
+**The drawings** (line work on a night panel, no words inside; each has its own description for screen readers):
+
+- The light: a green light on the underside of the band shines into the skin, and curves of light bounce back up to a
+  sensor beside it.
+- The timing: a pulse wave with a mark on the peak of each beat, and the time between two beats bracketed below.
+- The breath: a row of heartbeats whose gaps narrow and widen, and below them a slow wave, rising and falling twice,
+  that traces two breaths.
+
+**Note:** Healm turns these readings into wellness information, not a diagnosis.
 
 ---
 

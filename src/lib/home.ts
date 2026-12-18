@@ -5,11 +5,11 @@
  * The lifestyle strip carries the dark hero into the light page; What the Cuff tracks follows Sick Warning, the
  * feature it leads with.
  *
- * HOME_SECTIONS is the first live page (the plan's "The first live version", the owner, December 16, 2026; Task 12):
- * the owner's order without the sections that are not built yet, so no placeholder ships. HELD_SECTIONS come back,
- * each in its place in OWNER_ORDER, with their own tasks after launch: Built for students and How the Cuff knows
- * (Task 10). Their component files stay in src/components/home/ for those tasks. The lifestyle strip came back after
- * the hero with Task 17 (its photos from Task 15).
+ * HOME_SECTIONS is the live page (the plan's "The first live version", the owner, December 16, 2026; Task 12): the
+ * owner's order without the sections that are not built yet, so no placeholder ships. HELD_SECTIONS come back, each
+ * in its place in OWNER_ORDER, with their own tasks. All have: Built for students and How the Cuff knows came in with
+ * Task 10, and the lifestyle strip after the hero with Task 17 (its photos from Task 15). A section held again later
+ * keeps its component file in src/components/home/ for its task.
  *
  * Each section is a component in src/components/home/ whose root element carries data-home="<name>", and each has its
  * own "## <name>" section in docs/COPY.md. src/pages/index.astro renders HOME_SECTIONS in this order inside
@@ -30,10 +30,10 @@ export const OWNER_ORDER = [
   'FaqWaitlist',
 ] as const;
 
-/** Out of the first live page until their tasks land after launch (Task 12). */
-export const HELD_SECTIONS = ['Students', 'HowItKnows'] as const;
+/** Out of the live page until their tasks land after launch (Task 12). None now: Tasks 10 and 17 brought them back. */
+export const HELD_SECTIONS: readonly (typeof OWNER_ORDER)[number][] = [];
 
-/** The first live page, in the owner's order. */
+/** The live page, in the owner's order. */
 export const HOME_SECTIONS = [
   'PromoBar',
   'HomeHero',
@@ -44,6 +44,8 @@ export const HOME_SECTIONS = [
   'WhatHealmDoes',
   'CuffLineup',
   'Membership',
+  'Students',
+  'HowItKnows',
   'FaqWaitlist',
 ] as const;
 
