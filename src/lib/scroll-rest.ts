@@ -16,8 +16,8 @@
 /** How long the page must be still: long enough to see the scroll has stopped, short enough not to feel late. */
 export const REST_MS = 150;
 /**
- * And how many animation frames must go by with no scroll (where the clock has frames: the page's
- * requestAnimationFrame). A phone that can't keep up draws a frame every 150 ms or more in the middle of a scroll, so
+ * And how many new frames must be drawn after that with no scroll (where the clock sees frames: the page's animation
+ * timeline, which moves on once a frame; nothing is animated or scheduled per frame). A phone that can't keep up draws a frame every 150 ms or more in the middle of a scroll, so
  * time alone takes a slow frame for a stop and wakes the 3D mid-scroll (the Task 12 follow-up found it in
  * scripts/frame-check.mjs on a busy machine: a 100 to 600 ms task). A scroll shows by the next frame, so frames going
  * by with none means the page has really stopped, however slow its frames.
@@ -27,9 +27,15 @@ export const REST_FRAMES = 3;
 export interface Clock {
   now(): number;
   later(fn: () => void, ms: number): void;
-  /** The next animation frame (requestAnimationFrame). Without it, REST_MS alone decides. */
-  frame?(fn: () => void): void;
+  /**
+   * The time of the last frame the page drew (document.timeline.currentTime: it moves on once a frame), or null.
+   * Without it, REST_MS alone decides.
+   */
+  frameTime?(): number | null;
 }
+
+/** How often the frames are looked at once the time is up: about a frame at 60 Hz. */
+const FRAME_POLL_MS = 16;
 
 export function restWatcher(clock: Clock) {
   let last = Number.NEGATIVE_INFINITY;
@@ -41,27 +47,33 @@ export function restWatcher(clock: Clock) {
       scrolls++;
     },
     /**
-     * Runs `fn` once the page has not scrolled for REST_MS and, with frames, for REST_FRAMES frames in a row after
-     * that: at once if it has never scrolled.
+     * Runs `fn` once the page has not scrolled for REST_MS and, where the clock sees frames, REST_FRAMES new frames
+     * have been drawn after that with no scroll: at once if it has never scrolled.
      */
     whenRested(fn: () => void) {
-      let quietFrames = 0;
       let seen = scrolls;
+      let frame: number | null = null;
+      let quietFrames = 0;
       const check = () => {
         if (scrolls !== seen) {
           seen = scrolls;
           quietFrames = 0;
+          frame = null;
         }
         const quiet = clock.now() - last;
+        const drawn = clock.frameTime?.() ?? null;
         if (quiet < REST_MS) {
-          quietFrames = 0;
           clock.later(check, REST_MS - quiet);
-        } else if (!clock.frame || quietFrames >= REST_FRAMES || last === Number.NEGATIVE_INFINITY) {
-          fn();
-        } else {
-          quietFrames++;
-          clock.frame(check);
+          return;
         }
+        if (drawn === null || last === Number.NEGATIVE_INFINITY) {
+          fn();
+          return;
+        }
+        if (frame !== null && drawn !== frame) quietFrames++;
+        frame = drawn;
+        if (quietFrames >= REST_FRAMES) fn();
+        else clock.later(check, FRAME_POLL_MS);
       };
       check();
     },
@@ -72,10 +84,14 @@ let page: ReturnType<typeof restWatcher> | null = null;
 
 function pageWatcher() {
   if (!page) {
+    const timeline = document.timeline as { currentTime: number | { value: number } | null } | undefined;
     const watcher = restWatcher({
       now: () => performance.now(),
       later: (fn, ms) => void setTimeout(fn, ms),
-      frame: (fn) => void requestAnimationFrame(() => fn()),
+      frameTime: () => {
+        const t = timeline?.currentTime;
+        return t == null ? null : typeof t === 'number' ? t : t.value;
+      },
     });
     document.addEventListener('scroll', () => watcher.scrolled(), { capture: true, passive: true });
     page = watcher;

@@ -67,20 +67,20 @@ test('several waiting pieces of work all run at the rest, in order', () => {
 });
 
 /**
- * A browser-like clock: animation frames every `period` ms. At each frame, as in a browser, the scroll events for the
- * last frame's scrolling fire first (`each`, the page's scroll steps), then the requestAnimationFrame callbacks.
+ * A browser-like clock: frames every `period` ms. At each frame, as in a browser, the scroll events for the last
+ * frame's scrolling fire (`each`, the page's scroll steps), and the animation timeline moves on to the frame's time.
  */
 function frameClock(period: number) {
   let now = 1000;
   const timers: { at: number; fn: () => void }[] = [];
-  let frames: (() => void)[] = [];
+  let drawn = now;
   let nextFrame = now + period;
   let onFrame = () => {};
   return {
     clock: {
       now: () => now,
       later: (fn: () => void, ms: number) => void timers.push({ at: now + ms, fn }),
-      frame: (fn: () => void) => void frames.push(fn),
+      frameTime: () => drawn,
     },
     each(fn: () => void) {
       onFrame = fn;
@@ -99,9 +99,7 @@ function frameClock(period: number) {
         } else {
           nextFrame += period;
           onFrame();
-          const run = frames;
-          frames = [];
-          for (const f of run) f();
+          drawn = now;
         }
       }
       now = until;
