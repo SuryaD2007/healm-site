@@ -3,7 +3,8 @@
     "Gates run in Task 12 (December 17, 2026) on the finished first live page: interface-review on the local diff only (base 630b975, the homepage-v4 merge base), audit-ai-design-slop, better-accessibility, accessibility-and-inclusive-design, responsive-and-multi-device and performance-and-perceived-speed. Findings marked pre-existing were not caused by Task 12 and are left for the owner.",
     "Lighthouse could not run: it is not installed here (which lighthouse: not found), and the task allows no install and no npx. scripts/page-audit.mjs measured the page instead (no Lighthouse scores are claimed).",
     "Keyboard walk (page-audit, 1440 x 900): every stop shows a focus ring, has a name and is at least 44 px. Accessibility tree: every control named. No sideways scroll at 320, 375 or 390 px.",
-    "The skills used to build each section are read from the plan, CLAUDE.md and the commit messages: each task's own report is in ~/Developer/foreman/reports/, outside this worktree, so they are marked not confirmed."
+    "The skills used to build each section are read from the plan, CLAUDE.md and the commit messages: each task's own report is in ~/Developer/foreman/reports/, outside this worktree, so they are marked not confirmed.",
+    "Task 12 follow-up (December 17, 2026): the four pre-existing findings are fixed and checked. scripts/page-audit.mjs (cards) now measures every Cuff card at 390 x 844 with the 3D live (no canvas or stage still wider than its card, the Cuff's pixels off the card's sides, the Cuff at least 60% of a card of its own) and one \"Concept design\" note per Cuff at 390 and 1440 px; tests/cuff-framing.test.ts projects the model through the stage's framing, closed to fully open. Both failed first on the old build and pass now."
   ],
   "sections": {
     "PromoBar": {
@@ -15,8 +16,8 @@
       "performance-and-perceived-speed": "passed: frame check"
     },
     "HomeHero": {
-      "interface-review": "approve; pre-existing: on desktop the stage shows \"Concept design\" twice, under the render and under the pickers (the image check asks a note for each figure)",
-      "audit-ai-design-slop": "passed with one P2, pre-existing: the doubled \"Concept design\" note",
+      "interface-review": "approve; fixed: the stage showed \"Concept design\" twice (under the render and under the pickers). The render and the pickers are now one figure with one note under both, on phone and desktop (page-audit notes check)",
+      "audit-ai-design-slop": "passed; fixed: the doubled \"Concept design\" note",
       "better-accessibility": "passed: pickers are radio groups with names, 44 px",
       "accessibility-and-inclusive-design": "passed: Reduce Motion keeps the render, no turn",
       "responsive-and-multi-device": "passed",
@@ -24,7 +25,7 @@
     },
     "InsideStory": {
       "interface-review": "approve: now right after the hero (the lifestyle strip is held), both on paper, no seam",
-      "audit-ai-design-slop": "passed; pre-existing P3: on a phone the opened Cuff runs past the card's sides at the last steps",
+      "audit-ai-design-slop": "passed; fixed: on a phone (and desktop) the opened Cuff ran past the card's sides at the last steps. The open pose is pulled back so the whole opened band keeps about 5% clear of the frame at every width, and the opened still is re-rendered to match (tests/cuff-framing.test.ts, page-audit cards check)",
       "better-accessibility": "passed: the steps are a list, read in order without the pin",
       "accessibility-and-inclusive-design": "passed: no pin under Reduce Motion, every part shown",
       "responsive-and-multi-device": "passed",
@@ -40,7 +41,7 @@
     },
     "CuffTracks": {
       "interface-review": "approve, no findings from this change",
-      "audit-ai-design-slop": "passed: charts labelled \"Illustrations, not real data.\"; pre-existing P3: on a phone the see-through Cuff runs past the card's sides",
+      "audit-ai-design-slop": "passed: charts labelled \"Illustrations, not real data.\"; fixed: on a phone the see-through Cuff ran past the card's sides (drawn 150% of the card). Now a 5:4 night card with the Cuff exactly as wide as it, the band 7% clear of each side (page-audit cards check)",
       "better-accessibility": "passed: the grid's lines show on focus and tap too",
       "accessibility-and-inclusive-design": "passed: counted numbers at their final values with Reduce Motion on and JavaScript off",
       "responsive-and-multi-device": "passed",
@@ -56,7 +57,7 @@
     },
     "CuffLineup": {
       "interface-review": "approve: the cards keep their renders mid-scroll, the live Cuff comes in at rest",
-      "audit-ai-design-slop": "passed; pre-existing P3: on a phone the Cuff sits small in a tall dark card",
+      "audit-ai-design-slop": "passed; fixed: on a phone the Cuff sat small in a tall dark card (about 43% of its width). Under 900 px the render and the live Cuff are drawn 1.5 times closer in the same 4:5 card, about 64 to 78% of its width (page-audit cards check)",
       "better-accessibility": "passed",
       "accessibility-and-inclusive-design": "passed",
       "responsive-and-multi-device": "passed: the row scrolls inside itself",
@@ -81,14 +82,26 @@
   },
   "flags": {
     "InsideStory": [
-      { "file": "src/assets/cuff/still-gold-open.png", "why": "not AI-made (rendered from the three.js model), but the opened parts are flat blocks, so it reads as a diagram, not a photo; by design" }
+      {
+        "file": "src/assets/cuff/still-gold-open.png",
+        "why": "not AI-made (rendered from the three.js model), but the opened parts are flat blocks, so it reads as a diagram, not a photo; by design"
+      }
     ],
     "CuffTracks": [
-      { "file": "src/assets/cuff/renders/black-sensor.png", "why": "could read as rendered, not shot: the sensor window's two lights are flat mint discs with a soft halo (gold-sensor and silver-sensor the same)" },
-      { "file": "src/assets/cuff/renders/black-display.png", "why": "could read as rendered: depth of field blurs most of the frame, and faint stepped lines show on the band's top edge at full size (gold-display and silver-display blur the same way)" }
+      {
+        "file": "src/assets/cuff/renders/black-sensor.png",
+        "why": "could read as rendered, not shot: the sensor window's two lights are flat mint discs with a soft halo (gold-sensor and silver-sensor the same)"
+      },
+      {
+        "file": "src/assets/cuff/renders/black-display.png",
+        "why": "could read as rendered: depth of field blurs most of the frame, and faint stepped lines show on the band's top edge at full size (gold-display and silver-display blur the same way)"
+      }
     ],
     "WhatHealmDoes": [
-      { "file": "src/assets/home/ai-face-scan-poster.png", "why": "AI-generated face, on purpose, and labelled \"AI-generated face for demo\" on the screen; at full size the skin, hair, earrings and chain read clean" }
+      {
+        "file": "src/assets/home/ai-face-scan-poster.png",
+        "why": "AI-generated face, on purpose, and labelled \"AI-generated face for demo\" on the screen; at full size the skin, hair, earrings and chain read clean"
+      }
     ]
   }
 }
