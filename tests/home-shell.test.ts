@@ -167,9 +167,9 @@ const WRITTEN_ORDER = [
   'FaqWaitlist', // FAQ and waitlist
 ];
 // The first live version (the plan's "The first live version", the owner, December 16, 2026; Task 12): the sections
-// that are not built yet stay out of the page until their tasks land after launch (Task 17 the lifestyle strip,
-// Task 10 Built for students and How the Cuff knows), so no placeholder ships.
-const WRITTEN_HELD = ['LifestyleStrip', 'Students', 'HowItKnows'];
+// that are not built yet stay out of the page until their tasks land after launch, so no placeholder ships. Task 10
+// brought back Built for students and How the Cuff knows; the lifestyle strip waits for Task 17.
+const WRITTEN_HELD = ['LifestyleStrip'];
 const WRITTEN_FIRST_LIVE = [
   'PromoBar',
   'HomeHero',
@@ -179,6 +179,8 @@ const WRITTEN_FIRST_LIVE = [
   'WhatHealmDoes',
   'CuffLineup',
   'Membership',
+  'Students',
+  'HowItKnows',
   'FaqWaitlist',
 ];
 test('the owner order: the lifestyle strip after the hero, What the Cuff tracks after Sick Warning', () => {
@@ -206,9 +208,10 @@ test('order: catches a swapped section, an extra element, an old chapter and a h
   assert.equal(orderProblems(page(`${tags.join('')}<p>Hi</p>`)).length, 2);
   assert.equal(orderProblems(page(tags.join(''), "import Faq from '@/components/Faq.astro';")).length, 1);
   assert.deepEqual(orderProblems('<div></div>'), ['no <main id="main">']);
-  const held = "import Students from '@/components/home/Students.astro';";
-  assert.deepEqual(orderProblems(page(tags.join(''), held)), ['Students is held until after launch, but still imported']);
-  assert.equal(orderProblems(page([...tags, '<Students />'].join(''), held)).length, 2);
+  // The lifestyle strip is the one section still held (Task 17).
+  const held = "import LifestyleStrip from '@/components/home/LifestyleStrip.astro';";
+  assert.deepEqual(orderProblems(page(tags.join(''), held)), ['LifestyleStrip is held until after launch, but still imported']);
+  assert.equal(orderProblems(page([...tags, '<LifestyleStrip />'].join(''), held)).length, 2);
 });
 
 /**
@@ -234,7 +237,7 @@ test('every home section has its component, and its root carries data-home', () 
 });
 test('parts: a shared part and a held section pass, a forgotten section fails', () => {
   assert.deepEqual(partProblems([['src/components/home/CuffStage.astro', '---\n---\n<healm-cuff-stage><figure></figure></healm-cuff-stage>']]), []);
-  assert.deepEqual(partProblems([['src/components/home/Students.astro', '---\n---\n<section data-home="Students"></section>']]), []);
+  assert.deepEqual(partProblems([['src/components/home/LifestyleStrip.astro', '---\n---\n<section data-home="LifestyleStrip"></section>']]), []);
   assert.equal(partProblems([['src/components/home/Press.astro', '---\n---\n<section data-home="Press"></section>']]).length, 1);
 });
 test('root: catches a missing data-home, and skips the frontmatter, comments and styles', () => {
