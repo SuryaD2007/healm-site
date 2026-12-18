@@ -384,6 +384,7 @@ function lineup(over: Partial<LineupDeps> = {}) {
     webgl: () => true,
     lowPower: () => false,
     idle: (fn) => fn(),
+    rest: (fn) => fn(),
     frames: (fn) => seen.frames.push(fn),
     createStage: () => asEl(stageNode),
     async loadStage() {
@@ -536,6 +537,33 @@ test('a desktop row, all three in full view: the stage goes to the middle card',
   l.control.dispose();
 });
 
+test('mid-scroll the cards keep their renders; the live Cuff comes to the card in view once the scroll rests', async () => {
+  // Mounting or moving the live Cuff is a long task on a phone, so it waits for the page (or the row) to stop
+  // scrolling (src/lib/scroll-rest.ts; Task 12). A card passed by before the rest never gets it.
+  const waiting: (() => void)[] = [];
+  const rest = () => waiting.splice(0).forEach((fn) => fn());
+  const l = lineup({ rest: (fn) => void waiting.push(fn) });
+  l.near();
+  await settle();
+  l.see({ slim: 1, pro: 0.12 });
+  await settle();
+  assert.deepEqual(l.holder(), [], 'in view mid-scroll: the render stays');
+  assert.equal(l.seen.mounts, 0);
+  l.see({ slim: 0.3, pro: 0.9 });
+  rest();
+  await settle();
+  assert.deepEqual(l.holder(), ['pro'], 'at the rest, the card in view then, not the one passed by');
+  assert.deepEqual(l.seen.calls.slice(0, 1), ['mount:pro:front:gold']);
+  l.see({ pro: 0.3, max: 0.9 });
+  await settle();
+  assert.deepEqual(l.holder(), ['pro'], 'swiping on: it stays put until the row rests');
+  rest();
+  await settle();
+  assert.deepEqual(l.holder(), ['max']);
+  oneAtMost(l, 'after the rests');
+  l.control.dispose();
+});
+
 test('Reduce Motion, no WebGL or a slow phone: every card keeps its render and no 3D loads', async () => {
   for (const [name, over] of [
     ['reduce motion', { reducedMotion: () => true }],
@@ -584,6 +612,7 @@ test('the dish below takes the renderer, and the card in view takes it back: one
       return () => (watch = null);
     },
     idle: (fn) => fn(),
+    rest: (fn) => fn(),
     loadStage: async () => ({ mountCuff: (e, o) => mountCuff(e, o, l.gpu) }),
     showStill() {},
   };

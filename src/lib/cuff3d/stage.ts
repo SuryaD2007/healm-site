@@ -26,6 +26,7 @@ import {
   Vector3,
   WebGLRenderer,
   type Camera,
+  type Material,
   type Mesh,
   type Object3D,
   type Texture,
@@ -82,7 +83,10 @@ export interface RendererLike {
   setPixelRatio(ratio: number): void;
   setSize(width: number, height: number, updateStyle?: boolean): void;
   render(scene: Object3D, camera: Camera): void;
-  compileAsync?(scene: Object3D, camera: Camera): Promise<unknown>;
+  /** `target`: the scene whose lights and environment the shaders are built for, when `scene` is not it. */
+  compileAsync?(scene: Object3D, camera: Camera, target?: Scene | null): Promise<unknown>;
+  /** The renderer's shader programs; each finishes linking on its first getUniforms(). */
+  info?: { programs?: readonly { getUniforms?(): unknown }[] | null };
   dispose(): void;
   forceContextLoss?(): void;
 }
@@ -102,6 +106,10 @@ export interface Gpu {
 export const browserGpu: Gpu = {
   createRenderer() {
     const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+    // three.js reads every shader's info log on its first use to report errors: a synchronous trip to the GPU for each
+    // program, which stalls a scroll as a story's stage wakes (scripts/frame-check.mjs). The shaders are three's own
+    // and are checked in development and by scripts/render-cuff.mjs, so the shipped page skips the check.
+    renderer.debug.checkShaderErrors = false;
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.setClearColor(0x000000, 0);
@@ -158,6 +166,11 @@ interface Slot {
   renderer: RendererLike;
   environment: Texture | null;
   owner: Stage | null;
+  /**
+   * The drawing buffer's size and pixel ratio as last set. Setting a canvas's size reallocates its buffer even when
+   * nothing changes, a stall as a stage takes the renderer over mid-scroll, so it is set only when it differs.
+   */
+  size: { width: number; height: number; ratio: number };
 }
 let slot: Slot | null = null;
 const stages = new Set<Stage>();
@@ -172,6 +185,35 @@ function releaseSlot() {
   slot.renderer.dispose();
   slot.renderer.forceContextLoss?.();
   slot = null;
+}
+
+/**
+ * A twin of every material under `roots`, turned the other way round (see-through if solid, solid if see-through),
+ * each on a copy of its mesh (sharing the geometry, so the shaders three.js picks match). A part that glows
+ * (setGhost) or a lid that fades (setOpen) turns see-through, which three.js draws with other shaders; compiling the
+ * twins as a stage wakes, when the scroll rests, readies those shaders before a scroll asks for them (Task 12:
+ * compiling them mid-scroll stalls a phone). three.js keys its shaders by what they need, not by material, so the
+ * stage's own materials find them ready. Keep the twins while the stage lives: disposing them frees the shaders.
+ */
+export function seeThroughTwins(roots: readonly Object3D[]): Group {
+  const group = new Group();
+  const done = new Set<Material>();
+  for (const root of roots) {
+    root.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (!m || done.has(m)) continue;
+        done.add(m);
+        const twin = m.clone();
+        twin.transparent = !m.transparent;
+        const copy = mesh.clone(false);
+        copy.material = twin;
+        group.add(copy);
+      }
+    });
+  }
+  return group;
 }
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -209,6 +251,8 @@ class Stage implements CuffHandle {
   private glow: { parts: readonly CuffPart[] | null; level: number };
   private openness = 0;
   private frames: number[] = [];
+  /** seeThroughTwins of this stage's model, made on its first wake. */
+  private twins: Group | null = null;
 
   constructor(el: HTMLElement, opts: StageOptions, gpu: Gpu) {
     this.el = el;
@@ -301,26 +345,38 @@ class Stage implements CuffHandle {
     if (slot?.owner && slot.owner !== this) slot.owner.sleep();
     if (!slot) {
       const renderer = this.gpu.createRenderer();
-      slot = { gpu: this.gpu, renderer, environment: this.gpu.environment(renderer), owner: null };
+      slot = { gpu: this.gpu, renderer, environment: this.gpu.environment(renderer), owner: null, size: { width: 0, height: 0, ratio: 0 } };
     }
     slot.owner = this;
     this.state = 'live';
     const { renderer } = slot;
     this.scene.environment = slot.environment;
-    renderer.setPixelRatio(Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2));
+    const ratio = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
+    if (ratio !== slot.size.ratio) {
+      renderer.setPixelRatio(ratio);
+      slot.size.ratio = ratio;
+    }
     this.host.append(renderer.domElement);
     this.resize();
     if (typeof ResizeObserver !== 'undefined') {
       this.resizer = new ResizeObserver(() => this.resize());
       this.resizer.observe(this.host);
     }
-    // Compile the shaders off the main thread where the browser can, so the first frame does not stall a scroll.
+    // Compile the shaders off the main thread where the browser can, so the first frame does not stall a scroll: the
+    // scene as it is, and on the first wake the see-through shaders a glow or the opening lid will ask for.
     try {
       await renderer.compileAsync?.(this.scene, this.camera);
+      if (!this.twins) {
+        this.twins = seeThroughTwins([this.turntable]);
+        await renderer.compileAsync?.(this.twins, this.camera, this.scene);
+      }
     } catch {
       // Compiling on first draw is the fallback.
     }
     if (this.state !== 'live' || slot?.owner !== this) return;
+    // Where the browser can't compile in parallel, a shader finishes linking on its first use, a wait: have it now,
+    // as the scroll rests (src/lib/scroll-rest.ts), not on the first draw that needs it mid-scroll.
+    for (const program of renderer.info?.programs ?? []) program.getUniforms?.();
     this.place();
     renderer.render(this.scene, this.camera);
     this.el.dataset.cuffState = 'live';
@@ -350,6 +406,11 @@ class Stage implements CuffHandle {
     this.sleep();
     this.loop.destroy();
     this.model.dispose();
+    this.twins?.traverse((o) => {
+      const m = (o as Mesh).material;
+      for (const x of Array.isArray(m) ? m : m ? [m] : []) x.dispose();
+    });
+    this.twins = null;
     this.state = 'disposed';
     stages.delete(this);
     // The renderer goes with its last live user; another stage makes a new one when it wakes.
@@ -494,7 +555,11 @@ class Stage implements CuffHandle {
     if (this.state !== 'live' || !slot) return;
     const w = Math.max(1, this.host.clientWidth);
     const h = Math.max(1, this.host.clientHeight);
-    slot.renderer.setSize(w, h, false);
+    if (w !== slot.size.width || h !== slot.size.height) {
+      slot.renderer.setSize(w, h, false);
+      slot.size.width = w;
+      slot.size.height = h;
+    }
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.invalidate();

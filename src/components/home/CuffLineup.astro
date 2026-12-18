@@ -104,12 +104,8 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
   import { hasWebGL, lowPower } from '@/lib/cuff3d/device';
   import { isFinish, isSize } from '@/lib/cuff3d/options';
   import { prefersReducedMotion } from '@/lib/motion';
-
-  const idle = (fn: () => void) => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-    if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1500 });
-    else setTimeout(fn, 200);
-  };
+  import { whenScrollRests } from '@/lib/scroll-rest';
+  import { afterPaint as idle } from '@/lib/idle';
 
   for (const section of document.querySelectorAll<HTMLElement>('[data-lineup]')) {
     // The row is a tab stop only while it scrolls sideways (a phone), not once all three cards fit.
@@ -147,6 +143,8 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
       webgl: hasWebGL,
       lowPower,
       idle,
+      // The live Cuff moves to a card only once the page and the row stop scrolling (Task 12).
+      rest: whenScrollRests,
       // Drawn on the next frame, shown on the one after.
       frames: (fn) => requestAnimationFrame(() => requestAnimationFrame(fn)),
       createStage() {

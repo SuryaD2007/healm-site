@@ -5,7 +5,9 @@ Built on its own branch and shown to the owner before anything goes live.
 
 The home page is twelve sections, each a component in `src/components/home/`, in the owner's order
 (`src/lib/home.ts`). Each has its own section below, named after its component, and the task that builds a section
-writes its words there and nowhere else. `tests/copy-sync.test.ts` checks that every heading and every visible line
+writes its words there and nowhere else. The first live version (Task 12) shows nine of them: ## LifestyleStrip,
+## Students and ## HowItKnows are held until their tasks land after launch (`HELD_SECTIONS`), so their words below
+are not on the page yet. `tests/copy-sync.test.ts` checks that every heading and every visible line
 of the built home page is in its own section here (on a build newer than the sources), and that every question and
 answer in `src/lib/faqs.ts` is in ## FaqWaitlist.
 
@@ -66,6 +68,8 @@ wide screen it sits above them, under the Cuff)
 ---
 
 ## LifestyleStrip
+
+Held until after launch (Task 12): not on the first live page. It comes back with Tasks 15 and 17.
 
 **Heading:** From first coffee to last set.
 
@@ -370,12 +374,16 @@ anything.
 
 ## Students
 
+Held until after launch (Task 12): not on the first live page. It comes back with Task 10.
+
 Task 10 writes these words. The brief: "UT Austin first" and "Founding members shape the product", with no logo and
 nothing that implies UT Austin endorses or partners with Healm.
 
 ---
 
 ## HowItKnows
+
+Held until after launch (Task 12): not on the first live page. It comes back with Task 10.
 
 Task 10 writes these words. The brief: three beats, in our own words: a green light shines into the skin; every
 heartbeat is timed; breathing is read from the small gaps between beats. Labelled Coming 2027.
