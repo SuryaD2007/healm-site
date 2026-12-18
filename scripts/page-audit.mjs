@@ -14,10 +14,15 @@
 //     name, and be at least 24 x 24 px unless it sits in a line of text;
 //   - the accessibility tree: every button, link, text field and tab named;
 //   - no sideways scroll at 320, 375 and 390 px wide (WCAG 1.4.10 reflow; CLAUDE.md's 375 px).
+// The Cuff in its card, and one note per figure (see cards() below): at 390 px no Cuff canvas or still wider than its
+// card, the Cuff off the card's sides and filling a card of its own; at 390 and 1440 px one "Concept design" note for
+// the Cuff the reader sees.
+//   --only=speed, --only=a11y (the keyboard walk and reflow) or --only=cards run one part.
 // It prints the numbers, writes reports/homepage-v4/page-audit.json, and exits 1 if a check fails. Speed numbers are
 // printed against Lighthouse's "good" lines and do not fail the run: on a loaded machine they measure the machine too.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { launch } from './cdp.mjs';
 import { serveDist } from './serve-dist.mjs';
 
@@ -197,12 +202,219 @@ async function reflow() {
   }
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The Cuff in its card, and one note per figure (the Task 12 follow-up, December 17, 2026: the owner's gates found the
+// opened Cuff and the see-through Cuff running past their cards' sides on a phone, the lineup's Cuff small in a tall
+// dark card, and the hero showing "Concept design" twice). In headless Chrome with software WebGL, so the pinned
+// stories pin and the live Cuff draws, as a visitor with motion on sees them:
+//   - at 390 x 844 (2x), every Cuff card on screen: the hero, the inside story and What the Cuff tracks at three points
+//     of their pins (10%, 50% and 90%, as the contact sheet shows them), each lineup card and the charging dish. A card
+//     is a Cuff picture's frame (.cuff-stage-frame, .cuff-picture-frame);
+//       (a) wider: no Cuff canvas or still is wider than its card (one drawn bigger and clipped runs past the sides);
+//       (b) sides: the Cuff's pixels keep off the card's left and right edges (the frame's ground runs down both);
+//       (c) small: where the card is a panel of its own (its ground is not the page's around it), the Cuff spans at
+//           least FILL of its width;
+//   - at 390 x 844 and 1440 x 900, every section: no two visible "Concept design" notes whose figures overlap or sit
+//     closer than NOTE_GAP px, one above the other (two notes for the one Cuff the reader sees).
+// ---------------------------------------------------------------------------------------------------------------
+const FILL = 0.6;
+const NOTE_GAP = 32;
+/** A pixel differs from the card's ground by more than this (the largest of R, G and B) where the Cuff is drawn. */
+const EDGE_DIFF = 28;
+const FILL_DIFF = 40;
+const CUFF_SECTIONS = ['HomeHero', 'InsideStory', 'CuffTracks', 'CuffLineup'];
+
+/** Waits for the scroll to rest, the images on screen to load and the Cuff spots on screen to settle. */
+const SETTLE = `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  await sleep(400);
+  const end = performance.now() + 10000;
+  while (performance.now() < end) {
+    const loading = [...document.images].filter(onScreen).some((i) => !i.complete);
+    const stages = [...document.querySelectorAll('[data-cuff-state]')].filter(onScreen);
+    const deciding = stages.some((s) => !s.closest('[data-home="CuffLineup"]') && (!s.dataset.cuffMode || s.dataset.cuffMode === 'pending'));
+    const waking = stages.some((s) => ['turn', 'still-3d'].includes(s.dataset.cuffMode)) && !stages.some((s) => s.dataset.cuffState === 'live');
+    if (!loading && !deciding && !waking) break;
+    await sleep(200);
+  }
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await sleep(1600);
+})()`;
+
+/** Each Cuff card on screen: its box, whether it is a panel of its own, and anything drawn wider than it. */
+const CARDS = `(() => {
+  const ground = (el) => {
+    for (let n = el; n; n = n.parentElement) {
+      const c = getComputedStyle(n).backgroundColor;
+      if (c && c !== 'transparent' && !/rgba\\(.*,\\s*0\\)$/.test(c)) return c;
+    }
+    return 'rgb(255, 255, 255)';
+  };
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const inView = (r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= -1 && r.right <= innerWidth + 1;
+  const drawn = [...document.querySelectorAll('[data-home] img, [data-home] canvas')].filter(shown);
+  return [...document.querySelectorAll('.cuff-stage-frame, .cuff-picture-frame')].filter(shown).flatMap((card) => {
+    const r = card.getBoundingClientRect();
+    if (!inView(r)) return [];
+    const home = card.closest('[data-home]')?.dataset.home ?? '';
+    const inside = (e) => {
+      const b = e.getBoundingClientRect();
+      const x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
+      return e.closest('[data-home]') === card.closest('[data-home]') && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    const wider = drawn.filter(inside).filter((e) => e.getBoundingClientRect().width > r.width + 1).map((e) => {
+      const b = e.getBoundingClientRect();
+      return e.tagName.toLowerCase() + (e.dataset.key ? ' ' + e.dataset.key : '') + ' ' + Math.round(b.width) + ' px in a ' + Math.round(r.width) + ' px card';
+    });
+    const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0;
+    return [{ home, left: r.left, top: r.top, width: r.width, height: r.height, radius, panel: ground(card) !== ground(card.parentElement.closest('section, [data-home]') ?? document.body), wider }];
+  });
+})()`;
+
+/** The figures on screen that show a "Concept design" note, with their boxes. */
+const NOTES = `(() => {
+  const visible = (el) => {
+    if (!el.getClientRects().length) return false;
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) < 0.05) return false;
+    }
+    return true;
+  };
+  let next = document.querySelectorAll('figure[data-audit-id]').length;
+  return [...document.querySelectorAll('figure[data-cuff-image]')].flatMap((figure) => {
+    figure.dataset.auditId ??= String(next++);
+    const notes = [...figure.querySelectorAll(':scope > figcaption')].filter((c) => c.textContent.includes('Concept design') && visible(c));
+    if (!notes.length) return [];
+    const r = figure.getBoundingClientRect();
+    return [{ id: figure.dataset.auditId, home: figure.closest('[data-home]')?.dataset.home ?? '', cls: figure.className.split(' ')[0], notes: notes.length, top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left, right: r.right }];
+  });
+})()`;
+
+/** The pixels of each card in a screenshot: does the Cuff touch a side, and how much of the width does it span. */
+async function measureCards(chrome, cards, dpr) {
+  const shot = await chrome.send('Page.captureScreenshot', { format: 'png' });
+  const { data, info } = await sharp(Buffer.from(shot.data, 'base64')).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px = (x, y) => {
+    const i = (Math.min(info.height - 1, Math.max(0, y)) * info.width + Math.min(info.width - 1, Math.max(0, x))) * 3;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  const diff = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+  return cards.map((c) => {
+    const L = Math.round(c.left * dpr), T = Math.round(c.top * dpr), W = Math.round(c.width * dpr), H = Math.round(c.height * dpr);
+    const R = Math.round(c.radius * dpr) + 2;
+    // The ground: the median of the card's top row, inside its corners.
+    const row = [];
+    for (let x = L + R; x < L + W - R; x += 2) row.push(px(x, T + 3));
+    const g = [0, 1, 2].map((k) => row.map((p) => p[k]).sort((a, b) => a - b)[Math.floor(row.length / 2)]);
+    let left = 0, right = 0, x0 = Infinity, x1 = -Infinity;
+    for (let y = T + R; y < T + H - R; y++) {
+      if (diff(px(L + 2, y), g) > EDGE_DIFF) left++;
+      if (diff(px(L + W - 3, y), g) > EDGE_DIFF) right++;
+    }
+    for (let y = T + 2; y < T + H - 2; y += 2) {
+      const corner = y < T + R || y > T + H - R; // the rounded corners show the page, not the card
+      for (let x = L + 2; x < L + W - 2; x += 2) {
+        if (corner && (x < L + R || x > L + W - R)) continue;
+        if (diff(px(x, y), g) > FILL_DIFF) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+      }
+    }
+    return { ...c, touches: left > 2 || right > 2, edgeRows: { left, right }, fill: x1 > x0 ? Math.round(((x1 - x0) / W) * 100) / 100 : 0 };
+  });
+}
+
+async function cards() {
+  report.cards = [];
+  report.notes = {};
+  // The notes, at both sizes, section by section.
+  for (const [label, view] of [['390 x 844', { width: 390, height: 844, scale: 2, mobile: true }], ['1440 x 900', { width: 1440, height: 900, scale: 1 }]]) {
+    const chrome = await launch({ ...view, port: 9397 });
+    try {
+      await chrome.goto(page);
+      await chrome.evaluate('document.fonts.ready');
+      await sleep(2500);
+      const tops = await chrome.evaluate(`[...document.querySelectorAll('main [data-home]')].map((el) => Math.round((el.closest('.pin-spacer') ?? el).getBoundingClientRect().top + scrollY))`);
+      // Compared within one view at a time: a pinned figure sits at a new page position at every scroll.
+      const ids = new Set();
+      const doubled = new Set();
+      for (const y of tops) {
+        await chrome.evaluate(`scrollTo(0, ${y})`);
+        await chrome.evaluate(SETTLE);
+        const figures = await chrome.evaluate(NOTES);
+        for (const f of figures) {
+          ids.add(f.id);
+          if (f.notes > 1) doubled.add(`${f.home}: one figure (${f.cls}) shows ${f.notes} notes`);
+        }
+        for (let i = 0; i < figures.length; i++) {
+          for (let j = i + 1; j < figures.length; j++) {
+            const a = figures[i], b = figures[j];
+            if (a.home !== b.home) continue;
+            const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const gap = Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
+            if (across > 0.5 * Math.min(a.right - a.left, b.right - b.left) && gap < NOTE_GAP) {
+              doubled.add(`${a.home}: two "Concept design" notes for one Cuff (${a.cls} and ${b.cls}, ${gap < 0 ? 'overlapping' : `${Math.round(gap)} px apart`})`);
+            }
+          }
+        }
+      }
+      report.notes[label] = { figures: ids.size, doubled: [...doubled] };
+      console.log(`notes (${label}): ${ids.size} noted figures, ${doubled.size ? [...doubled].join('; ') : 'one note per figure'}`);
+      for (const d of doubled) failures.push(`${label}: ${d}`);
+    } finally {
+      await chrome.close();
+    }
+  }
+
+  // The cards, on a phone.
+  const dpr = 2;
+  const chrome = await launch({ width: 390, height: 844, scale: dpr, mobile: true, port: 9398 });
+  try {
+    await chrome.goto(page);
+    await chrome.evaluate('document.fonts.ready');
+    await chrome.waitFor('document.querySelectorAll("[data-story]").length >= 2', 30000).catch(() => {});
+    await sleep(2500);
+    const spots = await chrome.evaluate(`(() => ${JSON.stringify(CUFF_SECTIONS)}.flatMap((id) => {
+      const el = document.querySelector('main [data-home="' + id + '"]');
+      if (!el) return [];
+      const spacer = el.closest('.pin-spacer') ?? el.querySelector('.pin-spacer');
+      if (spacer) {
+        const top = spacer.getBoundingClientRect().top + scrollY, h = spacer.getBoundingClientRect().height;
+        return [0.1, 0.5, 0.9].map((f) => ({ id, at: Math.round(f * 100) + '% through the pin', y: Math.round(top + f * (h - innerHeight)) }));
+      }
+      const frames = [...el.querySelectorAll('.cuff-stage-frame, .cuff-picture-frame')];
+      return frames.map((fr, i) => ({ id, at: 'picture ' + (i + 1), index: i }));
+    }))()`);
+    for (const s of spots) {
+      if (s.y !== undefined) await chrome.evaluate(`scrollTo(0, ${s.y})`);
+      else await chrome.evaluate(`document.querySelectorAll('main [data-home="${s.id}"] :is(.cuff-stage-frame, .cuff-picture-frame)')[${s.index}].scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })`);
+      await chrome.evaluate(SETTLE);
+      const found = (await chrome.evaluate(CARDS)).filter((c) => c.home === s.id);
+      for (const c of await measureCards(chrome, found, dpr)) {
+        const where = `${s.id}, ${s.at}`;
+        const fails = [];
+        if (c.wider.length) fails.push(`drawn wider than its card: ${c.wider.join(', ')}`);
+        if (c.touches) fails.push(`the Cuff runs past the card's sides (${c.edgeRows.left} rows at the left edge, ${c.edgeRows.right} at the right)`);
+        if (c.panel && c.fill < FILL) fails.push(`the Cuff spans ${Math.round(c.fill * 100)}% of its card's width, under ${FILL * 100}%`);
+        report.cards.push({ where, width: Math.round(c.width), height: Math.round(c.height), panel: c.panel, fill: c.fill, edgeRows: c.edgeRows, wider: c.wider, fails });
+        console.log(`card (390 x 844) ${where}: ${Math.round(c.width)} x ${Math.round(c.height)}, Cuff spans ${Math.round(c.fill * 100)}%${c.panel ? '' : ' (no panel of its own)'}${fails.length ? `: ${fails.join('; ')}` : ', ok'}`);
+        for (const f of fails) failures.push(`390 x 844, ${where}: ${f}`);
+      }
+    }
+    const checked = new Set(report.cards.map((c) => c.where.split(',')[0]));
+    for (const id of CUFF_SECTIONS) if (!checked.has(id)) failures.push(`390 x 844: no Cuff card measured in ${id}`);
+  } finally {
+    await chrome.close();
+  }
+}
+
 try {
-  await speed();
-  if (ONLY !== 'speed') {
+  if (!ONLY || ONLY === 'speed') await speed();
+  if (!ONLY || ONLY === 'a11y') {
     await keyboard();
     await reflow();
   }
+  if (!ONLY || ONLY === 'cards') await cards();
   mkdirSync(OUT, { recursive: true });
   writeFileSync(`${OUT}page-audit.json`, JSON.stringify({ ...report, failures }, null, 2));
   console.log(failures.length ? `page-audit: FAIL\n  ${failures.join('\n  ')}` : 'page-audit: ok');
