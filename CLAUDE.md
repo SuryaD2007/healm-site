@@ -4,7 +4,8 @@ The marketing site for Healm, an iPhone app that scans your skin, hair and body,
 coaches you through the day. The idea of the site: **the site is a scan**. It must look and feel like the app.
 
 Served by GitHub Pages at https://suryad2007.github.io/healm-site/. `privacy.html` must keep loading at that exact
-URL, because App Review links to it.
+URL, because App Review links to it. Its source is `src/content/legal/privacy.html`: it must stay at exactly that
+path because the App Store links to it. Edit it in place only; never move, rename or delete it.
 
 ## Stack
 
@@ -19,6 +20,7 @@ URL, because App Review links to it.
 - No other heavy library without asking the owner.
 - Commands: `npm run dev` (Astro 7 runs it as a daemon: `npx astro dev stop` / `status` / `logs`),
   `npm run build`, `npm run check`, `npm run poster` (with the dev server running).
+- Bundle check: `npm run build && node scripts/check-bundle.mjs` fails if three.js loads before first paint or the eager JS passes its gzip budget.
 - The hero's 3D: `src/three/head.ts` builds a generic bust from simple shapes and samples it as scan lines
   (seeded, so it is the same every time); `src/three/HeadScene.tsx` draws it; `src/scripts/hero.ts` decides
   when to load it. Change anything that affects the first frame (shape, camera, light, point size), then run
@@ -35,6 +37,41 @@ URL, because App Review links to it.
 - The deploy pins Node 24.13.0 (npm 11.6.2), the version the site is tested on. Newer npm checks the lockfile
   more strictly, so after any dependency change run `npx npm@11.19.1 install --package-lock-only` too and
   check `npm ci` from a clean clone with both before pushing to main.
+
+- `public/.well-known/security.txt` (RFC 9116, contact from `src/lib/site.ts`) is checked by `tests/security-txt.test.ts`: renew its `Expires` (yearly) before it passes.
+
+## Tests and build
+
+- `npm test`: runs `node --test` over `tests/scan.test.ts`, `tests/media.test.ts`, `tests/v3.test.ts`,
+  `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts`,
+  `tests/support-beta.test.ts` and `tests/head.test.ts`.
+- Every `tests/*.test.ts` must be listed in package.json's test script; `tests/test-list.test.ts` enforces it.
+- `npm run build`: `astro build`, the static site into `dist/`.
+- `node scripts/check-words.mjs` (run after `npm run build`): checks the built pages for medical claims, fake
+  social proof, emoji, the footer's safety line and the AI face label (rules in `src/lib/words.ts`).
+- `node scripts/check-head.mjs` (run after `npm run build`): checks each built page's share and search tags (title,
+  description, canonical, Open Graph, JSON-LD without ratings, sitemap, robots.txt; rules in `src/lib/head-check.ts`,
+  which names the site's address, so change it there too for a custom domain).
+- `node scripts/check-third-party.mjs` (run after `npm run build`): fails if a built page would load anything from
+  another server; only the waitlist's `fetch` is allowed (rules in `src/lib/third-party.ts`).
+- `node scripts/check-safe-html.mjs` (run after `npm run build`): fails if a built page has an inline `on*` handler, a
+  `javascript:` URL, or an `<a target="_blank">` without `rel="noopener"` (rules in `src/lib/safe-html.ts`).
+- `node scripts/check-names.mjs` (run after `npm run build`): fails if a built `a[href]`, `button` or `role=button` has no
+  accessible name (text, aria-label, aria-labelledby, img alt, svg title) or a link is only "click here" or "read more"
+  (rules in `src/lib/names.ts`).
+- `node scripts/check-placeholders.mjs` (run after `npm run build`): fails if a built page shows TODO, FIXME, TBD, lorem ipsum, undefined, null, NaN, `[object Object]`, a `{{` or `${` marker or an empty `$` slot in visible text or alt, title, aria-label, placeholder or content attributes (rules and the shrink-only allow list in `src/lib/placeholders.ts`).
+- `node scripts/check-image-sizes.mjs` (run after `npm run build`): fails if a built `<img>` lacks numeric width and
+  height or a loading/decoding attribute, a page has more than 2 eager images, or a src points off the site (rules in `src/lib/image-sizes.ts`).
+- `node scripts/check-hidden-links.mjs` (run after `npm run build`): fails if a public page links to a noindex page
+  (investors, the tools; rules in `src/lib/hidden-links.ts`, known exceptions in the script's `KNOWN` list).
+- `npm run check`: `astro check` (types and Astro diagnostics).
+- `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
+- `npm run secrets:scan`: gitleaks over the repo's history; needs gitleaks installed. A worker may run it.
+- `npm run share-image`: renders `public/share/healm.png` from the share card; needs the dev server running. Run it only when the share card changes.
+- `tests/tracked-files.test.ts`: fails if a tracked file is an env file, key, credential, an `.npmrc` token, raw media, a video off the allow list or over 5 MB (rules and allow list in `src/lib/tracked-files.ts`).
+- Before merging, `npm test` and `npm run build` must both pass.
+- Checking the build: `npm run build && node scripts/check-dist.mjs` (pages, internal links, image alt text, one h1,
+  waitlist form labels). It warns, not fails, while the waitlist URL is the REPLACE-WITH placeholder.
 
 ## Design rules (from the app)
 
@@ -63,6 +100,8 @@ Swift file it came from. Change the app first, then the tokens.
   pin holds the whole hero from the first scroll, so it must fit; Hero.astro sizes the stage from what's left.
 - Budgets: Lighthouse mobile 90+ and desktop 95+ for performance, 95+ for accessibility, best practices and SEO.
   First load under 1.5 MB; the 3D chunk is lazy.
+- Run Lighthouse and accessibility checks against a local build (`npm run build && npm run preview`), never
+  against the live site.
 
 ## Contact
 
@@ -70,6 +109,8 @@ Swift file it came from. Change the app first, then the tokens.
   old `index.html`, `privacy.html` and `terms.html`).
 - **When the owner buys a domain, switch to an address on it**: change `src/lib/site.ts`, search the repo for
   `gethealm@gmail.com`, and update the app repo's `docs/site/` and in-app contact to match.
+- The public TestFlight link goes in `testFlightUrl` in `src/lib/site.ts` (`https://testflight.apple.com/join/<code>`);
+  it shows in the Download chapter above the waitlist until `appStoreId` is set.
 
 ## App footage
 
@@ -96,6 +137,16 @@ Swift file it came from. Change the app first, then the tokens.
 - No fake testimonials, reviews, ratings or user counts.
 - Apple's App Store badge only as Apple supplies it (`public/badges/`), at least 40 px tall.
 - Privacy page words change only with the owner's approval. The app repo's `docs/site/` is their source.
+- **No prices on the site.** Healm's prices live only in the app repo (`docs/PRICING.md`, `plans.json`,
+  `Healm.storekit`) and App Store Connect. The site shows no plan, Cuff, doctor-review or video-visit price, no
+  "$0" and no discount. Video visits have no price yet: never write one. The only dollar figures allowed are the
+  cited facts already on the page: urgent care's average $220 and the founder's own $300 story.
+- **Wellness wording only.** Never say "abnormal". Never say "you have X" or name a disease or condition as the
+  reader's. Never say "you're sick". Healm gives information, not diagnosis or treatment, and never talks anyone
+  out of the ER: emergencies mean call 911.
+- **Describe only what exists.** The Healm Cuff, booking a doctor, video visits and home visits are not launched.
+  They may appear only as future items on the roadmap ("Coming next" or "Later"), never as something you can do
+  today.
 
 ## Skills
 
@@ -106,6 +157,71 @@ Project skills in `.claude/skills/` (sources, commits and licenses in docs/SKILL
 - `vercel-react-best-practices`: for the React islands.
 - `copywriting`, `cro`, `aso`, `ai-seo`, `site-architecture`: for words, structure and SEO.
 - The `frontend-design` plugin for every page and component.
+
+### The owner's web skills (December 16, 2026)
+
+47 more skills in `.claude/skills/`, copied from the app repo (`~/Developer/Healm/skills-library/web/` and
+`~/Developer/Healm/.claude/skills/`); sources and notes in docs/SKILLS.md.
+
+**Standing rule (the owner):** before solving any problem, check the installed skills and use the ones that
+match. Name the skills you used in each task report.
+
+Which skills, by job (the owner's list):
+
+- Planning: superpowers:writing-plans. Building and site checks: superpowers:test-driven-development. Any bug or
+  failed check: superpowers:systematic-debugging first, never guess.
+- Overall design and layout: frontend-design, web-design-engineer, landing-page-design,
+  build-awwwards-quality-sites, apple-design, brand-identity-and-design-principles, grid-and-spacing, better-layout.
+- Look and feel benchmark: tastemaker on the screenshots in `research/benchmark/` to capture a premium mood
+  (spacing, contrast, warmth). Borrow the feel, never their colors, text or assets, and never name them on the site.
+- Type and color: typography-system, better-typography, better-colors.
+- 3D Cuff: threejs, webgl-3d-object, add-mouse-driven-orbit, beautiful-shadows.
+- Scroll and motion: cinematic-gsap-lenis-motion-system, gsap-scrolltrigger-storytelling,
+  cinematic-scroll-storytelling, scroll-scrubbed-visual-sequence, staggered-word-reveal, masked-reveal,
+  number-details, emil-design-eng, animation-vocabulary. Then review-animations and improve-animations on every
+  animated section.
+- Imagery: iconography-and-imagery, image-first-grid-layout, progressive-blur, no-ai-design-slop.
+- Pricing and waitlist: pricing-page, laws-of-ux-and-psychology, ethical-design-and-dark-patterns (no pressure
+  tricks).
+- Words: ux-writing-and-content, better-writing, with copywriting.
+- Quality gates on every section before it is done: interface-review, audit-ai-design-slop,
+  better-accessibility, accessibility-and-inclusive-design, responsive-and-multi-device,
+  performance-and-perceived-speed.
+
+**This file wins over any skill.** A read of all 47 (December 16, 2026; the table is in docs/SKILLS.md) found these
+conflicts, so where a skill says otherwise:
+
+1. Skills never override this file or `tokens.css`. When a skill gives a color, font, size, spacing value, easing
+   curve or component, use the site's token or component instead. Fonts and the palette are fixed by the app: no
+   new pairings, no generated colors. A skill's palette (clean-minimal-beige-light-mode, landing-page-design,
+   web-design-engineer, brand-identity-and-design-principles) is never used; take only its spacing and calm.
+2. No CSS shadow, drop-shadow, gradient (masks and text gradients too), glass or frosted blur, and no emoji, whatever a
+   skill (beautiful-shadows, progressive-blur, apple-design, better-ui) suggests. Inside the 3D scene and its renders
+   a soft contact shadow and real metal reflections are fine (the owner's render brief): baked or contact shadows, not
+   live shadow maps.
+3. Sentence case. No uppercase labels, eyebrows, badges or numbered markers (01, 02, 03), whatever number-details or
+   any other skill shows.
+4. Never run a skill's scripts (tastemaker's `fetch_photos.py`, `fetch_icons.py`, `check_domains.py` and the rest),
+   `npx`, `npm i` or `pip` commands, and never fetch from Iconify, Openverse, Pixabay, Unsplash, Google Fonts,
+   jsDelivr, unpkg, cdnjs, `cdn.tailwindcss.com` or any component registry. Packages come only from the
+   exact-pinned list in `package.json`; no new heavy library without asking the owner.
+5. Never copy from a skill's `demo/`, `assets/` or `source.json` (they bundle other three.js builds, fonts and
+   photos). Skills are for ideas; code is written here from the app's own code.
+6. No stock photos, photo avatars, logo walls, testimonials, ratings, user counts, trial or guarantee lines,
+   countdowns, scarcity or "offer ends" wording, even where a skill recommends them (landing-page, pricing-page,
+   image-first-grid-layout, laws-of-ux-and-psychology). Prices only from PRICING.md.
+7. No preloader, custom cursor, magnetic hover or autoplaying intro. Motion answers a tap or a scroll, except the
+   hero's first scan and the breathing head.
+8. Every animation loop goes through `FrameLoop`. Under Reduce Motion: no pinning, no scrub, no smooth scroll, no
+   3D motion, fades only, whichever skill's snippet says otherwise (gsap-scrolltrigger-storytelling and
+   animation-on-scroll have none).
+9. Any video that loops, or runs longer than 5 seconds, gets a pause button.
+10. interface-review runs on the local diff only: no `gh`, no fetch of pull-request refs, no new worktrees.
+11. Skills never write outside the repo (tastemaker's `~/.tastemaker` and `~/.ideagram`); improve-animations writes
+    only under `plans/`.
+12. The 3D uses three.js through React Three Fiber and drei in the lazy chunk (and the Cuff module's own code). A
+    skill's raw three.js (threejs, webgl-3d-object) is read for ideas only, with colors from tokens.
+13. The mengto-web-design skills are drafts (their README says so).
 
 ## Read-only sources
 
@@ -119,6 +235,23 @@ Project skills in `.claude/skills/` (sources, commits and licenses in docs/SKILL
 
 - `~/Developer/healm-site` is its own repo. **The home folder `/Users/gunnu` is a separate git repo; never commit
   to it.** Check with `git rev-parse --show-toplevel` before any commit.
-- Work on `site-v2`. Merge to `main` only after the owner approves. Never force-push. Delete the branch after merge.
+- Work on `site-v3`. Merge to `main` only after the owner approves. Never force-push. Delete the branch after merge.
 - GitHub Pages deploys from `main` through a GitHub Action.
 - Never commit `.env*`, `.claude/settings.local.json`, or anything with a key.
+- The repos stay private: never make healm-site or any other Healm repo public.
+
+## Never do
+
+- Never move, rename or delete `src/content/legal/privacy.html`.
+- Never run Lighthouse or accessibility checks against the live site; use a local build.
+- Never make healm-site or any other Healm repo public.
+- Never edit `~/Developer/Healm` or `~/Developer/healm-content`.
+- Never change anything in Supabase.
+- Never commit to the home-folder repo `/Users/gunnu`.
+- Never force-push, and never merge to `main` without the owner's approval.
+- Never commit `.env*`, `.claude/settings.local.json` or keys.
+- No medical claims, no fake testimonials, reviews or user counts.
+- No shadows, no gradients, no emoji.
+- Never show a price on the site: prices live in the app repo and App Store Connect only.
+- Never say "abnormal", "you have X" or "you're sick", and never talk anyone out of the ER: emergencies mean call 911.
+- Never describe the Cuff, doctor booking, video visits or home visits as available today; only as "Coming next" or "Later".

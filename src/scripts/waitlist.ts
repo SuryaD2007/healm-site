@@ -1,15 +1,14 @@
 /**
  * <healm-waitlist>: posts {email, source: "web", website} to the web-waitlist endpoint and shows what
  * happened. Errors say what to do next, sit right under the field, and move focus to it. Success swaps
- * the form for a small ring that fills and checks, and moves focus to the confirmation.
+ * the form for a small ring that fills and checks, and moves focus to the confirmation. Under Reduce Motion
+ * the ring shows full and checked at once.
  */
+import { prefersReducedMotion } from '@/lib/motion';
 import type { HealmScanRing } from '@/scripts/scan-ring';
+import { OFFLINE_MESSAGE, emailLooksRight, emailProblem, notReadyMessage, replyOutcome, requestBody } from '@/lib/waitlist';
 
-// The server's own check (the app's waitlist uses the same pattern).
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TIMEOUT_MS = 10000;
-
-type Reply = { ok: true } | { ok: false; error?: string };
 
 class HealmWaitlist extends HTMLElement {
   private sending = false;
@@ -24,7 +23,7 @@ class HealmWaitlist extends HTMLElement {
     });
     // Once someone has been told what to fix, the message clears as soon as the email looks right.
     this.input.addEventListener('input', () => {
-      if (this.input.getAttribute('aria-invalid') === 'true' && EMAIL.test(this.input.value.trim())) this.clearError();
+      if (this.input.getAttribute('aria-invalid') === 'true' && emailLooksRight(this.input.value)) this.clearError();
     });
   }
 
@@ -35,15 +34,16 @@ class HealmWaitlist extends HTMLElement {
   private async submit() {
     if (this.sending) return;
     const email = this.input.value.trim();
-    if (!EMAIL.test(email)) {
-      this.showError(email ? 'That email looks incomplete. Check it, like name@example.com.' : 'Enter your email, like name@example.com.');
+    const problem = emailProblem(email);
+    if (problem) {
+      this.showError(problem);
       return;
     }
     this.clearError();
 
     const contact = this.dataset.email ?? '';
     if (this.dataset.ready !== 'true') {
-      this.showError(`The waitlist opens soon. Until then, email ${contact} and you’re on it.`, false);
+      this.showError(notReadyMessage(contact), false);
       return;
     }
 
@@ -55,19 +55,14 @@ class HealmWaitlist extends HTMLElement {
       const res = await fetch(this.dataset.url!, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, source: 'web', website }),
+        body: requestBody(email, website),
         signal: controller.signal,
       });
-      const reply = (await res.json().catch(() => null)) as Reply | null;
-      if (reply && reply.ok) {
-        this.showDone();
-      } else {
-        const said = reply && !reply.ok && typeof reply.error === 'string' && reply.error.trim();
-        // The server's own words are about the email (already listed, not accepted); a bare failure is not.
-        this.showError(said || 'That didn’t go through. Try again in a moment.', !!said);
-      }
+      const outcome = replyOutcome(await res.json().catch(() => null));
+      if ('done' in outcome) this.showDone();
+      else this.showError(outcome.message, outcome.aboutField);
     } catch {
-      this.showError('That didn’t go through. Check your connection and try again.', false);
+      this.showError(OFFLINE_MESSAGE, false);
     } finally {
       window.clearTimeout(timer);
       this.setSending(false);
@@ -104,7 +99,11 @@ class HealmWaitlist extends HTMLElement {
     done.hidden = false;
     this.querySelector<HTMLElement>('[data-done-title]')?.focus();
     // The ring needs a frame to lay out before it fills.
-    requestAnimationFrame(() => done.querySelector<HealmScanRing>('healm-scan-ring')?.play());
+    requestAnimationFrame(() => {
+      const ring = done.querySelector<HealmScanRing>('healm-scan-ring');
+      if (prefersReducedMotion()) ring?.setProgress(1);
+      else ring?.play();
+    });
   }
 }
 

@@ -90,8 +90,15 @@ export class FrameLoop {
   /** Seconds this loop has run. It stops while paused, so an animation resumes where it was. */
   time = 0;
 
+  // Plain fields, not constructor parameter properties: node --test strips types and can't load those.
+  private el: Element;
+  private tick: (time: number) => boolean | void;
+
   /** `tick` gets the loop's own clock in seconds. Return false to stop. */
-  constructor(private el: Element, private tick: (time: number) => boolean | void) {}
+  constructor(el: Element, tick: (time: number) => boolean | void) {
+    this.el = el;
+    this.tick = tick;
+  }
 
   start() {
     this.running = true;

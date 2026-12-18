@@ -1,5 +1,10 @@
 @import "tailwindcss";
 @import "./tokens.css";
+/* Skill docs and plans are not site source: scanning them would add unused utilities to the CSS. */
+@source not "../../.claude";
+@source not "../../docs";
+@source not "../../plans";
+@source not "../../research";
 
 /* Instrument Serif's @font-face lives in src/layouts/Base.astro, so its URL carries the site's base
    path in dev and in the build, and matches the preload link exactly. */

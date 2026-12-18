@@ -10,6 +10,7 @@ import HealmMark from '@/components/HealmMark.astro';
 import WaitlistForm from '@/components/WaitlistForm.astro';
 import { url } from '@/lib/url';
 import { appStoreUrl } from '@/lib/site';
+import { testFlightLink } from '@/lib/testflight';
 ---
 <section id="download" class="chapter theme-dark grain download" aria-labelledby="download-title" data-download-chapter>
   <div class="wrap download-grid">
@@ -19,7 +20,7 @@ import { appStoreUrl } from '@/lib/site';
         <h2 id="download-title" class="download-title">Get Healm first.</h2>
         {appStoreUrl ? (
           <a href={appStoreUrl} class="download-badge">
-            <img src={url('badges/app-store-black.svg')} alt="Download on the App Store" width="150" height="50" />
+            <img src={url('badges/app-store-black.svg')} alt="Download on the App Store" width="150" height="50" loading="lazy" decoding="async" />
           </a>
         ) : (
           <p class="download-soon">Coming to the App Store</p>
@@ -29,7 +30,10 @@ import { appStoreUrl } from '@/lib/site';
 
     {!appStoreUrl && (
       <div class="download-form">
-        <p class="download-lede">Leave your email and you’ll hear the day Healm lands. Free to use.</p>
+        {testFlightLink && (
+          <p class="download-beta"><a class="btn btn-primary" href={testFlightLink}>Try the beta on TestFlight</a></p>
+        )}
+        <p class="download-lede">Leave your email and you’ll hear the day Healm lands.</p>
         <WaitlistForm />
       </div>
     )}
@@ -53,6 +57,7 @@ import { appStoreUrl } from '@/lib/site';
   .download-soon { margin: 0; color: var(--ink2); font-size: var(--type-secondary); }
   .download-badge img { display: block; height: 50px; width: auto; }
   .download-form { width: 100%; max-width: 34rem; }
+  .download-beta { margin: 0 0 var(--space-lg); }
   .download-lede { margin: 0 0 var(--space-lg); color: var(--ink2); font-size: var(--type-lede); }
   @media (min-width: 900px) {
     .download-grid { grid-template-columns: auto 1fr; column-gap: var(--space-4xl); justify-items: start; }

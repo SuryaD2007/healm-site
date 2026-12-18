@@ -15,6 +15,10 @@
  * video's own clock (src/lib/v3.ts, FACE_LOOP; src/scripts/chapters/scan-video.ts). It has a pause button (it
  * loops on: WCAG 2.2.2). Reduce Motion and no script: the face's front-facing first frame; Reduce Motion also
  * draws the ring full.
+ *
+ * The plain layout also shows a still of the scan head for each scan (its region lit mint, the rest dimmed,
+ * through that scan's camera), rendered offline by scripts/render-scan-stills.ts. The sequence hides them: there
+ * the live head does the same, the camera easing in on each scan (src/lib/scan-focus.ts).
  */
 import { getImage } from 'astro:assets';
 import PhoneFrame from '@/components/PhoneFrame.astro';
@@ -42,11 +46,31 @@ const faceWebp = await faceSet('webp');
 const faceFallback = await getImage({ src: face, width: 480, format: 'jpg', quality: 80 });
 const faceSizes = '(max-width: 767px) 45vw, 240px';
 
+// The Reduce Motion stills (scripts/render-scan-stills.ts): 600 px square, opaque on the dark ground.
+const stillFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/chapters/scan-still-*.png', { eager: true });
+const stillWidths = [160, 240, 320, 480];
+const stillSizes = '(max-width: 599px) 6.5rem, 13rem';
+const stillFor = async (region: string) => {
+  const src = stillFiles[`../../assets/chapters/scan-still-${region}.png`]?.default;
+  if (!src) return null;
+  const set = async (format: 'avif' | 'webp') =>
+    (await Promise.all(stillWidths.map((width) => getImage({ src, width, format, quality: 70 }))))
+      .map((o, i) => `${o.src} ${stillWidths[i]}w`)
+      .join(', ');
+  return { avif: await set('avif'), webp: await set('webp'), fallback: await getImage({ src, width: 320, format: 'png' }) };
+};
+const stillAlt: Record<string, string> = {
+  skin: 'The scan head close on the face, its skin lit mint.',
+  hair: 'The scan head tipped forward, its hairline and crown lit mint.',
+  body: 'The scan head from further back, its neck and shoulders lit mint.',
+};
+
 const scans = [
   { region: 'skin', name: 'Skin', line: 'A guided scan, area by area, with a routine that fits.' },
   { region: 'hair', name: 'Hair', line: 'Your hairline, temples and the top of your head.' },
   { region: 'body', name: 'Body', line: 'Measurements and posture.' },
 ];
+const stills = Object.fromEntries(await Promise.all(scans.map(async (s) => [s.region, await stillFor(s.region)] as const)));
 ---
 <section id="scan" class="scan-chapter theme-dark" aria-labelledby="scan-title" data-scan-chapter>
   <div class="wrap sc-grid">
@@ -60,7 +84,14 @@ const scans = [
 
     <ul class="sc-labels" data-sc-labels>
       {scans.map((s) => (
-        <li class="sc-label" data-region={s.region}>
+        <li class:list={['sc-label', stills[s.region] && 'has-still']} data-region={s.region}>
+          {stills[s.region] && (
+            <picture class="sc-still">
+              <source type="image/avif" srcset={stills[s.region]!.avif} sizes={stillSizes} />
+              <source type="image/webp" srcset={stills[s.region]!.webp} sizes={stillSizes} />
+              <img src={stills[s.region]!.fallback.src} width="600" height="600" alt={stillAlt[s.region]} loading="lazy" decoding="async" />
+            </picture>
+          )}
           <span class="sc-dot" aria-hidden="true"></span>
           <span class="sc-name">{s.name}</span>
           <span class="sc-line">{s.line}</span>
@@ -83,7 +114,7 @@ const scans = [
                 <source type="image/webp" srcset={faceWebp} sizes={faceSizes} />
                 <img src={faceFallback.src} width="680" height="680" alt="" loading="lazy" decoding="async" data-sc-face-poster />
               </picture>
-              <video class="sc-video" data-sc-video muted autoplay loop playsinline preload="none" aria-hidden="true" hidden>
+              <video class="sc-video" data-sc-video muted autoplay loop playsinline preload="none" poster={faceFallback.src} aria-hidden="true" hidden>
                 <source data-src={url('media/ai-face.webm')} type='video/webm; codecs="vp9"' />
                 <source data-src={url('media/ai-face.mp4')} type="video/mp4" />
               </video>
@@ -116,6 +147,18 @@ const scans = [
   .sc-dot { width: var(--size-dot); height: var(--size-dot); border-radius: 50%; background: var(--scan-tick-filled); transform: translateY(-1px); }
   .sc-name { font-family: var(--font-serif); font-size: var(--type-card-title); line-height: 1.2; }
   .sc-line { grid-column: 2; color: var(--ink2); font-size: var(--type-secondary); max-width: 22rem; }
+  /* The stills (Reduce Motion, no script): beside each scan on a phone, above it in a row of three wider up. */
+  .sc-label.has-still { grid-template-columns: 6.5rem auto 1fr; }
+  .sc-still { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin-right: var(--space-sm); }
+  .sc-still img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--radius-small); }
+  .sc-label.has-still .sc-line { grid-column: 2 / -1; }
+  @media (min-width: 600px) {
+    .sc-labels:has(.has-still) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sc-label.has-still { grid-template-columns: auto 1fr; align-content: start; }
+    .sc-still { grid-column: 1 / -1; grid-row: auto; width: 100%; max-width: 13rem; margin: 0 0 var(--space-sm); }
+    .sc-label.has-still .sc-line { grid-column: 2; }
+  }
+  html.seq-on .sc-still { display: none; }
   .sc-device { display: grid; justify-items: center; gap: var(--space-md); }
   .sc-phone { --phone-w: min(70vw, 300px); }
   .sc-caption { margin: 0; color: var(--ink2); font-size: var(--type-caption); }

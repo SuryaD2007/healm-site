@@ -1,0 +1,16 @@
+{
+  "apps.apple.com": "App Store page for the Healm app",
+  "testflight.apple.com": "Public TestFlight beta link",
+  "988lifeline.org": "988 Suicide and Crisis Lifeline, crisis help",
+  "www.tiktok.com": "Healm's TikTok profile (footer social link)",
+  "www.instagram.com": "Healm's Instagram profile (footer social link)",
+  "x.com": "Healm's X profile (footer social link)",
+  "healthcostinstitute.org": "Footnote source (src/lib/sources.ts)",
+  "www.ajmc.com": "Footnote source (src/lib/sources.ts)",
+  "www.kff.org": "Footnote source (src/lib/sources.ts)",
+  "www2.census.gov": "Footnote source (src/lib/sources.ts)",
+  "www.census.gov": "Footnote source (src/lib/sources.ts)",
+  "www.aspe.hhs.gov": "Footnote source (src/lib/sources.ts)",
+  "www.pewresearch.org": "Footnote source (src/lib/sources.ts)",
+  "www.jmir.org": "Footnote source (src/lib/sources.ts)"
+}
