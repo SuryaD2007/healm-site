@@ -1,7 +1,509 @@
 ---
 /**
- * How the Cuff knows (homepage v4). A placeholder until Task 10 builds it: three beats, in our own words. It explains
- * the Cuff, so it will be a labelled data-future block (src/lib/future.ts). Keep data-home on the root element.
+ * How the Cuff knows (homepage v4, Task 10; docs/superpowers/plans/2026-12-14-homepage-v4.md): a short explainer in
+ * three beats, in our own words. A green light shines into the skin, every heartbeat is timed, and breathing is read
+ * from the small gaps between beats. Each beat has one line and a drawing of the idea. The words and the drawings'
+ * numbers: src/lib/how-it-knows.ts and docs/COPY.md ## HowItKnows. tests/students-how.test.ts holds the rules.
+ *
+ * How it moves: pinStory (src/lib/scroll-story.ts, Task 5) pins the three beats and their drawing for a short scroll,
+ * shorter on phones, and marks each beat past, current or next; the CSS below does the rest, with opacity and
+ * transform only. As a beat comes in, its drawing builds in order: the light, then each curve of it; each peak's
+ * mark, dropped onto the time line, then the time between two beats; each heartbeat, then each gap's dot, then the
+ * breath's wave. From 900 px the drawing sits on the left and the words build up on the right, a hairline beside the
+ * current one. On a phone the drawing sits on top, a three-part rail under it fills as you go, and the current beat's
+ * words show under that. The head fades in through the motion kit (src/lib/home-motion.ts, on FrameLoop).
+ *
+ * Without the pin (Reduce Motion, no WebGL, a low-power phone, a window too short, or no JavaScript) the three beats
+ * are three static, labelled panels in an ordered list, every part of every drawing showing. That is also the HTML.
+ *
+ * Design (frontend-design, docs/design-direction-v4.md): a picture-led split, the drawing 7 columns and the words 5
+ * from 900 px, the drawing on the left, across from the Sick Warning story's. Each drawing is line work on a night
+ * panel, in the app's inks; mint, the one accent, marks what the Cuff reads: its light and each beat it times. No
+ * words inside a drawing: each is described for screen readers and labelled under it as an illustration.
+ *
+ * Not launched: a data-future section labelled "Coming 2027. Renders are concept designs." (src/lib/future.ts).
+ * Keep data-home on the root element.
  */
+import { BEATS, BREATH, FOOTNOTE, LABEL, LEDE, LIGHT, NOTE, PULSE, TITLE, VIEW } from '@/lib/how-it-knows';
+
+const viewBox = `0 0 ${VIEW.width} ${VIEW.height}`;
+/** Where each part of a drawing comes in, in the order it builds (the CSS staggers on it). */
+const order = (i: number) => `--i: ${i}`;
+const lastBeat = BREATH.beats.length - 1;
 ---
-<section id="how-it-knows" data-home="HowItKnows"></section>
+<section
+  id="how-it-knows"
+  class="home-section hk"
+  data-home="HowItKnows"
+  data-future
+  data-how-it-knows
+  aria-labelledby="hk-title"
+>
+  <div class="wrap hk-head">
+    <h2 id="hk-title" class="home-title" data-hk-reveal>{TITLE}</h2>
+    <p class="home-lede" data-hk-reveal>{LEDE}</p>
+    <p class="home-note hk-label" data-hk-reveal>{LABEL}</p>
+  </div>
+
+  <div class="hk-pin" data-hk-pin>
+    <div class="wrap hk-frame">
+      <ol class="hk-beats" role="list">
+        {
+          BEATS.map((beat) => (
+            <li class="hk-beat" data-hk-beat>
+              <div class="hk-words">
+                <h3 class="hk-name">{beat.name}</h3>
+                <p class="hk-line">{beat.line}</p>
+              </div>
+              <figure class="hk-figure">
+                <div class="hk-panel home-night theme-dark" role="img" aria-label={beat.picture}>
+                  <svg class="hk-art" viewBox={viewBox} aria-hidden="true" focusable="false">
+                    {beat.kind === 'light' && (
+                      <>
+                        <rect class="hk-vessel" x={LIGHT.vessel.x} y={LIGHT.vessel.y} width={LIGHT.vessel.width} height={LIGHT.vessel.height} rx={LIGHT.vessel.radius} />
+                        {LIGHT.layers.map((y) => (
+                          <line class="hk-rule" x1={LIGHT.skin.from} y1={y} x2={LIGHT.skin.to} y2={y} />
+                        ))}
+                        <line class="hk-soft" x1={LIGHT.skin.from} y1={LIGHT.skin.y} x2={LIGHT.skin.to} y2={LIGHT.skin.y} />
+                        <rect class="hk-band" x={LIGHT.band.x} y={LIGHT.band.y} width={LIGHT.band.width} height={LIGHT.band.height} rx={LIGHT.band.radius} />
+                        <rect class="hk-sensor" x={LIGHT.sensor.x} y={LIGHT.sensor.y} width={LIGHT.sensor.width} height={LIGHT.sensor.height} rx={LIGHT.sensor.radius} />
+                        <rect class="hk-led" data-hk-part="fade" style={order(0)} x={LIGHT.led.x} y={LIGHT.led.y} width={LIGHT.led.width} height={LIGHT.led.height} rx={LIGHT.led.radius} />
+                        {LIGHT.paths.map((d, i) => (
+                          <path class="hk-light" data-hk-part="fade" style={order(i + 1)} d={d} />
+                        ))}
+                      </>
+                    )}
+                    {beat.kind === 'timed' && (
+                      <>
+                        <line class="hk-soft" x1={PULSE.axis.from} y1={PULSE.axis.y} x2={PULSE.axis.to} y2={PULSE.axis.y} />
+                        {PULSE.peaks.map((p, i) => (
+                          <line class="hk-rule" data-hk-part="grow" style={order(i)} x1={p.x} y1={p.y + 8} x2={p.x} y2={PULSE.axis.y} />
+                        ))}
+                        <path class="hk-pulse" d={PULSE.path} />
+                        {PULSE.peaks.map((p, i) => (
+                          <line class="hk-tick" data-hk-part="fade" style={order(i)} x1={p.x} y1={PULSE.axis.y - 6} x2={p.x} y2={PULSE.axis.y + 6} />
+                        ))}
+                        {PULSE.peaks.map((p, i) => (
+                          <circle class="hk-mark" data-hk-part="pop" style={order(i)} cx={p.x} cy={p.y} r="4" />
+                        ))}
+                        <path
+                          class="hk-soft"
+                          data-hk-part="fade"
+                          style={order(PULSE.peaks.length)}
+                          d={`M${PULSE.span[0]} ${PULSE.bracketY - 6} V${PULSE.bracketY} H${PULSE.span[1]} V${PULSE.bracketY - 6}`}
+                        />
+                      </>
+                    )}
+                    {beat.kind === 'breath' && (
+                      <>
+                        <line class="hk-soft" x1={BREATH.beats[0]} y1={BREATH.row.bottom} x2={BREATH.beats[lastBeat]} y2={BREATH.row.bottom} />
+                        {BREATH.beats.map((x, i) => (
+                          <line class="hk-tick" data-hk-part="grow" style={order(i)} x1={x} y1={BREATH.row.top} x2={x} y2={BREATH.row.bottom} />
+                        ))}
+                        {BREATH.dots.map((dot, i) => (
+                          <line class="hk-rule" data-hk-part="grow" style={order(i + 1)} x1={dot.x} y1={BREATH.row.bottom + 12} x2={dot.x} y2={dot.y - 8} />
+                        ))}
+                        <path class="hk-wave" data-hk-part="fade" style={order(BREATH.dots.length + 1)} d={BREATH.path} />
+                        {BREATH.dots.map((dot, i) => (
+                          <circle class="hk-dot" data-hk-part="pop" style={order(i + 1)} cx={dot.x} cy={dot.y} r="3.5" />
+                        ))}
+                      </>
+                    )}
+                  </svg>
+                </div>
+                <figcaption class="home-note hk-note">{NOTE}</figcaption>
+              </figure>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <p class="hk-footnote">{FOOTNOTE}</p>
+  </div>
+</section>
+
+<script>
+  import { pinStory } from '@/lib/scroll-story';
+  import { STORY_OPTIONS } from '@/lib/how-it-knows-story';
+  import { prefersReducedMotion } from '@/lib/motion';
+  import { afterPaint as idle } from '@/lib/idle';
+
+  /** A module loaded after first paint, when the browser has a quiet moment, so it stays out of the first load. */
+  const later = <T,>(load: () => Promise<T>): Promise<T> => new Promise((resolve, reject) => idle(() => load().then(resolve, reject)));
+
+  for (const section of document.querySelectorAll<HTMLElement>('[data-how-it-knows]')) {
+    const pin = section.querySelector<HTMLElement>('[data-hk-pin]');
+    if (!pin) continue;
+    const beats = [...pin.querySelectorAll<HTMLElement>('[data-hk-beat]')];
+    // Nothing to drive frame by frame: pinStory marks each beat past, current or next, and the CSS builds its drawing.
+    const settle = () => {};
+    const story = pinStory(pin, beats, settle, STORY_OPTIONS);
+
+    // The head fades and rises once as it comes into view, and so do the three panels when there is no pin (no WebGL,
+    // a slow phone): the motion kit (src/lib/home-motion.ts, on FrameLoop) loads after first paint, so it stays out of
+    // the page's first-load JavaScript. Pinned, the beats are the pin's to show. Nothing moves under Reduce Motion.
+    const moving = !prefersReducedMotion();
+    const motionKit = moving ? later(() => import('@/lib/home-motion')) : null;
+    void motionKit
+      ?.then(async ({ reveal }) => {
+        reveal([...section.querySelectorAll('[data-hk-reveal]')]);
+        await story.ready;
+        if (story.mode !== 'static') return;
+        reveal(beats);
+      })
+      .catch(() => {});
+  }
+</script>
+
+<style>
+  /*
+   * One level-3 space between two paper sections, not two (docs/design-direction-v4.md, section rhythm): right after
+   * Built for students this section's top padding goes, and that one's bottom padding is the space between them.
+   */
+  :global(.home-section) + .hk {
+    padding-block-start: 0;
+  }
+
+  /* The words, then the story: a level-2 space between them, on the head so the pinned block has no margin. */
+  .hk-head {
+    display: grid;
+    justify-items: start;
+    padding-block-end: var(--space-7);
+  }
+  .hk-label {
+    margin-block-start: var(--space-4);
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * The static panels: the HTML, and the page under Reduce Motion, without WebGL or on a low-power phone.
+   * ------------------------------------------------------------------------------------------------------ */
+  .hk-beats {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-7);
+  }
+  .hk-beat {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .hk-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-card-title);
+    line-height: 1.2;
+    letter-spacing: var(--type-display-tracking);
+    text-wrap: balance;
+  }
+  .hk-line {
+    margin: var(--space-2) 0 0;
+    max-width: 34rem;
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .hk-figure {
+    margin: 0;
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .hk-panel {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    padding: var(--space-3);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .hk-panel {
+      padding: var(--space-4);
+    }
+  }
+  .hk-footnote {
+    margin: var(--space-6) 0 0;
+    max-width: 34rem;
+    color: var(--ink);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 900px) {
+    /* The drawing on the left, the words on the right, both in the first row. */
+    .hk-beat {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: center;
+    }
+    .hk-figure {
+      grid-column: 1 / span 7;
+      grid-row: 1;
+    }
+    .hk-words {
+      grid-column: 8 / -1;
+      grid-row: 1;
+      padding-inline-start: var(--space-5);
+    }
+    .hk-name {
+      font-size: var(--type-display);
+      line-height: var(--type-display-leading);
+    }
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * The drawings: line work in the night panel's inks, the app's two stroke weights, strokes that stay the same width
+   * at any size. Mint marks only what the Cuff reads: its light, and each beat it times.
+   * ------------------------------------------------------------------------------------------------------ */
+  .hk-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .hk-art line,
+  .hk-art path,
+  .hk-band {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .hk-rule {
+    stroke: var(--rule);
+    stroke-width: var(--size-hairline);
+  }
+  .hk-soft {
+    stroke: var(--ink-soft);
+    stroke-width: var(--size-hairline);
+  }
+  .hk-band {
+    stroke: var(--ink-soft);
+    stroke-width: var(--size-progress);
+  }
+  .hk-vessel {
+    fill: var(--rule);
+  }
+  .hk-sensor,
+  .hk-dot {
+    fill: var(--ink);
+  }
+  .hk-pulse {
+    stroke: var(--ink);
+    stroke-width: var(--size-progress);
+  }
+  .hk-wave {
+    stroke: var(--ink-soft);
+    stroke-width: var(--size-progress);
+  }
+  .hk-led,
+  .hk-mark {
+    fill: var(--accent);
+  }
+  .hk-light,
+  .hk-tick {
+    stroke: var(--accent);
+    stroke-width: var(--size-progress);
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * Pinned (src/lib/scroll-story.ts sets data-story="pinned" and marks each beat past, current or next): the beats
+   * and their drawing fill one screen, the small viewport height so a phone's bars never cut them. Each beat spans the
+   * whole list as a subgrid, so its words and its drawing land in the list's shared rows and columns: the three
+   * drawings in one place, the current one on top.
+   * ------------------------------------------------------------------------------------------------------ */
+  .hk-pin[data-story="pinned"] {
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100svh;
+    padding-block: var(--space-4);
+  }
+  .hk-pin[data-story="pinned"] .hk-frame,
+  .hk-pin[data-story="pinned"] .hk-beats {
+    height: 100%;
+  }
+  .hk-pin[data-story="pinned"] .hk-beats {
+    gap: 0;
+  }
+  .hk-pin[data-story="pinned"] .hk-beat {
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    gap: inherit;
+    align-items: stretch;
+  }
+  .hk-pin[data-story="pinned"] .hk-beat[data-story-step="current"] {
+    z-index: 1;
+  }
+  /* The drawing takes the room the words leave: as wide as its column, or as tall as the space left, whichever is
+     smaller, with its note under it. */
+  .hk-pin[data-story="pinned"] .hk-figure {
+    container: hk-figure / size;
+    min-height: 0;
+    align-content: center;
+  }
+  .hk-pin[data-story="pinned"] .hk-panel {
+    aspect-ratio: auto;
+    height: min(75cqw, 100cqh - var(--space-2) - 1.45 * var(--type-caption));
+  }
+  .hk-pin[data-story="pinned"] .hk-beat:not([data-story-step="current"]) .hk-figure {
+    opacity: 0;
+  }
+  .hk-pin[data-story="pinned"] .hk-beat::after {
+    content: "";
+    background: var(--ink);
+  }
+
+  /* Each part of a drawing builds as its beat comes in, in its order: lines grow from their top, marks and dots settle
+     from a little smaller, the light and the brackets fade. Only inside the pin; the static panels show every part. */
+  .hk-pin[data-story="pinned"] [data-hk-part] {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+  .hk-pin[data-story="pinned"] [data-hk-part="grow"] {
+    transform-origin: 50% 0;
+  }
+  .hk-pin[data-story="pinned"] .hk-beat:not([data-story-step="current"]) [data-hk-part] {
+    opacity: 0;
+  }
+  .hk-pin[data-story="pinned"] .hk-beat:not([data-story-step="current"]) [data-hk-part="grow"] {
+    transform: scaleY(0);
+  }
+  .hk-pin[data-story="pinned"] .hk-beat:not([data-story-step="current"]) [data-hk-part="pop"] {
+    transform: scale(0.5);
+  }
+
+  @media (max-width: 899px) {
+    /* A phone: the drawing on top, a rail of three under it (the current part and those before it filled), then the
+       current beat's words, every beat's words in that one row. */
+    .hk-pin[data-story="pinned"] .hk-beats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr) auto auto;
+      column-gap: var(--space-1);
+    }
+    .hk-pin[data-story="pinned"] .hk-figure {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      align-content: end;
+    }
+    .hk-pin[data-story="pinned"] .hk-beat::before,
+    .hk-pin[data-story="pinned"] .hk-beat::after {
+      grid-row: 2;
+      height: var(--size-progress);
+      margin-block-start: var(--space-4);
+      border-radius: var(--radius-pill);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat::before {
+      content: "";
+      background: var(--rule);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat::after {
+      transform-origin: left center;
+    }
+    .hk-pin[data-story="pinned"] .hk-beat[data-story-step="next"]::after {
+      transform: scaleX(0);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(1)::before,
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(1)::after { grid-column: 1; }
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(2)::before,
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(2)::after { grid-column: 2; }
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(3)::before,
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(3)::after { grid-column: 3; }
+    .hk-pin[data-story="pinned"] .hk-words {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      margin-block-start: var(--space-3);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat:not([data-story-step="current"]) .hk-words {
+      opacity: 0;
+      transform: translate3d(0, var(--motion-rise), 0);
+    }
+  }
+
+  @media (min-width: 900px) {
+    /* Wide: the drawing on the left, the words building up on the right, a hairline beside the current one. */
+    .hk-pin[data-story="pinned"] .hk-beats {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr) repeat(3, auto) minmax(0, 1fr);
+      column-gap: var(--gutter);
+    }
+    .hk-pin[data-story="pinned"] .hk-figure {
+      grid-column: 1 / span 7;
+      grid-row: 1 / -1;
+    }
+    .hk-pin[data-story="pinned"] .hk-words {
+      grid-column: 8 / -1;
+      padding-block: var(--space-3);
+      padding-inline-start: var(--space-5);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat::after {
+      grid-column: 8;
+      justify-self: start;
+      width: var(--size-progress);
+      transform-origin: center top;
+    }
+    .hk-pin[data-story="pinned"] .hk-beat:not([data-story-step="current"])::after {
+      transform: scaleY(0);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(1) .hk-words,
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(1)::after { grid-row: 2; }
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(2) .hk-words,
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(2)::after { grid-row: 3; }
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(3) .hk-words,
+    .hk-pin[data-story="pinned"] .hk-beat:nth-child(3)::after { grid-row: 4; }
+    .hk-pin[data-story="pinned"] .hk-beat[data-story-step="next"] .hk-words {
+      opacity: 0;
+      transform: translate3d(0, var(--space-3), 0);
+    }
+  }
+
+  /*
+   * Each beat's words fade and rise in on the app's reveal curve and time (HealmMotion.reveal, 400 ms); leaving is
+   * quicker (HealmMotion.fade), and on a phone, where the words share one place, the next waits for the app's arrival
+   * delay so two never sit on top of each other. The incoming drawing fades in on top of the outgoing one, which stays
+   * until it is covered, so the night panel never thins; then its parts build one after another, the app's stagger
+   * apart. The rail and the hairline follow on the same curve. Under Reduce Motion there is no pin, so nothing moves.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .hk-words {
+      transition:
+        opacity var(--dur-reveal) var(--ease-reveal),
+        transform var(--dur-reveal) var(--ease-reveal);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat:not([data-story-step="current"]) .hk-words {
+      transition-duration: var(--dur-fade);
+    }
+    .hk-pin[data-story="pinned"] .hk-figure,
+    .hk-pin[data-story="pinned"] [data-hk-part] {
+      transition:
+        opacity 0s linear var(--dur-reveal),
+        transform 0s linear var(--dur-reveal);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat[data-story-step="current"] .hk-figure {
+      transition: opacity var(--dur-reveal) var(--ease-reveal);
+    }
+    .hk-pin[data-story="pinned"] .hk-beat[data-story-step="current"] [data-hk-part] {
+      transition:
+        opacity var(--dur-reveal) var(--ease-reveal),
+        transform var(--dur-reveal) var(--ease-reveal);
+      transition-delay: calc(var(--i, 0) * var(--dur-stagger) + var(--dur-arrival-delay));
+    }
+    .hk-pin[data-story="pinned"] .hk-beat::after {
+      transition: transform var(--dur-reveal) var(--ease-reveal);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+    .hk-pin[data-story="pinned"] .hk-beat[data-story-step="current"] .hk-words {
+      transition-delay: var(--dur-arrival-delay);
+    }
+  }
+</style>

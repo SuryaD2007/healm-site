@@ -5,10 +5,10 @@
  * The lifestyle strip carries the dark hero into the light page; What the Cuff tracks follows Sick Warning, the
  * feature it leads with.
  *
- * HOME_SECTIONS is the first live page (the plan's "The first live version", the owner, December 16, 2026; Task 12):
- * the owner's order without the sections that are not built yet, so no placeholder ships. HELD_SECTIONS come back,
- * each in its place in OWNER_ORDER, with their own tasks after launch: the lifestyle strip (Tasks 15 and 17), Built
- * for students and How the Cuff knows (Task 10). Their component files stay in src/components/home/ for those tasks.
+ * HOME_SECTIONS is the live page (the plan's "The first live version", the owner, December 16, 2026; Task 12): the
+ * owner's order without the sections that are not built yet, so no placeholder ships. Built for students and How the
+ * Cuff knows came in with Task 10. HELD_SECTIONS come back, each in its place in OWNER_ORDER, with their own tasks
+ * after launch: the lifestyle strip (Tasks 15 and 17). Its component file stays in src/components/home/ for them.
  *
  * Each section is a component in src/components/home/ whose root element carries data-home="<name>", and each has its
  * own "## <name>" section in docs/COPY.md. src/pages/index.astro renders HOME_SECTIONS in this order inside
@@ -29,10 +29,10 @@ export const OWNER_ORDER = [
   'FaqWaitlist',
 ] as const;
 
-/** Out of the first live page until their tasks land after launch (Task 12). */
-export const HELD_SECTIONS = ['LifestyleStrip', 'Students', 'HowItKnows'] as const;
+/** Out of the live page until their tasks land after launch (Task 12). */
+export const HELD_SECTIONS = ['LifestyleStrip'] as const;
 
-/** The first live page, in the owner's order. */
+/** The live page, in the owner's order. */
 export const HOME_SECTIONS = [
   'PromoBar',
   'HomeHero',
@@ -42,6 +42,8 @@ export const HOME_SECTIONS = [
   'WhatHealmDoes',
   'CuffLineup',
   'Membership',
+  'Students',
+  'HowItKnows',
   'FaqWaitlist',
 ] as const;
 
