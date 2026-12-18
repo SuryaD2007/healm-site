@@ -395,6 +395,11 @@ const lastBeat = BREATH.beats.length - 1;
       grid-row: 1;
       align-content: end;
     }
+    /* Up to 4:5 on a phone, the site's one picture shape and the other pinned stories' (SickWarningStory.astro), so the
+       night panel fills the screen above the rail instead of leaving a blank band; the drawing stays centred in it. */
+    .hk-pin[data-story="pinned"] .hk-panel {
+      height: min(125cqw, 100cqh - var(--space-2) - 1.45 * var(--type-caption));
+    }
     .hk-pin[data-story="pinned"] .hk-beat::before,
     .hk-pin[data-story="pinned"] .hk-beat::after {
       grid-row: 2;

@@ -446,6 +446,15 @@ test('the CSS hides a beat, or part of its drawing, only inside the pin: the sta
   }
 });
 
+test('the pinned drawing on a phone may be up to 4:5, as in the other pinned stories, so no blank band sits over it', () => {
+  const phone = rules(cssOf(KNOWS)).filter(
+    (r) => /max-width: 899px/.test(r.media) && /\.hk-pin\[data-story="pinned"\] \.hk-panel/.test(r.selector),
+  );
+  const height = phone.map((r) => r.body.match(/\bheight\s*:\s*([^;]+)/)?.[1]?.trim()).find(Boolean) ?? '';
+  // SickWarningStory.astro gives its phone pin the same cap: the site's one picture shape, 4:5.
+  assert.match(height, /^min\(125cqw, 100cqh - /, `the phone panel's height is ${height || 'not set'}`);
+});
+
 test('the CSS keeps the site rules: tokens only, no shadow, no gradient, no raw color, mint only on night', () => {
   for (const file of [STUDENTS, KNOWS]) {
     const source = cssOf(file);
