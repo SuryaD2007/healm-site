@@ -18,7 +18,8 @@
  *   label="..."         what VoiceOver reads (default "Scan ring"); decorative hides it instead
  *   decorative          hidden from assistive tech, because the page says the same thing in text
  *
- * Methods: queue(ticks), play(), reset(), setProgress(0...1), pulse(). Read: filledCount, complete.
+ * Methods: queue(ticks), play(), reset(), setProgress(0...1), pulse(); for a ring that follows another clock,
+ * showTicks(ticks) and pulseFrame(seconds). Read: filledCount, complete.
  * Events: "ringtick" (detail: tick index), "ringcomplete".
  */
 import { FrameLoop, prefersReducedMotion, reveal, tokenNumber, tokenSpring } from '@/lib/motion';
@@ -56,6 +57,7 @@ export class HealmScanRing extends HTMLElement {
   private checkAt = -1;
   private playAt = -1;
   private played = false;
+  private driven = false;
   private observer?: IntersectionObserver;
 
   // Tokens, read once on connect.
@@ -321,6 +323,46 @@ export class HealmScanRing extends HTMLElement {
     this.loop.start();
   }
 
+  /**
+   * For a ring driven by another clock (the Scan chapter's face video): exactly these ticks are filled, now.
+   * New ones fill on their spring with their glow; others empty. No pacer and no completion of its own: the
+   * caller's clock already keeps the app's pace and says when it pulses (pulseFrame).
+   */
+  showTicks(ticks: readonly number[]) {
+    if (!this.loop) return;
+    this.driven = true;
+    this.pending = [];
+    const want = new Set(ticks);
+    const time = this.loop.time;
+    let changed = false;
+    for (let i = 0; i < this.count; i++) {
+      if (want.has(i) && !this.filled[i]) {
+        this.show(i, time);
+        changed = true;
+      } else if (!want.has(i) && this.filled[i]) {
+        this.filled[i] = false;
+        if (this.views[i]) this.views[i].glowAt = -1;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    this.progressArc?.setAttribute('stroke-dasharray', `${Math.min(1, this.filledCount / this.count).toFixed(4)} 1`);
+    this.loop.start();
+  }
+
+  /** The pulse at `since` seconds after it began (the driving clock's), or none for a negative `since`. */
+  pulseFrame(since: number) {
+    if (this.reduced) return;
+    this.pulseAt = -1;
+    this.style.transform = since >= 0 && since < 0.75 ? `scale(${this.pulseScaleAt(since).toFixed(4)})` : '';
+  }
+
+  private pulseScaleAt(since: number) {
+    const amp = this.pulseScale - 1;
+    const s = since < 0.25 ? amp * reveal(since / 0.5) : amp * reveal(0.5) * (1 - reveal((since - 0.25) / 0.5));
+    return 1 + Math.max(s, 0);
+  }
+
   /** HealmMotion.ringPulse: out to 1.06 on the reveal curve, back from 0.25 s. */
   pulse() {
     if (this.reduced || !this.loop) return;
@@ -373,7 +415,7 @@ export class HealmScanRing extends HTMLElement {
     }
 
     // Done at 85%, and never in under 4 seconds from the first tick.
-    if (this.completeAt < 0 && this.firstAt >= 0 && this.filledCount >= this.completeCount) {
+    if (!this.driven && this.completeAt < 0 && this.firstAt >= 0 && this.filledCount >= this.completeCount) {
       if (time - this.firstAt >= this.minSeconds) this.finish(time);
       else moving = true;
     }
@@ -382,9 +424,7 @@ export class HealmScanRing extends HTMLElement {
 
     if (this.pulseAt >= 0) {
       const since = time - this.pulseAt;
-      const amp = this.pulseScale - 1;
-      const s = since < 0.25 ? amp * reveal(since / 0.5) : amp * reveal(0.5) * (1 - reveal((since - 0.25) / 0.5));
-      this.style.transform = `scale(${(1 + Math.max(s, 0)).toFixed(4)})`;
+      this.style.transform = `scale(${this.pulseScaleAt(since).toFixed(4)})`;
       if (since >= 0.75) {
         this.style.transform = '';
         this.pulseAt = -1;
