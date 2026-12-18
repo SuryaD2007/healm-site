@@ -147,9 +147,11 @@ const POSES: Record<View, Pose> = {
 };
 /**
  * Where the Cuff and the camera go as it opens (the front view only): the band turns its face up and the camera
- * looks at the top of it from the front and a little above, so the parts rising out of it stack up on screen.
+ * looks at the top of it from the front and a little above, so the parts rising out of it stack up on screen. Far
+ * enough back, and aimed low enough, that the whole opened band stays inside its square frame with about 5% clear on
+ * each side, at every width (the owner's gates, December 17: it ran past the card's sides; tests/cuff-framing.test.ts).
  */
-const OPEN_POSE = { tilt: 0.3, camera: [0, 86, 121] as [number, number, number], target: [0, 38, 12] as [number, number, number], fov: 30 };
+const OPEN_POSE = { tilt: 0.3, camera: [0, 77, 146] as [number, number, number], target: [0, 21.5, 19] as [number, number, number], fov: 30 };
 /** The charging view lights the tick ring part way, as the dish fills the battery. */
 const CHARGING_TICKS = 42;
 
@@ -222,6 +224,33 @@ const lerp3 = (a: [number, number, number], b: [number, number, number], k: numb
   lerp(a[1], b[1], k),
   lerp(a[2], b[2], k),
 ];
+
+/** How far the camera has moved in for the cutaway (0 to 1): only the front view frames it. */
+const openEase = (view: View, openness: number) => (view !== 'front' || openness <= 0 ? 0 : move(Math.min(1, openness / 0.6)));
+
+/** Where the Cuff tilts and the camera sits and looks. */
+export interface Framing {
+  tilt: number;
+  camera: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+}
+
+/**
+ * The framing the stage draws for a view, opened `openness` (0 to 1), from `pose` (the view's own, or one part way
+ * through a fly between views). tests/cuff-framing.test.ts projects the model through it: the Cuff stays inside its
+ * square frame with a margin, closed to fully open, at every width.
+ */
+export function framing(view: View, openness: number, pose: Pose = POSES[view]): Framing {
+  const k = openEase(view, openness);
+  if (k === 0) return { tilt: pose.tilt, camera: pose.camera, target: pose.target, fov: pose.fov };
+  return {
+    tilt: lerp(pose.tilt, OPEN_POSE.tilt, k),
+    camera: lerp3(pose.camera, OPEN_POSE.camera, k),
+    target: lerp3(pose.target, OPEN_POSE.target, k),
+    fov: lerp(pose.fov, OPEN_POSE.fov, k),
+  };
+}
 const approach = (value: number, target: number, step: number) =>
   value < target ? Math.min(target, value + step) : Math.max(target, value - step);
 
@@ -493,17 +522,15 @@ class Stage implements CuffHandle {
   /** Puts the Cuff, the dish and the camera where the current state says. */
   private place() {
     const pose = this.currentPose();
-    const k = this.openEase();
-    this.pose.rotation.x = k > 0 ? lerp(pose.tilt, OPEN_POSE.tilt, k) : pose.tilt;
+    const f = framing(this.opts.view, this.openness, pose);
+    this.pose.rotation.x = f.tilt;
     this.pose.position.y = pose.flat ? DISH_FLOOR + this.model.width / 2 + 0.02 : 0;
     this.turntable.rotation.y = this.spin;
     this.model.dish.visible = pose.dish > 0.5;
 
-    const cam = k > 0 ? lerp3(pose.camera, OPEN_POSE.camera, k) : pose.camera;
-    const target = k > 0 ? lerp3(pose.target, OPEN_POSE.target, k) : pose.target;
-    this.camera.fov = k > 0 ? lerp(pose.fov, OPEN_POSE.fov, k) : pose.fov;
-    this.camera.position.set(...cam);
-    this.camera.lookAt(new Vector3(...target));
+    this.camera.fov = f.fov;
+    this.camera.position.set(...f.camera);
+    this.camera.lookAt(new Vector3(...f.target));
     this.camera.updateProjectionMatrix();
 
     // The model only hears about changes: a turning frame touches no materials.
@@ -514,13 +541,6 @@ class Stage implements CuffHandle {
     this.model.setGhost(this.glow.parts, this.glow.level);
     this.model.setDisplay(displayBits(this.display.mode), this.display.level);
     this.model.setTicks(this.opts.view === 'charging' ? CHARGING_TICKS : 0);
-  }
-
-  /** How far the camera has moved in for the cutaway: only the front view frames it. */
-  private openEase() {
-    if (this.opts.view !== 'front' || this.openness === 0) return 0;
-    const x = Math.min(1, this.openness / 0.6);
-    return move(x);
   }
 
   private frame(time: number): boolean {

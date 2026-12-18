@@ -95,7 +95,7 @@ const rows = CUFF_FEATURES.map((f) => {
           view="front"
           turn={false}
           label="A silver Healm Cuff from the front, the parts inside it lighting up one at a time"
-          sizes="(min-width: 1280px) 1020px, (min-width: 900px) 81vw, calc(150vw - 48px)"
+          sizes="(min-width: 1280px) 680px, (min-width: 900px) 54vw, calc(100vw - 32px)"
         />
         {Array.from({ length: RINGS }, () => <span class="tracks-ring" data-tracks-ring aria-hidden="true" />)}
       </div>
@@ -680,30 +680,33 @@ const rows = CUFF_FEATURES.map((f) => {
     align-items: end;
   }
   .tracks-stage :global(.cuff-stage) {
-    width: min(100cqw, 100cqh - var(--space-2) - 1.45 * var(--type-caption));
+    width: min(100cqw, (100cqh - var(--space-2) - 1.45 * var(--type-caption)) * 5 / 4);
   }
   /* The picture: the stage's frame as a night panel, with the card's corners. The lit parts glow in the accent. */
   .tracks-stage {
     position: relative;
   }
   .tracks-stage :global(.cuff-stage-frame) {
+    aspect-ratio: 5 / 4;
     background: var(--night);
     border-radius: var(--radius-card);
     overflow: hidden;
   }
   /*
-   * Drawn in close: the live Cuff and its still are half again as large as the panel, so the strip of parts under the
-   * face (where every part that lights up lives) sits near the middle, a little above it, and the band runs off the
-   * panel's sides. The renderer draws at this size, so it stays sharp; the still is asked for at this size too.
+   * The whole Cuff in its card (the owner's gates, December 17: drawn half again as large as the panel, the band ran
+   * past the card's sides). The panel is 5:4, as wide as the band and no taller than it needs: the live Cuff and its
+   * still (square, the stage's own framing) are exactly as wide as the panel, so the band, 86% of the square
+   * (src/assets/cuff/still-silver.png), keeps 7% clear of each side, and centred on the band's height, so only empty
+   * night above and below it is cut. The renderer draws at this size; the still is asked for at this size too.
    */
   .tracks-stage :global(.cuff-stage-canvas),
   .tracks-stage :global(.cuff-stage-frame picture) {
     position: absolute;
     inset: auto;
-    left: -25%;
-    top: -23%;
-    width: 150%;
-    height: 150%;
+    left: 0;
+    top: -10%;
+    width: 100%;
+    height: 125%;
   }
 
   /* A ring on each lit part (the script places it at the live Cuff's anchor()): the accent on night, a part lit. */

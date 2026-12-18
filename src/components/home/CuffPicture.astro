@@ -10,6 +10,11 @@
  * "Concept design"; a photo, whose person is AI-generated, says "Concept design. AI-generated image." (CUFF_NOTES).
  * Lazy by default; `eager` is for the first screen's picture only (the hero), which loads at high priority.
  *
+ * `note={false}` is for a picture that is one part of a bigger figure the caller writes (the hero: the render and its
+ * pickers, December 17, so the reader sees one note, not two): the picture comes without its own figure and note, and
+ * the caller's <figure data-cuff-image data-kind> carries the note. The image check (scripts/check-cuff-images.mjs)
+ * fails the build if the picture then sits in no noted figure.
+ *
  * Every Cuff still is 4:5 (the owner, December 16), so a picture of another shape, or one without alt text, fails the
  * build. Alt text says what is shown, never who. The caller puts the picture inside its labelled data-future section
  * ("Coming 2027. Renders are concept designs.").
@@ -27,9 +32,11 @@ interface Props {
   sizes: string;
   /** The first screen's picture: load it at once, at high priority. */
   eager?: boolean;
+  /** false: no figure or note of its own; the caller's figure[data-cuff-image] around it carries the note. */
+  note?: boolean;
   class?: string;
 }
-const { src, kind, alt, sizes, eager = false, class: className } = Astro.props;
+const { src, kind, alt, sizes, eager = false, note: noted = true, class: className } = Astro.props;
 
 if (!Object.hasOwn(CUFF_NOTES, kind)) throw new Error(`CuffPicture: kind must be "render" or "photo", not "${kind}"`);
 if (!alt?.trim()) throw new Error('CuffPicture: alt text is required: say what the picture shows');
@@ -54,22 +61,42 @@ const [avif, webp, fallback] = await Promise.all([
 ]);
 const note = CUFF_NOTES[kind];
 ---
-<figure class:list={['cuff-picture', className]} data-cuff-image data-kind={kind}>
-  <picture class="cuff-picture-frame">
-    <source type="image/avif" srcset={avif} sizes={sizes} />
-    <source type="image/webp" srcset={webp} sizes={sizes} />
-    <img
-      src={fallback.src}
-      width={src.width}
-      height={src.height}
-      alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
-      fetchpriority={eager ? 'high' : undefined}
-      decoding="async"
-    />
-  </picture>
-  <figcaption class="cuff-picture-note">{note}</figcaption>
-</figure>
+{
+  noted ? (
+    <figure class:list={['cuff-picture', className]} data-cuff-image data-kind={kind}>
+      <picture class="cuff-picture-frame">
+        <source type="image/avif" srcset={avif} sizes={sizes} />
+        <source type="image/webp" srcset={webp} sizes={sizes} />
+        <img
+          src={fallback.src}
+          width={src.width}
+          height={src.height}
+          alt={alt}
+          loading={eager ? 'eager' : 'lazy'}
+          fetchpriority={eager ? 'high' : undefined}
+          decoding="async"
+        />
+      </picture>
+      <figcaption class="cuff-picture-note">{note}</figcaption>
+    </figure>
+  ) : (
+    <div class:list={['cuff-picture', className]} data-kind={kind}>
+      <picture class="cuff-picture-frame">
+        <source type="image/avif" srcset={avif} sizes={sizes} />
+        <source type="image/webp" srcset={webp} sizes={sizes} />
+        <img
+          src={fallback.src}
+          width={src.width}
+          height={src.height}
+          alt={alt}
+          loading={eager ? 'eager' : 'lazy'}
+          fetchpriority={eager ? 'high' : undefined}
+          decoding="async"
+        />
+      </picture>
+    </div>
+  )
+}
 
 <style>
   /* The picture, then its note under it at the unit space, aligned to the picture's leading edge
