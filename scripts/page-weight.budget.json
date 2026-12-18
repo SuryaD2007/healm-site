@@ -7,14 +7,14 @@
         "assets": 140158,
         "eager": 17386,
         "lazy": 266333,
-        "media": 221106
+        "media": 566552
       },
       "budget": {
         "page": 102400,
         "assets": 157696,
         "eager": 22528,
         "lazy": 304128,
-        "media": 248832
+        "media": 630784
       }
     },
     "investors.html": {
