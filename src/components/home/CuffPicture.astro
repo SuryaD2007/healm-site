@@ -15,6 +15,10 @@
  * the caller's <figure data-cuff-image data-kind> carries the note. The image check (scripts/check-cuff-images.mjs)
  * fails the build if the picture then sits in no noted figure.
  *
+ * `label` names what the picture shows in a few words ("Gold, Slim.", the lifestyle strip, Task 17): it leads the
+ * caption, in the ground's ink, with the note after it, so a row of photos can be told apart. Without it the caption
+ * is the note alone.
+ *
  * Every Cuff still is 4:5 (the owner, December 16), so a picture of another shape, or one without alt text, fails the
  * build. Alt text says what is shown, never who. The caller puts the picture inside its labelled data-future section
  * ("Coming 2027. Renders are concept designs.").
@@ -34,9 +38,11 @@ interface Props {
   eager?: boolean;
   /** false: no figure or note of its own; the caller's figure[data-cuff-image] around it carries the note. */
   note?: boolean;
+  /** A few words before the note ("Gold, Slim."), when a row of pictures needs telling apart. */
+  label?: string;
   class?: string;
 }
-const { src, kind, alt, sizes, eager = false, note: noted = true, class: className } = Astro.props;
+const { src, kind, alt, sizes, eager = false, note: noted = true, label, class: className } = Astro.props;
 
 if (!Object.hasOwn(CUFF_NOTES, kind)) throw new Error(`CuffPicture: kind must be "render" or "photo", not "${kind}"`);
 if (!alt?.trim()) throw new Error('CuffPicture: alt text is required: say what the picture shows');
@@ -77,7 +83,9 @@ const note = CUFF_NOTES[kind];
           decoding="async"
         />
       </picture>
-      <figcaption class="cuff-picture-note">{note}</figcaption>
+      <figcaption class="cuff-picture-note">
+        {label?.trim() ? <><span class="cuff-picture-label">{label.trim()}</span>{' '}</> : null}{note}
+      </figcaption>
     </figure>
   ) : (
     <div class:list={['cuff-picture', className]} data-kind={kind}>
@@ -130,5 +138,9 @@ const note = CUFF_NOTES[kind];
     font-size: var(--type-caption);
     line-height: 1.45;
     text-align: start;
+  }
+  /* The label reads first, in the ground's own ink; the note stays quiet after it. */
+  .cuff-picture-label {
+    color: var(--ink);
   }
 </style>

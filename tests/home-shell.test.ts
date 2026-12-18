@@ -167,12 +167,13 @@ const WRITTEN_ORDER = [
   'FaqWaitlist', // FAQ and waitlist
 ];
 // The first live version (the plan's "The first live version", the owner, December 16, 2026; Task 12): the sections
-// that are not built yet stay out of the page until their tasks land after launch (Task 17 the lifestyle strip,
-// Task 10 Built for students and How the Cuff knows), so no placeholder ships.
-const WRITTEN_HELD = ['LifestyleStrip', 'Students', 'HowItKnows'];
+// that are not built yet stay out of the page until their tasks land after launch (Task 10 Built for students and
+// How the Cuff knows), so no placeholder ships. Task 17 built the lifestyle strip and put it back after the hero.
+const WRITTEN_HELD = ['Students', 'HowItKnows'];
 const WRITTEN_FIRST_LIVE = [
   'PromoBar',
   'HomeHero',
+  'LifestyleStrip',
   'InsideStory',
   'SickWarningStory',
   'CuffTracks',

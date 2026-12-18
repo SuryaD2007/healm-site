@@ -5,9 +5,9 @@ Built on its own branch and shown to the owner before anything goes live.
 
 The home page is twelve sections, each a component in `src/components/home/`, in the owner's order
 (`src/lib/home.ts`). Each has its own section below, named after its component, and the task that builds a section
-writes its words there and nowhere else. The first live version (Task 12) shows nine of them: ## LifestyleStrip,
-## Students and ## HowItKnows are held until their tasks land after launch (`HELD_SECTIONS`), so their words below
-are not on the page yet. `tests/copy-sync.test.ts` checks that every heading and every visible line
+writes its words there and nowhere else. The page shows ten of them: ## Students and ## HowItKnows are held until
+their tasks land after launch (`HELD_SECTIONS`, Task 12), so their words below are not on the page yet. The lifestyle
+strip came back after the hero with Task 17. `tests/copy-sync.test.ts` checks that every heading and every visible line
 of the built home page is in its own section here (on a build newer than the sources), and that every question and
 answer in `src/lib/faqs.ts` is in ## FaqWaitlist.
 
@@ -69,7 +69,10 @@ wide screen it sits above them, under the Cuff)
 
 ## LifestyleStrip
 
-Held until after launch (Task 12): not on the first live page. It comes back with Tasks 15 and 17.
+The Cuff worn through a day, right after the hero, where the night hands over to the light page (Task 17). The whole
+section is a `data-future` block, labelled by its line "Coming with the Cuff in 2027." above the photos. On a phone
+the photos are one sideways strip that snaps photo by photo; from 900 px they sit in a grid, a row of three per
+finish. It never moves on its own.
 
 **Heading:** From first coffee to last set.
 
@@ -77,8 +80,22 @@ Held until after launch (Task 12): not on the first live page. It comes back wit
 
 **Label:** Coming with the Cuff in 2027.
 
-Task 17 adds the nine lifestyle photos below the line, grouped by finish (gold at the café, silver at the desk,
-black at the gym), each with its note: Concept design. AI-generated image.
+**The strip (named "Photos of the Healm Cuff, by finish" for screen readers):** nine lifestyle photos from Task 15
+(`stripCrops()` in `src/lib/photos.ts`), in three groups named "Gold", "Silver" and "Black" for screen readers. Each
+photo's caption is its finish and width, then its note; its alt text is `photoAlt` in `src/lib/photos.ts`.
+
+- Gold, Slim. Concept design. AI-generated image. (alt: "A gold Healm Cuff, Slim width, stacked with two fine gold
+  chains on a wrist in a café")
+- Gold, Pro. Concept design. AI-generated image. (the same café, Pro width)
+- Gold, Max. Concept design. AI-generated image. (the same café, Max width)
+- Silver, Slim. Concept design. AI-generated image. (alt: "A silver Healm Cuff, Slim width, on a wrist resting on a
+  wooden desk beside a laptop")
+- Silver, Pro. Concept design. AI-generated image. (the same desk, Pro width)
+- Silver, Max. Concept design. AI-generated image. (the same desk, Max width)
+- Black, Slim. Concept design. AI-generated image. (alt: "A black Healm Cuff, Slim width, on a wrist, the hand
+  gripping a black water bottle at the gym")
+- Black, Pro. Concept design. AI-generated image. (the same gym, Pro width)
+- Black, Max. Concept design. AI-generated image. (the same gym, Max width)
 
 ---
 
