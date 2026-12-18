@@ -6,7 +6,9 @@
  *
  * The picture (the owner, December 16: "Lead with studio-quality 3D renders"):
  *   - First paint is Task 16's studio render of the picked finish and size, black and Pro first, through CuffPicture:
- *     the page's LCP image (eager, high priority, AVIF first), in its figure with "Concept design" under it.
+ *     the page's LCP image (eager, high priority, AVIF first). The render and the pickers are one
+ *     figure[data-cuff-image] with one "Concept design" note under both (the owner's gates, December 17: two notes
+ *     for the one Cuff read as a doubled label), so CuffPicture comes without its own figure here (note={false}).
  *   - The live Cuff (the Cuff module: src/scripts/cuff-stage.ts, src/lib/cuff3d/) waits in a template. Where motion is
  *     welcome the script adds it; it loads three.js only when the hero is in view and the browser is idle, and fades in
  *     over the render once its first frame is drawn, turning under the stage's soft studio light. Its square sits where
@@ -125,7 +127,7 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
       <a class="btn btn-primary hero-action" href="#waitlist">Join the waitlist</a>
     </div>
 
-    <div class="hero-stage home-dusk-fade">
+    <figure class="hero-stage home-dusk-fade" data-cuff-image data-kind="render">
       <div
         class="hero-frame"
         data-hero-frame
@@ -152,6 +154,7 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
           alt={renderAlt(first, firstSize)}
           sizes={PICTURE_SIZES}
           eager
+          note={false}
           class="hero-picture"
         />
         <template data-hero-next>
@@ -163,7 +166,7 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
         </template>
       </div>
 
-      <figure class="hero-pickers" data-cuff-image data-kind="render">
+      <div class="hero-pickers">
         <div
           class="hero-group"
           role="radiogroup"
@@ -216,9 +219,9 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
             ))
           }
         </div>
-        <figcaption class="hero-pickers-note">{CUFF_NOTES.render}</figcaption>
-      </figure>
-    </div>
+      </div>
+      <figcaption class="hero-note">{CUFF_NOTES.render}</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -251,9 +254,9 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
 
   for (const hero of document.querySelectorAll<HTMLElement>('[data-hero]')) {
     const frame = hero.querySelector<HTMLElement>('[data-hero-frame]');
-    const figure = frame?.querySelector<HTMLElement>('figure[data-cuff-image]');
-    const base = figure?.querySelector('picture');
-    if (!frame || !figure || !base) continue;
+    const shown = frame?.querySelector<HTMLElement>('.hero-picture');
+    const base = shown?.querySelector('picture');
+    if (!frame || !shown || !base) continue;
 
     let stills: Record<string, Still> = {};
     try {
@@ -296,7 +299,7 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
           return;
         }
         layer = made;
-        figure.after(layer);
+        shown.after(layer);
       }
       await decoded(show(layer, still));
       if (mine !== turn) return;
@@ -388,10 +391,6 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
   .hero-frame :global(.hero-picture img) {
     transition: opacity var(--dur-reveal) var(--ease-reveal);
   }
-  /* The note sits under the Cuff, not at the picture's edge: on the night the picture's edge is not seen. */
-  .hero-frame :global(.hero-picture figcaption) {
-    text-align: center;
-  }
 
   /* The live Cuff's square, where the render shows the Cuff (LIVE_BOX), so it takes over at the same scale. */
   .hero-live {
@@ -445,8 +444,15 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
     height: auto;
   }
 
-  /* The pickers: under the picture's note on a phone (a level-1 space), across the column, centered under the Cuff.
-     A figure: the swatches are cut from the close-up renders, so they carry the note too (Task 13's image check). */
+  /*
+   * One figure, one note (the owner's gates, December 17: the render and the pickers each had their own "Concept
+   * design", so the stage showed it twice). The Cuff, then its pickers a level-1 space under it, across the column and
+   * centered under the Cuff, then the note closing the figure: the render and the swatches, which are cut from the
+   * close-up renders, share it (Task 13's image check).
+   */
+  .hero-stage {
+    margin: 0;
+  }
   .hero-pickers {
     position: relative;
     z-index: 2;
@@ -457,10 +463,10 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
     gap: var(--space-2) var(--space-5);
     margin: var(--space-4) 0 0;
   }
-  /* The swatches' note: CuffPicture's quiet note, on its own line under both groups. */
-  .hero-pickers-note {
-    flex-basis: 100%;
-    margin: 0;
+  /* The note: CuffPicture's quiet note, the unit space under the pickers, centered under the Cuff. */
+  .hero-note {
+    justify-self: stretch;
+    margin: var(--space-2) 0 0;
     color: var(--ink-soft, var(--ink2));
     font-size: var(--type-caption);
     line-height: 1.45;
@@ -561,29 +567,34 @@ const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
     }
     /*
      * The picture may bleed one gutter past the column on its outer side; the words never do. The pickers share the
-     * picture's place, inside its lower edge on the render's flat night under the Cuff: above the note (one line of
-     * caption under the figure's unit space) by a level-1 space.
+     * picture's place, inside its lower edge on the render's flat night under the Cuff, a level-1 space above its
+     * bottom; the figure's one note sits under the picture, as every Cuff picture's does: Cuff, pickers, note, as on
+     * a phone.
      */
     .hero-stage {
       grid-column: 8 / -1;
       grid-row: 1;
-      grid-template-areas: "stage";
+      grid-template-areas: "stage" "note";
       justify-items: end;
       margin-inline-end: calc(-1 * var(--gutter));
     }
     .hero-frame,
+    .hero-pickers,
+    .hero-note {
+      width: min(100%, calc(var(--hero-stage-h) * 0.8));
+    }
+    .hero-frame,
     .hero-pickers {
       grid-area: stage;
-      width: min(100%, calc(var(--hero-stage-h) * 0.8));
     }
     .hero-pickers {
       justify-self: end;
       align-self: end;
-      margin: 0 0 calc(var(--space-2) + 1.45 * var(--type-caption) + var(--space-4));
+      margin: 0 0 var(--space-4);
     }
-    /* Over the picture the swatches' note leads, so the two notes never stack: Cuff, note, pickers, note, as on a phone. */
-    .hero-pickers-note {
-      order: -1;
+    .hero-note {
+      grid-area: note;
+      justify-self: end;
     }
   }
 

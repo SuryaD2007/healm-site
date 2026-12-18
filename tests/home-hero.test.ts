@@ -347,19 +347,20 @@ test('built: each finish shows a round swatch cut from its own close-up', { skip
 
 test('built: the first paint is the black Pro studio render, the page LCP image, AVIF first, with its note', { skip }, () => {
   const figures = [...hero.matchAll(/<figure\b[^>]*>/g)];
-  // One picture in the hero, no lifestyle photo. The pickers' swatches are cut from the close-ups, so they sit in a
-  // figure of their own with the same note (Task 13's check: every image of the Cuff carries "Concept design").
-  assert.equal(figures.length, 2, 'the picture and the pickers: no lifestyle photo');
-  const pickers = element(hero, figures[1]!.index!);
-  assert.match(attributesOf(figures[1]![0]).get('class') ?? '', /\bhero-pickers\b/, 'the second figure is the pickers');
-  assert.ok(attributesOf(figures[1]![0]).has('data-cuff-image'));
-  assert.equal(attributesOf(figures[1]![0]).get('data-kind'), 'render');
-  assert.equal(textOf(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/.exec(pickers)?.[1] ?? ''), 'Concept design', 'the swatches carry the note');
+  // One picture in the hero, no lifestyle photo, and one note for the Cuff the reader sees (the owner's gates,
+  // December 17: two notes, one under the render and one under the pickers, read as a doubled label). The render and
+  // the pickers, whose swatches are cut from the close-ups, share one figure and its one "Concept design" (Task 13's
+  // check: every image of the Cuff sits in a noted figure).
+  assert.equal(figures.length, 1, 'one figure: the render and the pickers together, no lifestyle photo');
   const figure = element(hero, figures[0]!.index!);
   const a = attributesOf(figures[0]![0]);
   assert.ok(a.has('data-cuff-image'), "Task 13's figure[data-cuff-image]");
   assert.equal(a.get('data-kind'), 'render');
-  assert.equal(textOf(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/.exec(figure)?.[1] ?? ''), 'Concept design');
+  const captions = [...figure.matchAll(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/g)];
+  assert.equal(captions.length, 1, 'one note');
+  assert.equal(textOf(captions[0]![1]!), 'Concept design');
+  assert.match(figure, /<\/figcaption>\s*<\/figure>$/, 'the note closes the figure, under the Cuff and its pickers');
+  assert.equal([...figure.matchAll(/role="radiogroup"/g)].length, 2, 'the pickers are in the figure the note serves');
   const [first] = tags(figure, 'source');
   assert.equal(attributesOf(first!).get('type'), 'image/avif', 'AVIF first');
   assert.match(attributesOf(first!).get('srcset') ?? '', /\/black-pro\.[^ ]*\.avif /, 'the black Pro render');

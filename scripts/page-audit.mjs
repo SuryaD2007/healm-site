@@ -210,7 +210,10 @@ async function reflow() {
 //   - at 390 x 844 (2x), every Cuff card on screen: the hero, the inside story and What the Cuff tracks at three points
 //     of their pins (10%, 50% and 90%, as the contact sheet shows them), each lineup card and the charging dish. A card
 //     is a Cuff picture's frame (.cuff-stage-frame, .cuff-picture-frame);
-//       (a) wider: no Cuff canvas or still is wider than its card (one drawn bigger and clipped runs past the sides);
+//       (a) wider: no live Cuff canvas or stage still (img[data-cuff-still], the 3D's first frame) is wider than its
+//           card: the 3D is framed for its square, so one drawn bigger and clipped cuts the band at the sides. A studio
+//           render (CuffPicture) may be drawn larger than its card, its empty night clipped (the lineup does on a
+//           phone), and (b) holds its Cuff inside;
 //       (b) sides: the Cuff's pixels keep off the card's left and right edges (the frame's ground runs down both);
 //       (c) small: where the card is a panel of its own (its ground is not the page's around it), the Cuff spans at
 //           least FILL of its width;
@@ -253,7 +256,7 @@ const CARDS = `(() => {
   };
   const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
   const inView = (r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= -1 && r.right <= innerWidth + 1;
-  const drawn = [...document.querySelectorAll('[data-home] img, [data-home] canvas')].filter(shown);
+  const drawn = [...document.querySelectorAll('[data-home] img[data-cuff-still], [data-home] canvas')].filter(shown);
   return [...document.querySelectorAll('.cuff-stage-frame, .cuff-picture-frame')].filter(shown).flatMap((card) => {
     const r = card.getBoundingClientRect();
     if (!inView(r)) return [];

@@ -32,6 +32,8 @@ import { LINEUP_FINISH, lineupCards } from '@/lib/cuff-lineup';
 const cards = lineupCards({ pricing, formatUsd });
 /** A card's picture: 80% of a phone's view (at most 20rem), a third of the row from 900 px, 4 of 12 columns at 1280. */
 const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(80vw, 320px)';
+/** A card's render: on a phone it is drawn 1.5 times larger in its card (the zoom in the styles), so ask for that. */
+const CARD_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(120vw, 480px)';
 ---
 <section
   id="lineup"
@@ -65,7 +67,7 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
                 src={render(LINEUP_FINISH, card.size)}
                 kind="render"
                 alt={renderAlt(LINEUP_FINISH, card.size)}
-                sizes={PICTURE_SIZES}
+                sizes={CARD_SIZES}
               />
               <div class="lineup-slot" data-lineup-slot aria-hidden="true"></div>
             </div>
@@ -334,6 +336,29 @@ const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(8
     color: var(--ink-soft);
     font-size: var(--type-secondary);
     line-height: 1.5;
+  }
+
+  /*
+   * On a phone, closer in (the owner's gates, December 17: the Cuff sat small in a tall dark card). One card fills
+   * the view, so it is drawn for its Cuff, not for comparing three: the render and the live Cuff are both shown
+   * ZOOM times larger about the Cuff's centre in the card (50%, 61%: the live stage's centre above), so the band spans
+   * about two thirds of the card and the hand-over still matches. The card keeps its 4:5 frame and clips the render's
+   * empty night; the live stage grows to 97.5% of the card, never past it. From 900 px the three cards sit side by
+   * side as before.
+   */
+  @media (max-width: 899px) {
+    .lineup-picture {
+      --zoom: 1.5;
+    }
+    .lineup-picture :global(.cuff-picture-frame img) {
+      transform: scale(var(--zoom));
+      transform-origin: 50% 61%;
+    }
+    .lineup-slot :global(.lineup-stage) {
+      width: calc(65% * var(--zoom));
+      left: calc(50% - 32.5% * var(--zoom));
+      top: calc(61% - 26% * var(--zoom));
+    }
   }
 
   /* From 900 px: the page column, three cards across at 4 of 12 columns, and the dish row on the same grid. */
