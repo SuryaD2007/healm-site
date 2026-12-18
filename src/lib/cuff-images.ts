@@ -1,5 +1,5 @@
-// Every image of the Healm Cuff on the site, where it comes from, and the note it carries (homepage v4; Tasks 13 and
-// 16). The owner, December 14, 2026: "No stock photos. Every image of the Cuff gets a small 'Concept design' note."
+// Every image of the Healm Cuff on the site, where it comes from, and the note it carries (homepage v4; Tasks 13, 15
+// and 16). The owner, December 14, 2026: "No stock photos. Every image of the Cuff gets a small 'Concept design' note."
 // The only images of the Cuff are stills rendered from the three.js model and crops of the three research photos
 // (research/cuff-3d/images/). The people in the photos are AI-generated, not customers, and the site labels any
 // AI-generated person as one, so a photo's note reads "Concept design. AI-generated image." and a render's reads
@@ -21,6 +21,7 @@ import { join, relative, sep } from 'node:path';
 import { STILLS } from './cuff3d/options.ts';
 import { cut, elements, isHidden, type Block } from './future.ts';
 import { RENDERS, RENDER_DIR } from './renders.ts';
+import { PHOTOS, PHOTO_DIR, THUMBS } from './photos.ts';
 import { attributesOf, extractPage } from './words.ts';
 
 export type ImageKind = 'render' | 'photo';
@@ -67,6 +68,14 @@ export const IMAGE_SOURCES: Readonly<Record<string, ImageSource>> = {
   ...Object.fromEntries(STILLS.map((s) => [`src/assets/cuff/still-${s.key}.png`, model('scripts/render-cuff.mjs')])),
   // Task 16: the studio renders, on the night ground.
   ...Object.fromEntries(RENDERS.map((r) => [`${RENDER_DIR}/${r.file}`, model('scripts/render-cuff.mjs --renders')])),
+  // Task 15: the lifestyle photos, crops of the research trios (src/lib/photos.ts). A dropped panel has no file and
+  // no entry; the three thumbnails come from the Pro panels.
+  ...Object.fromEntries(
+    [...PHOTOS.filter((p) => p.verdict.kept), ...THUMBS].map((p) => [
+      `${PHOTO_DIR}/${p.file}`,
+      { kind: 'photo', from: p.from, by: 'scripts/crop-photos.mjs' } satisfies ImageSource,
+    ]),
+  ),
 };
 
 export interface CuffImageProblem {
