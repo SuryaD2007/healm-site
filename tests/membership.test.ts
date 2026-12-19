@@ -13,8 +13,8 @@
 //      - "Usage refills every 5 hours", and Student Pro labelled as coming at launch;
 //      - the waitlist as the only button or link; and the words, prices and future checks pass.
 //
-// npm test runs before npm run build in the gate, so the built-page tests judge only a build newer than every source
-// (tests/sick-warning-story.test.ts and tests/copy-sync.test.ts do the same).
+// The built-page tests need a build newer than every source and PRICING.md, and fail without one: run npm run build
+// first. The price checks never skip (tests/no-skip.test.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -138,7 +138,7 @@ const newest = (dir: string): number =>
 const fresh =
   existsSync(built) &&
   statSync(built).mtimeMs >= Math.max(newest(`${root}src`), statSync(`${root}vendor/healm/PRICING.md`).mtimeMs);
-const skip = !fresh && 'no build newer than the sources (run npm run build)';
+const needBuild = (): void => assert.ok(fresh, 'no build newer than the sources: run npm run build first');
 const page = () => readFileSync(built, 'utf8').replace(/<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, ' ');
 
 /** A section's HTML on the built home page: from its data-home root to the next section's. */
@@ -192,7 +192,8 @@ function cards(html: string): { key: string; html: string }[] {
   return elementsWhere(html, /<[a-z]+\b[^>]*\sdata-plan="[^"]*"/i).map((h) => ({ key: /\sdata-plan="([^"]*)"/.exec(h)![1]!, html: h }));
 }
 
-test('built: the promo bar says the owner words, with the founding price a year', { skip }, () => {
+test('built: the promo bar says the owner words, with the founding price a year', () => {
+  needBuild();
   const bar = section(page(), 'PromoBar');
   assert.equal(textOf(bar), PROMO_TEXT);
   assert.deepEqual(findPrices(textOf(bar)), [], 'its price is a PRICING.md price with its own period');
@@ -200,7 +201,8 @@ test('built: the promo bar says the owner words, with the founding price a year'
   assert.match(textOf(bar), /\bfor as long as you stay subscribed\b/, 'PRICING.md: "while they stay subscribed"');
 });
 
-test('built: the promo bar has one link, "Join the waitlist", to #waitlist, and no pressure', { skip }, () => {
+test('built: the promo bar has one link, "Join the waitlist", to #waitlist, and no pressure', () => {
+  needBuild();
   const bar = section(page(), 'PromoBar');
   const links = elementsWhere(bar, /<a\b/i);
   assert.equal(links.length, 1, 'one link');
@@ -211,7 +213,8 @@ test('built: the promo bar has one link, "Join the waitlist", to #waitlist, and 
   assert.ok(!/\d{1,2}:\d{2}|\b\d+\s*(?:days?|hours?|minutes?|seats?|spots?)\b/i.test(textOf(bar)), 'no timer or count');
 });
 
-test('built: four cards, in order: Free, Plus, Pro, Max, each named in a heading', { skip }, () => {
+test('built: four cards, in order: Free, Plus, Pro, Max, each named in a heading', () => {
+  needBuild();
   const plans = cards(section(page(), 'Membership'));
   assert.deepEqual(
     plans.map((c) => c.key),
@@ -227,7 +230,8 @@ test('built: four cards, in order: Free, Plus, Pro, Max, each named in a heading
   assert.equal(cards(list[0]!).length, 4);
 });
 
-test('built: each price is formatUsd of its pricing value, with its own period, and no other amount', { skip }, () => {
+test('built: each price is formatUsd of its pricing value, with its own period, and no other amount', () => {
+  needBuild();
   const plans = cards(section(page(), 'Membership'));
   for (const [i, c] of plans.entries()) {
     const want = CARDS[i]!;
@@ -246,7 +250,8 @@ test('built: each price is formatUsd of its pricing value, with its own period, 
   assert.ok(!/\ba year\b/.test(textOf(plans[0]!.html)), 'Free: a month only');
 });
 
-test('built: "Our pick" on Pro only, in sentence case', { skip }, () => {
+test('built: "Our pick" on Pro only, in sentence case', () => {
+  needBuild();
   const plans = cards(section(page(), 'Membership'));
   for (const c of plans) {
     const has = textOf(c.html).includes('Our pick');
@@ -259,14 +264,16 @@ test('built: "Our pick" on Pro only, in sentence case', { skip }, () => {
   assert.ok(!/\buppercase\b/i.test(badge[0]!), 'no uppercase class or style');
 });
 
-test('built: Max has "up to 4 family profiles", from pricing.familyProfiles', { skip }, () => {
+test('built: Max has "up to 4 family profiles", from pricing.familyProfiles', () => {
+  needBuild();
   const plans = cards(section(page(), 'Membership'));
   const max = textOf(plans.find((c) => c.key === 'max')!.html);
   assert.match(max, new RegExp(`\\b${FAMILY_LINE}\\b`, 'i'));
   for (const c of plans.filter((p) => p.key !== 'max')) assert.ok(!/family profiles/i.test(textOf(c.html)), `${c.key}: no family profiles`);
 });
 
-test('built: the doctor review add-on sits under Max, in a data-future block labelled coming later', { skip }, () => {
+test('built: the doctor review add-on sits under Max, in a data-future block labelled coming later', () => {
+  needBuild();
   const html = section(page(), 'Membership');
   const max = cards(html).find((c) => c.key === 'max')!.html;
   const future = elementsWhere(max, /<[a-z]+\b[^>]*\sdata-future\b/i);
@@ -280,11 +287,13 @@ test('built: the doctor review add-on sits under Max, in a data-future block lab
   assert.deepEqual(checkFuture(section(page(), 'PromoBar')), []);
 });
 
-test('built: "Usage refills every 5 hours", from pricing.usageWindowHours', { skip }, () => {
+test('built: "Usage refills every 5 hours", from pricing.usageWindowHours', () => {
+  needBuild();
   assert.ok(textOf(section(page(), 'Membership')).includes(USAGE_LINE), `"${USAGE_LINE}"`);
 });
 
-test('built: Student Pro a month, labelled as coming at launch', { skip }, () => {
+test('built: Student Pro a month, labelled as coming at launch', () => {
+  needBuild();
   const html = section(page(), 'Membership');
   const student = elementsWhere(html, /<[a-z]+\b[^>]*\sdata-student\b/i);
   assert.equal(student.length, 1, 'one Student Pro line');
@@ -297,7 +306,8 @@ test('built: Student Pro a month, labelled as coming at launch', { skip }, () =>
   for (const c of cards(html)) assert.ok(!/student/i.test(textOf(c.html)), `${c.key}: no student line in a card`);
 });
 
-test('built: the waitlist is the only button or link: no buy, checkout, deposit, trial or guarantee', { skip }, () => {
+test('built: the waitlist is the only button or link: no buy, checkout, deposit, trial or guarantee', () => {
+  needBuild();
   const html = section(page(), 'Membership');
   const links = elementsWhere(html, /<a\b/i);
   assert.equal(links.length, 1, 'one call to action');
@@ -310,7 +320,8 @@ test('built: the waitlist is the only button or link: no buy, checkout, deposit,
   assert.ok(!/\bvideo\b/i.test(textOf(html)), 'video visits have no price: never write one');
 });
 
-test('built: the words, prices and future checks pass, with no fake proof', { skip }, () => {
+test('built: the words, prices and future checks pass, with no fake proof', () => {
+  needBuild();
   for (const name of ['PromoBar', 'Membership']) {
     const html = section(page(), name);
     const words = extractPage(`<html><body><main>${html}</main></body></html>`);

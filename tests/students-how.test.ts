@@ -480,8 +480,8 @@ test('both sections are live, after Membership and before the questions', () => 
   assert.ok(at('Students') > at('Membership') && at('HowItKnows') === at('Students') + 1 && at('FaqWaitlist') === at('HowItKnows') + 1);
 });
 
-// npm test runs before npm run build in the gate, so dist/ can hold an older page: judge only a build made after
-// every source (tests/sick-warning-story.test.ts and tests/copy-sync.test.ts do the same).
+// The built-page tests need a build newer than every source and fail without one: run npm run build first (no skip,
+// tests/no-skip.test.ts).
 const built = `${root}dist/index.html`;
 const newest = (dir: string): number =>
   Math.max(
@@ -490,7 +490,7 @@ const newest = (dir: string): number =>
       .map((e) => statSync(`${e.parentPath}/${e.name}`).mtimeMs),
   );
 const fresh = existsSync(built) && statSync(built).mtimeMs >= newest(`${root}src`);
-const skip = !fresh && 'no build newer than the sources (run npm run build)';
+const needBuild = (): void => assert.ok(fresh, 'no build newer than the sources: run npm run build first');
 
 /** A section's HTML on the built home page: from its data-home root to the next section's. */
 function section(html: string, name: string): string {
@@ -508,7 +508,8 @@ const wordsOn = (html: string) => {
   return checkPage('index.html', { ...words, footerText: null });
 };
 
-test('built: Built for students says both things, with the student plan labelled and priced from pricing.ts', { skip }, () => {
+test('built: Built for students says both things, with the student plan labelled and priced from pricing.ts', () => {
+  needBuild();
   const html = section(readFileSync(built, 'utf8'), 'Students');
   const text = textOf(html);
   assert.ok(text.includes('UT Austin first'));
@@ -523,7 +524,8 @@ test('built: Built for students says both things, with the student plan labelled
   assert.deepEqual(text.match(/\$\d[\d.,]*/g), [STUDENT_PRICE], 'one price: the student plan, from pricing.ts');
 });
 
-test('built: How the Cuff knows has its three beats in order, each a heading in one ordered list', { skip }, () => {
+test('built: How the Cuff knows has its three beats in order, each a heading in one ordered list', () => {
+  needBuild();
   const html = section(readFileSync(built, 'utf8'), 'HowItKnows');
   assert.deepEqual(
     [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => textOf(m[1]!)),
@@ -549,7 +551,8 @@ test('built: How the Cuff knows has its three beats in order, each a heading in 
   }
 });
 
-test('built: How the Cuff knows is a data-future block with "Coming 2027. Renders are concept designs." in view', { skip }, () => {
+test('built: How the Cuff knows is a data-future block with "Coming 2027. Renders are concept designs." in view', () => {
+  needBuild();
   const html = section(readFileSync(built, 'utf8'), 'HowItKnows');
   assert.match(html.slice(0, html.indexOf('>') + 1), /^<section\b[^>]*\sdata-future\b/, 'the section is marked data-future');
   assert.ok(textOf(html).includes(LABEL), `the label "${LABEL}" is visible`);
@@ -559,7 +562,8 @@ test('built: How the Cuff knows is a data-future block with "Coming 2027. Render
   assert.ok(textOf(html).includes(FOOTNOTE));
 });
 
-test('built: with no JavaScript (and under Reduce Motion) every beat and every part of its drawing is visible', { skip }, () => {
+test('built: with no JavaScript (and under Reduce Motion) every beat and every part of its drawing is visible', () => {
+  needBuild();
   for (const name of ['Students', 'HowItKnows']) {
     const html = section(readFileSync(built, 'utf8'), name);
     for (const tag of html.match(/<[a-z][^>]*>/g) ?? []) {

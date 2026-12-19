@@ -563,10 +563,10 @@ test('footer rules: catch a missing 988, a missing wellness line and a missing l
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 const builtHome = existsSync(`${dist}index.html`) ? readFileSync(`${dist}index.html`, 'utf8') : '';
-// npm test runs before npm run build in the gate, so dist/ can still hold a home page from before this task: judge
-// only a build that has the questions.
+// The built-page tests need a build that has the questions and fail without one: run npm run build first (no skip,
+// tests/no-skip.test.ts).
 const faqBuild = /\sdata-home="FaqWaitlist"/.test(builtHome) && /\sid="faq"/.test(builtHome);
-const skip = !faqBuild && 'no build with the questions in dist/ (run npm run build)';
+const needBuild = (): void => assert.ok(faqBuild, 'no build with the questions in dist/: run npm run build first');
 const stripped = (html: string) => html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, ' ');
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
@@ -594,7 +594,8 @@ const faqSection = (html: string) => {
   return at < 0 ? '' : html.slice(at, end < 0 ? html.length : end);
 };
 
-test('built: #waitlist holds the one waitlist form, posting to the waitlist URL', { skip }, () => {
+test('built: #waitlist holds the one waitlist form, posting to the waitlist URL', () => {
+  needBuild();
   assert.deepEqual(builtWaitlistProblems(builtHome, site.waitlistUrl), []);
 });
 test('built waitlist rules: catch a moved form and a changed endpoint', () => {
@@ -605,14 +606,16 @@ test('built waitlist rules: catch a moved form and a changed endpoint', () => {
   assert.equal(builtWaitlistProblems(`<section id="waitlist">${form('https://other.test/')}</section>`, u).length, 1);
 });
 
-test('built: the questions pass the future check, and every Cuff word is in a labelled block', { skip }, () => {
+test('built: the questions pass the future check, and every Cuff word is in a labelled block', () => {
+  needBuild();
   const section = faqSection(builtHome);
   assert.ok(section, 'no FaqWaitlist section');
   assert.deepEqual(checkFuture(section), []);
   assert.ok(/<details\b[^>]*\sdata-future\b/.test(section), 'the Cuff question is not a data-future block');
 });
 
-test('built: the FAQPage structured data asks the launched questions the page shows', { skip }, () => {
+test('built: the FAQPage structured data asks the launched questions the page shows', () => {
+  needBuild();
   const blocks = [...builtHome.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]!));
   const faq = blocks.flat().find((b: { '@type'?: string }) => b['@type'] === 'FAQPage');
   assert.ok(faq, 'no FAQPage');
@@ -623,7 +626,8 @@ test('built: the FAQPage structured data asks the launched questions the page sh
   assert.deepEqual(faq.mainEntity.map((q: { name: string }) => norm(q.name)), shown);
 });
 
-test('built: every page footer keeps crisis help, the wellness line, Privacy and Terms', { skip }, () => {
+test('built: every page footer keeps crisis help, the wellness line, Privacy and Terms', () => {
+  needBuild();
   const pages = readdirSync(dist).filter((f) => f.endsWith('.html'));
   let footers = 0;
   for (const file of pages) {

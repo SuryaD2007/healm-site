@@ -4,8 +4,8 @@
 // labelled data-future blocks with a concept screen, never a made-up real screen. The scans card's phone sits in
 // <div data-slot="face-scan">, where Task 21 puts the face scan demo.
 //
-// The component's markup is checked on every run; the built page (dist/index.html) is checked too once a build with
-// this section is there (npm test runs before npm run build in the gate, and a fresh clone has no dist/).
+// The component's markup is checked on every run; the built page (dist/index.html) too, which needs a build with this
+// section: run npm run build first (no skip, tests/no-skip.test.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -430,13 +430,15 @@ const section = (() => {
   return s ? built.slice(s.start, s.end) : '';
 })();
 const builtSection = /\sdata-slide[\s=>]/.test(section);
-const skip = !builtSection && 'no build of this section in dist/ (run npm run build)';
+const needBuild = (): void => assert.ok(builtSection, 'no build of this section in dist/: run npm run build first');
 
-test('built: the cards, phones, labels, region, buttons and slot are on the home page', { skip }, () => {
+test('built: the cards, phones, labels, region, buttons and slot are on the home page', () => {
+  needBuild();
   const page = section.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
   assert.deepEqual([...orderProblems(page), ...phoneProblems(page), ...futureProblems(page), ...regionProblems(page), ...buttonProblems(page), ...slotProblems(page)], []);
 });
-test('built: every image in the section is lazy, AVIF and WebP first, and the custom element is defined', { skip }, () => {
+test('built: every image in the section is lazy, AVIF and WebP first, and the custom element is defined', () => {
+  needBuild();
   const imgs = [...section.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
   assert.ok(imgs.length >= 3);
   for (const img of imgs) {
@@ -446,7 +448,8 @@ test('built: every image in the section is lazy, AVIF and WebP first, and the cu
   assert.equal((section.match(/<source type="image\/avif"/g) ?? []).length, imgs.length);
   assert.equal((section.match(/<source type="image\/webp"/g) ?? []).length, imgs.length);
 });
-test('built: the section passes the future check and the words rules, and shows no price', { skip }, () => {
+test('built: the section passes the future check and the words rules, and shows no price', () => {
+  needBuild();
   assert.deepEqual(checkFuture(section), []);
   const words = extractPage(section);
   assert.deepEqual(checkPage('index.html', { ...words, footerText: null }), []);

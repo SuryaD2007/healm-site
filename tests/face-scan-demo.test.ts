@@ -13,7 +13,7 @@
 // Review Focus item 7: a visitor who never scrolls to it downloads none of its video.
 //
 // The controller is tested with stand-in video, sources and view; the component's markup on every run; the built
-// homepage only when a build newer than the sources is there (npm test runs before npm run build in the gate).
+// homepage from a build newer than the sources, which the built tests need: run npm run build first (no skip).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -564,11 +564,12 @@ const builtPath = `${root}dist/index.html`;
 const newest = (dir: string): number =>
   Math.max(...readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => statSync(`${e.parentPath}/${e.name}`).mtimeMs));
 const fresh = existsSync(builtPath) && statSync(builtPath).mtimeMs >= newest(`${root}src`);
-const skip = !fresh && 'no build newer than the sources (run npm run build)';
+const needBuild = (): void => assert.ok(fresh, 'no build newer than the sources: run npm run build first');
 const built = fresh ? readFileSync(builtPath, 'utf8') : '';
 const builtDemo = between(built, /<healm-face-scan\b/, '</healm-face-scan>');
 
-test('built: the scans card shows the face scan demo, with the new video and not the old loop', { skip }, () => {
+test('built: the scans card shows the face scan demo, with the new video and not the old loop', () => {
+  needBuild();
   assert.ok(builtDemo, 'no <healm-face-scan> on the built homepage');
   const slot = built.search(/data-slot="face-scan"/);
   assert.ok(slot >= 0 && built.indexOf('<healm-face-scan', slot) > slot, 'the demo is in the face-scan slot');
@@ -578,7 +579,8 @@ test('built: the scans card shows the face scan demo, with the new video and not
   assert.match(builtDemo, /scan-screen-clear\.[\w-]+\.(?:avif|webp|png)/, 'the scan screen with its circle painted out');
 });
 
-test('built: a visitor who never scrolls to it downloads none of its video', { skip }, () => {
+test('built: a visitor who never scrolls to it downloads none of its video', () => {
+  needBuild();
   const [video] = tagsOf(builtDemo, 'video');
   assert.ok(video);
   assert.equal(attr(video, 'preload'), 'none');
@@ -591,7 +593,8 @@ test('built: a visitor who never scrolls to it downloads none of its video', { s
   for (const img of tagsOf(builtDemo, 'img')) assert.equal(attr(img, 'loading'), 'lazy', 'the screen and the poster load lazily');
 });
 
-test('built: JavaScript off shows the poster, the full ring, "Scan complete" and the label; the button waits', { skip }, () => {
+test('built: JavaScript off shows the poster, the full ring, "Scan complete" and the label; the button waits', () => {
+  needBuild();
   const still = between(builtDemo, /<svg\b[^>]*fs-static-ring/, '</svg>');
   assert.equal(tagsOf(still, 'rect').length, 60, 'the full ring: 60 ticks');
   assert.match(builtDemo, /ai-face-scan-poster\.[\w-]+\.(?:avif|webp|jpg|png)/, 'the poster');
@@ -605,7 +608,8 @@ test('built: JavaScript off shows the poster, the full ring, "Scan complete" and
   assert.match(builtDemo, /<span class="sr-only"[^>]*data-label[^>]*>Pause the face scan video<\/span>/);
 });
 
-test('built: the homepage counts as showing the AI face, and the words check needs its label', { skip }, () => {
+test('built: the homepage counts as showing the AI face, and the words check needs its label', () => {
+  needBuild();
   const page = extractPage(built);
   assert.equal(page.aiFace, true);
   assert.deepEqual(checkPage('index.html', page).filter((p) => p.rule === 'ai-label'), []);
@@ -614,7 +618,8 @@ test('built: the homepage counts as showing the AI face, and the words check nee
   assert.equal(checkPage('index.html', without).filter((p) => p.rule === 'ai-label').length, 1);
 });
 
-test('built: scripts/check-words.mjs passes the built homepage with the label and fails it without', { skip }, (t) => {
+test('built: scripts/check-words.mjs passes the built homepage with the label and fails it without', (t) => {
+  needBuild();
   const pass = runCheckWords(standInDist(t, built));
   assert.equal(pass.code, 0, pass.out);
   const fail = runCheckWords(standInDist(t, built.replace(new RegExp(`>\\s*${AI_LABEL}\\s*<`, 'g'), '><')));

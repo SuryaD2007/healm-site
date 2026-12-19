@@ -371,8 +371,8 @@ test('the CSS keeps the site rules: tokens only, no shadow, no gradient, no raw 
 // ---------------------------------------------------------------------------------------------------------------
 // 3. The built page
 // ---------------------------------------------------------------------------------------------------------------
-// npm test runs before npm run build in the gate, so dist/ can hold an older page: judge only a build made after
-// every source (tests/inside-story.test.ts and tests/copy-sync.test.ts do the same).
+// The built-page tests need a build newer than every source and fail without one: run npm run build first (no skip,
+// tests/no-skip.test.ts).
 const built = `${root}dist/index.html`;
 const newest = (dir: string): number =>
   Math.max(
@@ -381,7 +381,7 @@ const newest = (dir: string): number =>
       .map((e) => statSync(`${e.parentPath}/${e.name}`).mtimeMs),
   );
 const fresh = existsSync(built) && statSync(built).mtimeMs >= newest(`${root}src`);
-const skip = !fresh && 'no build newer than the sources (run npm run build)';
+const needBuild = (): void => assert.ok(fresh, 'no build newer than the sources: run npm run build first');
 
 /** The section's HTML on the built home page: from its data-home root to the next section's. */
 function section(html: string): string {
@@ -395,7 +395,8 @@ const textOf = (html: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-test('built: the four steps in order, each a heading with its line, in one ordered list', { skip }, () => {
+test('built: the four steps in order, each a heading with its line, in one ordered list', () => {
+  needBuild();
   const html = section(readFileSync(built, 'utf8'));
   assert.deepEqual(
     [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => textOf(m[1]!)),
@@ -415,14 +416,16 @@ test('built: the four steps in order, each a heading with its line, in one order
   assert.equal(list.match(/<li\b[^>]*\sdata-sw-step\b/g)?.length, 4, 'four steps in an ordered list: they happen in order');
 });
 
-test('built: a data-future section, labelled Coming 2027, and the future check passes', { skip }, () => {
+test('built: a data-future section, labelled Coming 2027, and the future check passes', () => {
+  needBuild();
   const html = section(readFileSync(built, 'utf8'));
   assert.match(html.slice(0, html.indexOf('>') + 1), /^<section\b[^>]*\sdata-future\b/, 'the section is marked data-future');
   assert.ok(textOf(html).includes(LABEL), `the label "${LABEL}" is visible`);
   assert.deepEqual(checkFuture(html), []);
 });
 
-test('built: the example numbers are labelled, and the emergency line says to call 911', { skip }, () => {
+test('built: the example numbers are labelled, and the emergency line says to call 911', () => {
+  needBuild();
   const html = section(readFileSync(built, 'utf8'));
   const text = textOf(html);
   assert.ok(text.includes('Example numbers'), 'the label "Example numbers" is visible');
@@ -439,7 +442,8 @@ test('built: the example numbers are labelled, and the emergency line says to ca
   assert.match(text, /\bcall 911\b/i);
 });
 
-test('built: the words check passes, with no "sick", no price and no fake proof', { skip }, () => {
+test('built: the words check passes, with no "sick", no price and no fake proof', () => {
+  needBuild();
   const html = section(readFileSync(built, 'utf8'));
   const words = extractPage(`<html><body><main>${html}</main></body></html>`);
   assert.deepEqual(checkPage('index.html', { ...words, footerText: null }), []);
@@ -449,7 +453,8 @@ test('built: the words check passes, with no "sick", no price and no fake proof'
   }
 });
 
-test('built: with no JavaScript (and under Reduce Motion) every step is visible, as a static list', { skip }, () => {
+test('built: with no JavaScript (and under Reduce Motion) every step is visible, as a static list', () => {
+  needBuild();
   const html = section(readFileSync(built, 'utf8'));
   for (const tag of html.match(/<[a-z][^>]*>/g) ?? []) {
     assert.ok(!/\shidden\b|style="[^"]*(?:opacity:\s*0|display:\s*none)|data-story(?:-step)?=/.test(tag), `nothing starts hidden: ${tag}`);

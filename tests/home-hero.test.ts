@@ -244,8 +244,8 @@ test('the headline and the line under it fade and rise, like the motion kit reve
 // ---------------------------------------------------------------------------------------------------------------
 // 5. The built page
 // ---------------------------------------------------------------------------------------------------------------
-// npm test runs before npm run build in the gate, so dist/ can hold an older page: judge only a build made after
-// every source (tests/inside-story.test.ts does the same).
+// The built-page tests need a build newer than every source and fail without one: run npm run build first (no skip,
+// tests/no-skip.test.ts).
 const built = `${root}dist/index.html`;
 const newest = (dir: string): number =>
   Math.max(
@@ -254,7 +254,7 @@ const newest = (dir: string): number =>
       .map((e) => statSync(`${e.parentPath}/${e.name}`).mtimeMs),
   );
 const fresh = existsSync(built) && statSync(built).mtimeMs >= newest(`${root}src`);
-const skip = !fresh && 'no build newer than the sources (run npm run build)';
+const needBuild = (): void => assert.ok(fresh, 'no build newer than the sources: run npm run build first');
 const page = fresh ? readFileSync(built, 'utf8') : '';
 
 /** The hero's HTML on the built home page: from its data-home root to the next section's. */
@@ -283,14 +283,16 @@ function element(html: string, at: number): string {
   return html.slice(at);
 }
 
-test('built: the one h1 on the page is the owner headline, in the hero', { skip }, () => {
+test('built: the one h1 on the page is the owner headline, in the hero', () => {
+  needBuild();
   const h1s = [...page.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
   assert.equal(h1s.length, 1, 'one h1 on the page');
   assert.ok(hero.includes(h1s[0]![0]), 'and it is the hero');
   assert.equal(textOf(h1s[0]![1]!), HEADLINE);
 });
 
-test('built: a labelled data-future hero, with the waitlist button', { skip }, () => {
+test('built: a labelled data-future hero, with the waitlist button', () => {
+  needBuild();
   const rootTag = hero.slice(0, hero.indexOf('>') + 1);
   assert.ok(attributesOf(rootTag).has('data-future'), 'the hero is marked data-future');
   assert.ok(textOf(hero).includes(LABEL), `the label "${LABEL}" is visible`);
@@ -303,7 +305,8 @@ test('built: a labelled data-future hero, with the waitlist button', { skip }, (
   assert.match(page, /\sid="waitlist"/, 'the button reaches the waitlist');
 });
 
-test('built: two radio groups, Gold Silver Black and Slim Pro Max, black and Pro picked, one tab stop each', { skip }, () => {
+test('built: two radio groups, Gold Silver Black and Slim Pro Max, black and Pro picked, one tab stop each', () => {
+  needBuild();
   const groups = tags(hero, 'div').filter((t) => attributesOf(t).get('role') === 'radiogroup');
   assert.equal(groups.length, 2);
   const expect = [
@@ -331,7 +334,8 @@ test('built: two radio groups, Gold Silver Black and Slim Pro Max, black and Pro
   });
 });
 
-test('built: each finish shows a round swatch cut from its own close-up', { skip }, () => {
+test('built: each finish shows a round swatch cut from its own close-up', () => {
+  needBuild();
   const group = element(hero, hero.search(/<div\b[^>]*role="radiogroup"[^>]*aria-label="Finish"/));
   for (const finish of FINISHES) {
     const at = group.search(new RegExp(`<button\\b[^>]*data-value="${finish}"`));
@@ -345,7 +349,8 @@ test('built: each finish shows a round swatch cut from its own close-up', { skip
   }
 });
 
-test('built: the first paint is the black Pro studio render, the page LCP image, AVIF first, with its note', { skip }, () => {
+test('built: the first paint is the black Pro studio render, the page LCP image, AVIF first, with its note', () => {
+  needBuild();
   const figures = [...hero.matchAll(/<figure\b[^>]*>/g)];
   // One picture in the hero, no lifestyle photo, and one note for the Cuff the reader sees (the owner's gates,
   // December 17: two notes, one under the render and one under the pickers, read as a doubled label). The render and
@@ -374,7 +379,8 @@ test('built: the first paint is the black Pro studio render, the page LCP image,
   assert.equal(main.indexOf(img!), main.search(/<img\b/), 'the first image in the page content');
 });
 
-test('built: every finish and size has its render ready for the crossfade', { skip }, () => {
+test('built: every finish and size has its render ready for the crossfade', () => {
+  needBuild();
   const frame = tags(hero, 'div').find((t) => attributesOf(t).has('data-renders'));
   assert.ok(frame, 'the frame carries the renders');
   const renders = JSON.parse(decodeEntities(attributesOf(frame!).get('data-renders')!)) as Record<string, { avif: string; webp: string; src: string; alt: string }>;
@@ -390,7 +396,8 @@ test('built: every finish and size has its render ready for the crossfade', { sk
   }
 });
 
-test('built: the live Cuff waits in a template, black and Pro, turning, its canvas hidden from screen readers', { skip }, () => {
+test('built: the live Cuff waits in a template, black and Pro, turning, its canvas hidden from screen readers', () => {
+  needBuild();
   const template = /<template\b[^>]*data-hero-live[^>]*>([\s\S]*?)<\/template>/.exec(hero)?.[1] ?? '';
   const [stage] = tags(template, 'healm-cuff-stage');
   assert.ok(stage, 'the Cuff module element');
@@ -400,14 +407,16 @@ test('built: the live Cuff waits in a template, black and Pro, turning, its canv
   assert.match(template, /\sdata-cuff-canvas\b[^>]*\saria-hidden="true"/);
 });
 
-test('built: with no JavaScript the words, the picture and the button are all there and visible', { skip }, () => {
+test('built: with no JavaScript the words, the picture and the button are all there and visible', () => {
+  needBuild();
   const live = hero.replace(/<template\b[\s\S]*?<\/template>/g, '');
   for (const tag of live.match(/<[a-z][^>]*>/g) ?? []) {
     assert.ok(!/\shidden\b|style="[^"]*(?:opacity:\s*0|display:\s*none|visibility:\s*hidden)/.test(tag), `nothing starts hidden: ${tag}`);
   }
 });
 
-test('built: wellness words, no prices, no competitor names', { skip }, () => {
+test('built: wellness words, no prices, no competitor names', () => {
+  needBuild();
   const words = extractPage(`<html><body><main>${hero}</main></body></html>`);
   assert.deepEqual(checkPage('index.html', { ...words, footerText: null }), []);
   assert.deepEqual(findCompetitors(words.text), []);

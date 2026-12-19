@@ -57,7 +57,8 @@ test('the clean fixture has no findings', () => {
 const planted: Record<string, string> = {
   'only-call': '.only(', 'skip-call': '.skip(', 'todo-call': '.todo(', 'describe-only': '.only(',
   chained: '.skip(', 'skip-option': '{ skip: true }', 'skip-option-expr': '{ skip: true }', 'only-option': '{ only: true }',
-  xit: 'xit(', xdescribe: 'xdescribe(', fit: 'fit(', fdescribe: 'fdescribe(',
+  'skip-option-var': '{ skip: true }', 'skip-shorthand': '{ skip }', 'skip-shorthand-last': '{ skip }',
+  'only-shorthand': '{ only }', 'skip-after-regex': '{ skip: true }', xit: 'xit(', xdescribe: 'xdescribe(', fit: 'fit(', fdescribe: 'fdescribe(',
 };
 for (const [name, pattern] of Object.entries(planted)) {
   test(`planted fixture ${name} is flagged as ${pattern} on line 2`, () => {

@@ -458,8 +458,8 @@ test('the inside story stage starts opened, so with no JavaScript it shows the o
 // ---------------------------------------------------------------------------------------------------------------
 // 4. The built page
 // ---------------------------------------------------------------------------------------------------------------
-// npm test runs before npm run build in the gate, so dist/ can hold an older page: judge only a build made after
-// every source (tests/copy-sync.test.ts does the same).
+// The built-page tests need a build newer than every source and fail without one: run npm run build first (no skip,
+// tests/no-skip.test.ts).
 const built = `${root}dist/index.html`;
 const newest = (dir: string): number =>
   Math.max(
@@ -468,7 +468,7 @@ const newest = (dir: string): number =>
       .map((e) => statSync(`${e.parentPath}/${e.name}`).mtimeMs),
   );
 const fresh = existsSync(built) && statSync(built).mtimeMs >= newest(`${root}src`);
-const skip = !fresh && 'no build newer than the sources (run npm run build)';
+const needBuild = (): void => assert.ok(fresh, 'no build newer than the sources: run npm run build first');
 
 /** The inside story's HTML on the built home page: from its data-home root to the next section's. */
 function insideSection(html: string): string {
@@ -482,7 +482,8 @@ const textOf = (html: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-test('built: the four labels in order, each with its caption', { skip }, () => {
+test('built: the four labels in order, each with its caption', () => {
+  needBuild();
   const html = insideSection(readFileSync(built, 'utf8'));
   // As it reads on screen: the counted fact's screen-reader copy (tests/motion-pass.test.ts) is left out, and its
   // inline span joins the words around it.
@@ -502,7 +503,8 @@ test('built: the four labels in order, each with its caption', { skip }, () => {
   );
 });
 
-test('built: with no JavaScript every label is visible and the still is the opened one', { skip }, () => {
+test('built: with no JavaScript every label is visible and the still is the opened one', () => {
+  needBuild();
   const html = insideSection(readFileSync(built, 'utf8'));
   for (const tag of html.match(/<[a-z][^>]*>/g) ?? []) {
     assert.ok(!/\shidden\b|style="[^"]*opacity:\s*0|data-story-step=/.test(tag), `nothing starts hidden: ${tag}`);
@@ -512,7 +514,8 @@ test('built: with no JavaScript every label is visible and the still is the open
   assert.match(html, /data-open="1"/);
 });
 
-test('built: a labelled data-future section, wellness words, no competitor names', { skip }, () => {
+test('built: a labelled data-future section, wellness words, no competitor names', () => {
+  needBuild();
   const page = readFileSync(built, 'utf8');
   const html = insideSection(page);
   assert.match(html.slice(0, html.indexOf('>') + 1), /\sdata-future\b/, 'the section is marked data-future');

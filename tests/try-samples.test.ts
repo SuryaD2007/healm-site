@@ -130,7 +130,8 @@ test('emergency line: catches breathing without 911', () => {
 });
 
 const built = new URL('../dist/index.html', import.meta.url);
-test('emergency line: a home section that names chest pain or trouble breathing says 911', { skip: !existsSync(built) && 'not built' }, () => {
+test('emergency line: a home section that names chest pain or trouble breathing says 911', () => {
+  assert.ok(existsSync(built), 'no dist/index.html: run npm run build first');
   assert.deepEqual(sectionEmergencyLine(readFileSync(built, 'utf8')), []);
 });
 test('emergency line: catches a section that names a symptom without 911', () => {
