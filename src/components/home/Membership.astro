@@ -22,7 +22,9 @@
  * leading edge; the plans as mist panels, stacked on a phone, two by two from 640 px and four across from 1100 px,
  * where a subgrid lines up every name, price and list across the four. Instrument Serif for the names and prices
  * (tabular figures), the system face for the rest; hairlines between a card's rows, as in the app's lists. Nothing
- * moves by itself. Keep data-home on the root element.
+ * moves by itself: the page's motion pass (Task 22, src/scripts/home-motion-pass.ts) fades and rises the head, each
+ * plan in turn and the foot once as they come into view (data-reveal). Prices never count up. Keep data-home on the
+ * root element.
  */
 import { formatUsd, pricing } from '@/lib/pricing';
 
@@ -79,14 +81,14 @@ const CARDS: Card[] = [
 <section id="membership" class="home-section ms" data-home="Membership" aria-labelledby="ms-title">
   <div class="wrap">
     <div class="ms-head">
-      <h2 id="ms-title" class="home-title">Choose how much Healm you want</h2>
-      <p class="home-lede">Healm is free while it’s in beta. When membership starts, you’ll see the price in the app before you pay for anything.</p>
+      <h2 id="ms-title" class="home-title" data-reveal>Choose how much Healm you want</h2>
+      <p class="home-lede" data-reveal>Healm is free while it’s in beta. When membership starts, you’ll see the price in the app before you pay for anything.</p>
     </div>
 
     <ul class="ms-plans" role="list" data-plans>
       {
         CARDS.map((c) => (
-          <li class:list={['ms-plan', { 'is-pick': c.pick }]} data-plan={c.key}>
+          <li class:list={['ms-plan', { 'is-pick': c.pick }]} data-plan={c.key} data-reveal>
             <div class="ms-plan-head">
               <h3 class="ms-plan-name">{c.name}</h3>
               {c.pick && <p class="ms-tag ms-pick" data-pick>Our pick</p>}
@@ -117,7 +119,7 @@ const CARDS: Card[] = [
       }
     </ul>
 
-    <div class="ms-foot">
+    <div class="ms-foot" data-reveal>
       <ul class="ms-notes tabular" role="list">
         <li>
           Usage refills every {pricing.usageWindowHours} hours, up to a weekly limit. Each plan holds more than the one before

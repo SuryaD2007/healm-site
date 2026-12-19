@@ -76,11 +76,20 @@ function alreadySeen(els: Element[]): boolean[] {
 type Styled = Element & ElementCSSInlineStyle;
 const hasStyle = (el: Element): el is Styled => 'style' in el;
 
-/** A line part-way through its reveal: p from 0 (faded out, RISE_PX down) to 1 (where the page put it). */
+/**
+ * A line part-way through its reveal: p from 0 (faded out, RISE_PX down) to 1 (where the page put it). Waiting at 0, it
+ * holds a flat 2D translate, so a line further down the page is no compositor layer of its own for the whole scroll;
+ * it takes one (translate3d) only for the frames it moves.
+ */
 function revealFrame(el: Styled, p: number) {
   if (p >= 1) {
     el.style.opacity = '';
     el.style.transform = '';
+    return;
+  }
+  if (p <= 0) {
+    el.style.opacity = '0';
+    el.style.transform = `translate(0, ${RISE_PX}px)`;
     return;
   }
   const e = easeReveal(p);
@@ -91,7 +100,7 @@ function revealFrame(el: Styled, p: number) {
 /**
  * Fades each element in and rises it RISE_PX, on the app's reveal curve (--ease-reveal) over --dur-reveal, once,
  * as each enters the view. Elements that enter together follow each other by `stagger` seconds (the app's
- * --dur-stagger, 60 ms, unless given).
+ * --dur-stagger, 60 ms, unless given). One still faded out shows at once when keyboard focus lands in it.
  */
 export function reveal(els: Element[], o: { stagger?: number } = {}): Dispose {
   if (prefersReducedMotion()) return noop;
@@ -104,18 +113,36 @@ export function reveal(els: Element[], o: { stagger?: number } = {}): Dispose {
   const duration = tokenNumber('--dur-reveal', 400) / 1000;
   const stagger = Number.isFinite(o.stagger) ? Math.max(0, o.stagger!) : tokenNumber('--dur-stagger', 60) / 1000;
   const hidden = new Set<Styled>(waiting);
+  const playing = new Set<Styled>();
   const loops = new Set<FrameLoop>();
-  const triggers: ScrollTrigger[] = [];
+  const triggers = new Map<Styled, ScrollTrigger>();
   let entering: Styled[] = [];
   let disposed = false;
 
+  // Keyboard focus never waits for a fade: tabbing scrolls the focused element only just into view, which can leave it
+  // short of its reveal line, so a line still faded out shows at once, with no animation, when focus lands in it.
+  const onFocus = (e: Event) => {
+    const target = e.target as Node | null;
+    for (const el of hidden) {
+      if (playing.has(el) || !el.contains(target)) continue;
+      triggers.get(el)?.kill();
+      hidden.delete(el);
+      revealFrame(el, 1);
+    }
+    if (!hidden.size) stopFocus();
+  };
+  const stopFocus = () => document.removeEventListener('focusin', onFocus);
+
   const play = (el: Styled, delay: number) => {
+    if (playing.has(el) || !hidden.has(el)) return;
+    playing.add(el);
     const loop = new FrameLoop(el, (time) => {
       const p = duration > 0 ? clamp01((time - delay) / duration) : time >= delay ? 1 : 0;
       if (p <= 0) return;
       revealFrame(el, p);
       if (p < 1) return;
       hidden.delete(el);
+      if (!hidden.size) stopFocus();
       loops.delete(loop);
       loop.destroy();
       return false;
@@ -126,7 +153,7 @@ export function reveal(els: Element[], o: { stagger?: number } = {}): Dispose {
 
   // ScrollTrigger calls onEnter for everything that enters in one pass; play that batch in the caller's order.
   const flush = () => {
-    const batch = waiting.filter((el) => entering.includes(el));
+    const batch = waiting.filter((el) => entering.includes(el) && hidden.has(el));
     entering = [];
     if (disposed) return;
     batch.forEach((el, i) => play(el, i * stagger));
@@ -134,7 +161,8 @@ export function reveal(els: Element[], o: { stagger?: number } = {}): Dispose {
 
   for (const el of waiting) revealFrame(el, 0);
   for (const el of waiting) {
-    triggers.push(
+    triggers.set(
+      el,
       ScrollTrigger.create({
         trigger: el,
         start: START,
@@ -146,11 +174,13 @@ export function reveal(els: Element[], o: { stagger?: number } = {}): Dispose {
       }),
     );
   }
+  document.addEventListener('focusin', onFocus);
 
   return () => {
     if (disposed) return;
     disposed = true;
-    for (const t of triggers) t.kill();
+    stopFocus();
+    for (const t of triggers.values()) t.kill();
     for (const loop of loops) loop.destroy();
     loops.clear();
     for (const el of hidden) revealFrame(el, 1);
@@ -315,9 +345,11 @@ export function parallax(el: HTMLElement, depth: number): Dispose {
     el.style.transform = value;
     shown = value;
   };
+  // A layer of its own (translate3d) only while it is on screen and moving; out of its range it keeps its place as a
+  // flat translate, so it adds no layer to every frame of the rest of the page.
   const place = (self: ScrollTrigger) => {
     const y = round(d * (self.scroll() - rest), 2);
-    set(y ? `translate3d(0, ${y}px, 0)` : '');
+    set(!y ? '' : self.isActive ? `translate3d(0, ${y}px, 0)` : `translate(0, ${y}px)`);
   };
   const trigger = ScrollTrigger.create({
     trigger: el,

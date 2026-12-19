@@ -21,9 +21,17 @@
  *
  * The Cuff is not launched: a data-future section labelled "Coming 2027. Renders are concept designs."
  * (src/lib/future.ts). Keep data-home on the root element.
+ *
+ * Motion (Task 22): the head fades and rises once as it comes into view (data-reveal), and the battery's "10 to 14
+ * days" counts up (data-story-count): pinned, as its label comes in; without the pin, as it comes into view, while the
+ * labels (data-story-reveal) fade and rise in turn. The page's motion pass does both (src/lib/motion-pass.ts), from
+ * the story's own data-story and data-story-step, after first paint and not at all under Reduce Motion.
  */
 import CuffStage from './CuffStage.astro';
 import { INSIDE_PARTS } from '@/lib/inside-story';
+
+/** A caption with a number states a fact that counts up: the battery's "10 to 14 days", its only number. */
+const COUNTS = /\d/;
 ---
 <section
   id="inside"
@@ -34,11 +42,11 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
   aria-labelledby="inside-title"
 >
   <div class="wrap inside-head">
-    <h2 id="inside-title" class="home-title">Look inside the Cuff</h2>
-    <p class="home-lede">
+    <h2 id="inside-title" class="home-title" data-reveal>Look inside the Cuff</h2>
+    <p class="home-lede" data-reveal>
       Four small parts under the metal work together, so Healm can notice when your body drifts from your normal.
     </p>
-    <p class="home-note inside-label">Coming 2027. Renders are concept designs.</p>
+    <p class="home-note inside-label" data-reveal>Coming 2027. Renders are concept designs.</p>
   </div>
 
   <div class="inside-pin" data-inside-pin>
@@ -60,9 +68,13 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
       <ul class="inside-parts" role="list">
         {
           INSIDE_PARTS.map((part) => (
-            <li class="inside-part" data-inside-step>
+            <li class="inside-part" data-inside-step data-story-reveal>
               <h3 class="inside-part-name">{part.name}</h3>
-              <p class="inside-part-line">{part.caption}</p>
+              {COUNTS.test(part.caption) ? (
+                <p class="inside-part-line tabular" data-story-count>{part.caption}</p>
+              ) : (
+                <p class="inside-part-line">{part.caption}</p>
+              )}
             </li>
           ))
         }
@@ -271,9 +283,11 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
       grid-row: 5;
       margin-block-start: var(--space-2);
     }
+    /* Flat translates, not translate3d: lines at rest hold no compositor layer of their own on every frame of the
+       page. Their transitions still run on the compositor while they play. */
     .inside-pin[data-story="pinned"] .inside-part:not([data-story-step="current"]) .inside-part-line {
       opacity: 0;
-      transform: translate3d(0, var(--space-2), 0);
+      transform: translate(0, var(--space-2));
     }
   }
   @media (min-width: 900px) {
@@ -283,7 +297,7 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
     /* Beside the Cuff there is room for all four: each comes in as its part is named, and stays. */
     .inside-pin[data-story="pinned"] .inside-part[data-story-step="next"] {
       opacity: 0;
-      transform: translate3d(0, var(--space-3), 0);
+      transform: translate(0, var(--space-3));
     }
   }
 
@@ -292,11 +306,12 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
    * content reveal, read once, so the app's 400 ms). Leaving is quicker (HealmMotion.fade), and on a phone, where the
    * lines share one place, the next waits for the app's arrival delay, so two never sit on top of each other. The ring
    * fades the same way and follows the scroll with no easing of its own. Transitions pick up from wherever they are
-   * when the scroll turns back. Under Reduce Motion there is no pin, so nothing moves.
+   * when the scroll turns back. Under Reduce Motion there is no pin, so nothing moves. Only while pinned: without the
+   * pin the motion kit fades the labels in itself, frame by frame, and a transition would drag each frame behind it.
    */
   @media (prefers-reduced-motion: no-preference) {
-    .inside-part,
-    .inside-part-line {
+    .inside-pin[data-story="pinned"] .inside-part,
+    .inside-pin[data-story="pinned"] .inside-part-line {
       transition:
         opacity var(--dur-reveal) var(--ease-reveal),
         transform var(--dur-reveal) var(--ease-reveal);

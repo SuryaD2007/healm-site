@@ -16,6 +16,10 @@
  * lower edge, and the words below on the paper. The track starts on the page column and runs off the right edge, so
  * the next card always shows; the buttons sit with the heading. Concept screens are the app's dark ground and type,
  * with nothing that pretends to be a screenshot (no status bar, no tab bar).
+ *
+ * The motion pass (Task 22, tests/motion-pass.test.ts): the heading, the lede and the track fade and rise once as they
+ * come into view (data-reveal, run by src/scripts/home-motion-pass.ts, never here, so the carousel keeps no motion of
+ * its own). The track is one reveal: a card off to the side would otherwise wait, blank, for its swipe.
  */
 import PhoneFrame from '@/components/PhoneFrame.astro';
 import ScreenPicture from '@/components/ScreenPicture.astro';
@@ -30,8 +34,8 @@ const sizes = '(min-width: 488px) 224px, 46vw';
   <healm-carousel class="whd-carousel" role="region" aria-roledescription="carousel" aria-labelledby="whd-title">
     <div class="wrap whd-head">
       <div class="whd-intro">
-        <h2 id="whd-title" class="home-title">What Healm does</h2>
-        <p class="home-lede">
+        <h2 id="whd-title" class="home-title" data-reveal>What Healm does</h2>
+        <p class="home-lede" data-reveal>
           Healm reads your Apple Health each morning, answers from your own health file, and walks you through a scan.
           Anything marked coming isn’t in the app yet.
         </p>
@@ -47,7 +51,7 @@ const sizes = '(min-width: 488px) 224px, 46vw';
     </div>
     <p class="sr-only" aria-live="polite" data-carousel-status></p>
 
-    <div id="whd-track" class="whd-track" data-carousel-track tabindex="0">
+    <div id="whd-track" class="whd-track" data-carousel-track tabindex="0" data-reveal>
       <div class="whd-card" data-slide role="group" aria-roledescription="slide" aria-label="1 of 5: Ask Healm">
         <div class="whd-stage">
           <div class="whd-device">

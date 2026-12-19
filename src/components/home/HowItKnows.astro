@@ -121,7 +121,7 @@ const lastBeat = BREATH.beats.length - 1;
   </div>
 
   <div class="wrap">
-    <p class="hk-footnote">{FOOTNOTE}</p>
+    <p class="hk-footnote" data-hk-reveal>{FOOTNOTE}</p>
   </div>
 </section>
 
@@ -428,9 +428,11 @@ const lastBeat = BREATH.beats.length - 1;
       grid-row: 3;
       margin-block-start: var(--space-3);
     }
+    /* Flat translates, not translate3d: words at rest hold no compositor layer of their own on every frame of the
+       page. Their transitions still run on the compositor while they play. */
     .hk-pin[data-story="pinned"] .hk-beat:not([data-story-step="current"]) .hk-words {
       opacity: 0;
-      transform: translate3d(0, var(--motion-rise), 0);
+      transform: translate(0, var(--motion-rise));
     }
   }
 
@@ -467,7 +469,7 @@ const lastBeat = BREATH.beats.length - 1;
     .hk-pin[data-story="pinned"] .hk-beat:nth-child(3)::after { grid-row: 4; }
     .hk-pin[data-story="pinned"] .hk-beat[data-story-step="next"] .hk-words {
       opacity: 0;
-      transform: translate3d(0, var(--space-3), 0);
+      transform: translate(0, var(--space-3));
     }
   }
 

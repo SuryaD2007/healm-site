@@ -10,8 +10,9 @@
  * Membership's "Coming at launch" label, and its price comes from src/lib/pricing.ts, never typed.
  *
  * Design (frontend-design, docs/design-direction-v4.md): a quiet editorial split on paper, the words 5 columns and
- * the two points 6 from 900 px, each point under a hairline. Type and space only: no picture, no motion, no script.
- * Keep data-home on the root element.
+ * the two points 6 from 900 px, each point under a hairline. Type and space only: no picture and no script of its own.
+ * The page's motion pass (Task 22, src/scripts/home-motion-pass.ts) fades and rises each line once as it comes into
+ * view (data-reveal); the HTML shows every line whole. Keep data-home on the root element.
  */
 import { formatUsd, pricing } from '@/lib/pricing';
 import { INDEPENDENT, LEDE, PLAN_TAG, POINTS, TITLE, planLine } from '@/lib/students';
@@ -19,25 +20,25 @@ import { INDEPENDENT, LEDE, PLAN_TAG, POINTS, TITLE, planLine } from '@/lib/stud
 <section id="students" class="home-section st" data-home="Students" aria-labelledby="st-title">
   <div class="wrap st-grid">
     <div class="st-head">
-      <h2 id="st-title" class="home-title">{TITLE}</h2>
-      <p class="home-lede">{LEDE}</p>
+      <h2 id="st-title" class="home-title" data-reveal>{TITLE}</h2>
+      <p class="home-lede" data-reveal>{LEDE}</p>
     </div>
     <div class="st-body">
       <ul class="st-points" role="list">
         {
           POINTS.map((point) => (
-            <li class="st-point">
+            <li class="st-point" data-reveal>
               <h3 class="st-name">{point.name}</h3>
               <p class="st-line">{point.line}</p>
             </li>
           ))
         }
       </ul>
-      <p class="st-plan">
+      <p class="st-plan" data-reveal>
         <span class="st-tag">{PLAN_TAG}</span>{' '}
         {planLine(formatUsd(pricing.student.monthlyCents))}
       </p>
-      <p class="home-note st-note">{INDEPENDENT}</p>
+      <p class="home-note st-note" data-reveal>{INDEPENDENT}</p>
     </div>
   </div>
 </section>

@@ -35,6 +35,10 @@
  *   - The section ends with a compact grid of the owner's 18 names (CUFF_GRID_NAMES), each tile its step's icon and
  *     the name. A tile's line (its step's) shows above it on hover, on keyboard focus and on a tap, and Escape hides
  *     it. The grid is 2 columns on a phone, 3 from 640 px and 6 from 900 px: 18 divides into each.
+ *
+ * The motion pass (Task 22, tests/motion-pass.test.ts): everything the steps don't show fades and rises once as it
+ * comes into view (data-tracks-reveal): the head, the charts' note, the wellness line, and the grid's title and the
+ * grid as one block, so 18 tiles never ripple in one by one.
  */
 import CuffStage from './CuffStage.astro';
 import CuffPicture from './CuffPicture.astro';
@@ -104,7 +108,7 @@ const rows = CUFF_FEATURES.map((f) => {
         <div class="tracks-rail" aria-hidden="true">
           {CUFF_FEATURES.map(() => <span class="tracks-tick" data-tracks-tick />)}
         </div>
-        <p class="home-note tracks-note">{TRACKS.charts}</p>
+        <p class="home-note tracks-note" data-tracks-reveal>{TRACKS.charts}</p>
         <ol class="tracks-list" role="list">
           {
             rows.map((row) => (
@@ -136,11 +140,11 @@ const rows = CUFF_FEATURES.map((f) => {
   </div>
 
   <div class="wrap">
-    <p class="tracks-wellness">{TRACKS.wellness}</p>
+    <p class="tracks-wellness" data-tracks-reveal>{TRACKS.wellness}</p>
 
     <div class="glance" data-tracks-glance>
-      <h3 id="glance-title" class="glance-title">{TRACKS.glance}</h3>
-      <ul class="glance-grid" role="list" aria-labelledby="glance-title">
+      <h3 id="glance-title" class="glance-title" data-tracks-reveal>{TRACKS.glance}</h3>
+      <ul class="glance-grid" role="list" aria-labelledby="glance-title" data-tracks-reveal>
         {
           glance.map((g) => (
             <li class="glance-item" data-glance-item>
@@ -743,9 +747,11 @@ const rows = CUFF_FEATURES.map((f) => {
   .tracks-pin[data-story="pinned"] .tracks-step[data-story-step="current"] {
     z-index: 1;
   }
+  /* A flat translate, not translate3d: a step at rest holds no compositor layer of its own on every frame of the page.
+     Its transition still runs on the compositor while it plays. */
   .tracks-pin[data-story="pinned"] .tracks-step:not([data-story-step="current"]) {
     opacity: 0;
-    transform: translate3d(0, var(--motion-rise), 0);
+    transform: translate(0, var(--motion-rise));
   }
 
   /* The rail: one tick per feature, filled in the ink up to the one in view. */

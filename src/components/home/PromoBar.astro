@@ -13,6 +13,11 @@
  * and the hero around it (the dark surface), with no rule. One line on a desktop, two on a phone. The whole strip is
  * the link's 44 px target (Fitts), while the link's name stays "Join the waitlist" and its focus ring stays on the
  * words. Keep data-home on the root element.
+ *
+ * Motion (Task 22): the seats are one of the page's facts that count up (data-count, src/lib/motion-pass.ts), wrapped
+ * on their own so the price beside them never moves. The bar sits on the first screen, and the motion kit leaves
+ * anything already seen alone, so on a normal visit the number simply stands; it counts only when the page opens
+ * scrolled past it (a reload part-way down) and the bar comes back into view.
  */
 import { formatUsd, pricing } from '@/lib/pricing';
 
@@ -23,7 +28,7 @@ const price = formatUsd(pricing.founding.yearlyCents);
 <div class="promo home-night theme-dark" data-home="PromoBar">
   {/* The build drops whitespace that holds a line break, so the space before the link is written out. */}
   <p class="wrap promo-line tabular">
-    Founding {seats}: Pro for {price} a year, for as long as you stay subscribed.{' '}
+    Founding <span class="tabular" data-count>{seats}</span>: Pro for {price} a year, for as long as you stay subscribed.{' '}
     <a class="promo-link" href="#waitlist">Join the waitlist</a>.
   </p>
 </div>
