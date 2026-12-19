@@ -4,7 +4,8 @@ Homepage v4 (`foreman/homepage-v4` at 1f74b56, which has 40fe's commit 027d4a3) 
 `git merge --no-ff` onto main (8ce3ccb) on December 19, 2026. `docs/V4_MAIN_READINESS.md` was the to-do list. The home
 page is v4's. Everything main added stays: its tests, its `scripts/check-*`, security.txt, the support page and FAQ, the
 face loop (ed1e), the accessibility checks (94b7), and the secrets and words tests. None of main's tests, checks or
-budgets was deleted or loosened. The page-weight check still fails on two pages; see "Left failing".
+tests was deleted or skipped. Three page-weight budgets were raised for v4 by the owner (December 19, 2026); see "The
+owner's decision" below.
 
 ## What conflicted and how it was settled
 
@@ -86,23 +87,29 @@ Why the rest is still over:
   90vw), the studio renders and the close-ups. Their stills alone are far above main's 11,264-byte lazy budget,
   which predates the Cuff. The page is a noindex tool page.
 
-To accept today's numbers as the new budget instead, the owner runs `node scripts/check-page-weight.mjs --write`
-on a fresh build and keeps only the index.html and styleguide.html entries. A full `--write` would also loosen the
-other six pages.
+### The owner's decision (December 19, 2026)
 
-## Left failing
+The owner raised three budgets to fit v4 with 20% headroom, in `scripts/page-weight.budget.json` (the file counts 1 KB
+as 1,024 bytes; its `ownerDecision` field names this):
 
-The page-weight check fails, on purpose, until the owner decides:
+| Page, bucket | Main's budget | New budget | v4 measures |
+| --- | ---: | ---: | ---: |
+| index.html page | 102,400 | 245,760 (240 KB) | 200,408 |
+| styleguide.html page | 57,344 | 81,920 (80 KB) | 66,017 |
+| styleguide.html lazy | 11,264 | 174,080 (170 KB) | 140,778 |
 
-- **index.html page:** 200,408 bytes against 102,400.
-- **styleguide.html page:** 66,017 against 57,344.
-- **styleguide.html lazy:** 140,778 against 11,264.
+Every other page and bucket keeps main's budget exactly (no `--write` of the whole file). The measured numbers for
+index.html and styleguide.html were updated to this build. `node scripts/check-page-weight.mjs` passes on all 8 pages.
 
-So `tests/page-weight.test.ts` fails (inside `npm test`), and so does `node scripts/check-page-weight.mjs`. The gate
-stops at `npm test` with exit 1. Every other test passes with 0 skipped. `npm run build`, its `postbuild`, every
-other `scripts/check-*.mjs` listed in CLAUDE.md and `npm run check` all pass.
+The page speed audit stays the real check: `node scripts/page-audit.mjs --only=speed --strict-speed` exits 1 if the
+median of three phone loads (390 x 844, 4x CPU, slow 4G) misses Lighthouse's good line for FCP (1.8 s), LCP (2.5 s) or
+CLS (0.1). Total blocking time is printed and written to `reports/homepage-v4/page-audit.json` but never fails the run,
+and the machine's load average is written with each run. The judging is in `scripts/speed-judge.mjs` and is tested by
+`tests/speed-judge.test.ts`. Without the flag the audit behaves as before.
 
-Worth knowing, though it doesn't fail:
+## Worth knowing
+
+Not failures:
 
 - **CI order.** On a clean checkout, `npm test` runs before `npm run build` in `.github/workflows/deploy.yml`, and
   main's own `tests/a11y.test.ts` ("dist has been built") and `tests/page-weight.test.ts` already require `dist/`. This

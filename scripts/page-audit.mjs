@@ -20,11 +20,16 @@
 //   --only=speed, --only=a11y (the keyboard walk and reflow) or --only=cards run one part.
 // It prints the numbers, writes reports/homepage-v4/page-audit.json, and exits 1 if a check fails. Speed numbers are
 // printed against Lighthouse's "good" lines and do not fail the run: on a loaded machine they measure the machine too.
+//   --strict-speed makes the loading numbers fail it: exit 1 if the median FCP, LCP or CLS misses its good line (see
+//   speed-judge.mjs). Total blocking time is still printed and written but never fails the run, as it climbs with the
+//   machine's load. The load average (os.loadavg()) is printed and written to page-audit.json with every run.
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { loadavg } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { launch } from './cdp.mjs';
 import { serveDist } from './serve-dist.mjs';
+import { GOOD, judgeSpeed } from './speed-judge.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const OUT = `${root}reports/homepage-v4/`;
@@ -42,7 +47,8 @@ const NET = option('net') !== 'off';
 const GL = option('gl') === 'soft';
 const ONLY = option('only');
 const LOADS = 3;
-const GOOD = { fcp: 1800, lcp: 2500, cls: 0.1, tbt: 200 };
+/** `--strict-speed`: exit 1 if the median FCP, LCP or CLS misses Lighthouse's good line. TBT never fails the run. */
+const STRICT_SPEED = args.includes('--strict-speed');
 
 const site = await serveDist({ port: 4403 });
 const page = `${site.url}index.html`;
@@ -64,6 +70,7 @@ async function speed() {
   const runs = [];
   for (let i = 0; i < LOADS; i++) {
     const chrome = await launch({ width: 390, height: 844, scale: 3, mobile: true, port: 9381 + i, webgl: GL });
+    const loadBefore = loadavg()[0];
     try {
       await chrome.send('Network.enable');
       await chrome.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -96,13 +103,13 @@ async function speed() {
           threeBeforeLoad: three.filter((r) => r.startTime <= loadEnd).map((r) => r.name.split('/').pop()),
         };
       })()`);
-      runs.push(lab);
+      runs.push({ ...lab, loadAverage: [loadBefore, loadavg()[0]].map((n) => Math.round(n * 100) / 100) });
     } finally {
       await chrome.close();
     }
   }
   const pick = (k) => median(runs.map((r) => r[k]));
-  const result = { fcp: pick('fcp'), lcp: pick('lcp'), cls: pick('cls'), tbt: pick('tbt'), longest: pick('longest'), load: pick('load'), firstLoadKB: pick('firstLoadKB'), lcpElement: runs[0].lcpEl, threeBeforeLoad: runs[0].threeBeforeLoad, runs };
+  const result = { fcp: pick('fcp'), lcp: pick('lcp'), cls: pick('cls'), tbt: pick('tbt'), longest: pick('longest'), load: pick('load'), firstLoadKB: pick('firstLoadKB'), lcpElement: runs[0].lcpEl, threeBeforeLoad: runs[0].threeBeforeLoad, loadAverage: loadavg().map((n) => Math.round(n * 100) / 100), runs };
   report.speed = result;
   console.log(`speed (390 x 844 at 3x, ${CPU}x CPU, ${NET ? 'slow 4G' : 'no network throttle'}, ${GL ? 'software WebGL' : 'no WebGL'}, cache off, median of ${LOADS} loads):`);
   const line = (label, v, good, unit) => console.log(`  ${label.padEnd(26)}${`${v}${unit}`.padEnd(10)}${v <= good ? 'good' : 'over'} (Lighthouse's good line ${good}${unit})`);
@@ -110,7 +117,13 @@ async function speed() {
   line('largest contentful paint', result.lcp, GOOD.lcp, ' ms');
   line('cumulative layout shift', result.cls, GOOD.cls, '');
   line('total blocking time', result.tbt, GOOD.tbt, ' ms');
+  console.log(`  machine load average (1, 5, 15 min) ${result.loadAverage.join(', ')}; 1 min at the start and end of each load: ${runs.map((r) => r.loadAverage.join(' to ')).join('; ')}`);
   console.log(`  LCP element: ${result.lcpElement}; longest task ${result.longest} ms; load event ${result.load} ms; first load ${result.firstLoadKB} KB`);
+  if (STRICT_SPEED) {
+    const misses = judgeSpeed(result);
+    for (const m of misses) failures.push(`${m} (median of ${LOADS} loads, load average ${result.loadAverage.join(', ')})`);
+    console.log(`  --strict-speed: ${misses.length ? 'over' : 'good'} (FCP, LCP and CLS must be under the lines; total blocking time is only reported)`);
+  }
   if (result.threeBeforeLoad.length) failures.push(`the 3D loaded before the page's load event: ${result.threeBeforeLoad.join(', ')}`);
   if (result.firstLoadKB > 1536) failures.push(`first load ${result.firstLoadKB} KB, over CLAUDE.md's 1.5 MB`);
 }
