@@ -484,7 +484,9 @@ const textOf = (html: string) =>
 
 test('built: the four labels in order, each with its caption', { skip }, () => {
   const html = insideSection(readFileSync(built, 'utf8'));
-  const text = textOf(html);
+  // As it reads on screen: the counted fact's screen-reader copy (tests/motion-pass.test.ts) is left out, and its
+  // inline span joins the words around it.
+  const text = textOf(html.replace(/<span\b[^>]*\sclass="sr-only"[^>]*>[^<]*<\/span>/g, '').replace(/<\/?span\b[^>]*>/g, ''));
   let from = 0;
   for (const { name, caption } of INSIDE_PARTS) {
     const at = text.indexOf(name, from);

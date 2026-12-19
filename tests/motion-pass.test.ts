@@ -298,9 +298,30 @@ test('only the three facts count, each on its own wherever the page states it, a
   // states the fact still, as the line it is.
   const main = elements(html, (t) => /^<main\b/.test(t))[0]!;
   let body = html.slice(main.start, main.end);
-  for (const tip of elements(body, (t) => /\srole="tooltip"/.test(t)).reverse()) body = body.slice(0, tip.start) + body.slice(tip.end);
+  // The screen-reader copy beside each count (next test) states the fact for the ear only, and never moves.
+  const apart = (t: string) => /\srole="tooltip"/.test(t) || /\sclass="[^"]*\bsr-only\b/.test(t);
+  for (const tip of elements(body, apart).reverse()) body = body.slice(0, tip.start) + body.slice(tip.end);
   const stated = [...textOf(body).matchAll(FACT_TEXT)].length;
   assert.equal(stated, counts.length, 'every time the page states a fact in its flow, it is wrapped to count (and nothing else is)');
+});
+
+test('a screen reader hears each counted fact whole, never the 0 it starts from', () => {
+  // countUp writes the start (0) as soon as the pass runs, for a fact still below the view (src/lib/home-motion.ts),
+  // and a screen reader reads below the view. So each counting element is hidden from it, and a still copy right
+  // after it states the fact.
+  const html = masked();
+  const counts = elements(html, (t) => COUNT_MARK.test(t));
+  assert.ok(counts.length >= FACTS.length, 'the facts count');
+  for (const c of counts) {
+    const tag = startTag(html, c.start);
+    const text = textOf(html.slice(c.start, c.end));
+    assert.match(tag, /\saria-hidden="true"/, `${tag}: the counting "${text}" is hidden from screen readers`);
+    const next = html.slice(c.end);
+    const copy = elements(next, () => true)[0];
+    assert.ok(copy && /^\s*$/.test(next.slice(0, copy.start)), `"${text}": a copy follows it at once`);
+    assert.match(startTag(next, copy.start), /^<span\b[^>]*\sclass="sr-only"/, `"${text}": the copy is screen-reader-only`);
+    assert.equal(textOf(next.slice(copy.start, copy.end)), text, `"${text}": the copy states the same fact`);
+  }
 });
 
 test('the founding seats count in the promo line, with the price beside them left alone', () => {

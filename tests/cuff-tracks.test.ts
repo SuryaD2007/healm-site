@@ -615,7 +615,8 @@ test('the section lists all 14 names in order, each a heading with its icon and 
     assert.ok(svg, `${f.name}: an inline SVG icon`);
     assert.match(svg, /aria-hidden="true"/, `${f.name}: the icon is decoration; the name says it`);
     for (const shape of FEATURE_ICONS[f.id]) assert.ok(svg.includes(`d="${shape.d}"`), `${f.name}: its own icon`);
-    const text = textOf(li);
+    // As it reads on screen: a counted fact's screen-reader copy (tests/motion-pass.test.ts) is left out.
+    const text = textOf(li.replace(/<span\b[^>]*\sclass="sr-only"[^>]*>[^<]*<\/span>/g, ''));
     const at = text.indexOf(f.name);
     assert.ok(at >= 0 && text.indexOf(plain(f.line), at) > at, `${f.name}: its line follows its name`);
   });

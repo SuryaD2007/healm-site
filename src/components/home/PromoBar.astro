@@ -28,7 +28,7 @@ const price = formatUsd(pricing.founding.yearlyCents);
 <div class="promo home-night theme-dark" data-home="PromoBar">
   {/* The build drops whitespace that holds a line break, so the space before the link is written out. */}
   <p class="wrap promo-line tabular">
-    Founding <span class="tabular" data-count>{seats}</span>: Pro for {price} a year, for as long as you stay subscribed.{' '}
+    Founding <span class="tabular" aria-hidden="true" data-count>{seats}</span><span class="sr-only">{seats}</span>: Pro for {price} a year, for as long as you stay subscribed.{' '}
     <a class="promo-link" href="#waitlist">Join the waitlist</a>.
   </p>
 </div>

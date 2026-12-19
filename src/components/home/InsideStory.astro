@@ -32,6 +32,8 @@ import { INSIDE_PARTS } from '@/lib/inside-story';
 
 /** A caption with a number states a fact that counts up: the battery's "10 to 14 days", its only number. */
 const COUNTS = /\d/;
+/** The fact itself, split out so only it counts, and a screen reader hears it whole (tests/motion-pass.test.ts). */
+const FACT = /(\d+\s+to\s+\d+\s+days)/;
 ---
 <section
   id="inside"
@@ -71,7 +73,15 @@ const COUNTS = /\d/;
             <li class="inside-part" data-inside-step data-story-reveal>
               <h3 class="inside-part-name">{part.name}</h3>
               {COUNTS.test(part.caption) ? (
-                <p class="inside-part-line tabular" data-story-count>{part.caption}</p>
+                <p class="inside-part-line tabular">
+                  {part.caption.split(FACT).map((piece, i) =>
+                    i % 2 ? (
+                      <><span aria-hidden="true" data-story-count>{piece}</span><span class="sr-only">{piece}</span></>
+                    ) : (
+                      piece
+                    ),
+                  )}
+                </p>
               ) : (
                 <p class="inside-part-line">{part.caption}</p>
               )}
