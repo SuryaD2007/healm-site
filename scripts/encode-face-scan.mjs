@@ -42,7 +42,13 @@ const FADE_FRAMES = 10;
  * Starting quality, chosen on this clip (December 17, 2026, against the lossless master): H.264 CRF 21 is about
  * 1.47 MB at VMAF 95.5, VP9 CRF 30 about 0.82 MB at VMAF 94.0. If a file lands over its limit, the CRF goes up by one.
  */
-const CRF = { mp4: 21, webm: 30, max: 40 };
+const CRF = { mp4: 21, webm: 32, max: 40 };
+/**
+ * The WebM is what the home page loads (main's page-weight budget, scripts/page-weight.budget.json: its media bucket is
+ * 630,784 bytes for the poster, about 20 KB, plus the first video source), so it aims under 590,000 bytes, not just
+ * under its 1.0 MB limit. The video shows in a circle about 180 px wide, so VP9 at CRF 32 and up still looks clean.
+ */
+const WEBM_PAGE_TARGET = 590_000;
 /** The head and shoulders, for the contact sheets: 460 x 620 from (130, 80) of the 720 x 1280 frame. */
 const HEAD = { w: 460, h: 620, x: 130, y: 80 };
 
@@ -150,7 +156,7 @@ function encodeAll() {
 
     const webmTmp = join(work, 'out.webm');
     const passlog = join(work, 'vp9');
-    const webm = underLimit('WebM (VP9)', LIMIT.webm, CRF.webm, (crf, out) => {
+    const webm = underLimit('WebM (VP9)', Math.min(LIMIT.webm, WEBM_PAGE_TARGET), CRF.webm, (crf, out) => {
       const vp9 = ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf), '-row-mt', '1', '-deadline', 'good', '-cpu-used', '1', '-passlogfile', passlog];
       ffmpeg([...common, ...vp9, '-pass', '1', '-f', 'null', '-']);
       // bitexact: WebM IDs from the content, not random, so a re-run writes the same bytes (the MP4 already does).

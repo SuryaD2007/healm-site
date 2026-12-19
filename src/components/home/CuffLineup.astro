@@ -72,6 +72,7 @@ const CARD_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(120v
                 kind="render"
                 alt={renderAlt(LINEUP_FINISH, card.size)}
                 sizes={CARD_SIZES}
+                maxWidth={480}
               />
               <div class="lineup-slot" data-lineup-slot aria-hidden="true"></div>
             </div>
@@ -94,6 +95,7 @@ const CARD_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(120v
         view="charging"
         label="A gold Healm Cuff lying on its round ceramic charging dish"
         sizes={PICTURE_SIZES}
+        maxWidth={380}
       />
     </div>
     <div class="lineup-dish-words">

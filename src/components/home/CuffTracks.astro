@@ -71,6 +71,7 @@ const rows = CUFF_FEATURES.map((f) => {
     src: still.shot === 'front' ? render(still.finish, still.size) : closeUp(still.finish, still.shot),
     alt: stillAlt(f),
     sizes: `(min-width: 900px) ${Math.round(ROW_PX.wide * still.zoom)}px, ${Math.round(ROW_PX.phone * still.zoom)}px`,
+    maxWidth: Math.round(ROW_PX.wide * still.zoom),
     style: `--ox: ${view.origin.x}; --oy: ${view.origin.y}; --zoom: ${still.zoom}`,
     marks: view.marks.map((m) => `--mx: ${m.x}; --my: ${m.y}`),
   };
@@ -114,7 +115,7 @@ const rows = CUFF_FEATURES.map((f) => {
             rows.map((row) => (
               <li class="tracks-step" data-tracks-step data-feature={row.feature.id}>
                 <div class="tracks-still" style={row.style}>
-                  <CuffPicture src={row.src} kind="render" alt={row.alt} sizes={row.sizes} />
+                  <CuffPicture src={row.src} kind="render" alt={row.alt} sizes={row.sizes} maxWidth={row.maxWidth} />
                   {row.marks.map((mark) => (
                     <span class="tracks-mark" style={mark} aria-hidden="true" />
                   ))}

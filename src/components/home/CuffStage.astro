@@ -45,6 +45,11 @@ interface Props {
   eager?: boolean;
   /** The rendered width, for the browser to pick a file. */
   sizes?: string;
+  /**
+   * The widest the stage is ever drawn, in CSS px, when that is small (the lineup's 380 px dish): the stills come at
+   * once, one and a half and twice that, never a 1200 px file (main's page-weight budget).
+   */
+  maxWidth?: number;
   class?: string;
 }
 const {
@@ -56,6 +61,7 @@ const {
   open = false,
   eager = false,
   sizes = '(min-width: 900px) 560px, 90vw',
+  maxWidth,
   class: className,
 } = Astro.props;
 
@@ -70,9 +76,13 @@ const files: Record<StillKey, ImageMetadata> = {
   'gold-open': goldOpen,
 };
 const QUALITY = { quality: 80 } as const;
+/** AVIF reaches WebP's look at a lower setting (CuffPicture's 62), at about half the bytes (main's page-weight budget). */
+const AVIF_QUALITY = { quality: 62 } as const;
+/** A small stage gets three widths of its own: once, one and a half and twice its widest (a 1x to a 2x screen). */
+const widths = maxWidth && maxWidth * 2 < STILL_WIDTHS.at(-1)! ? [1, 1.5, 2].map((f) => Math.round((maxWidth * f) / 10) * 10) : STILL_WIDTHS;
 const encode = async (src: ImageMetadata, format: 'avif' | 'webp') =>
-  (await Promise.all(STILL_WIDTHS.map((width) => getImage({ src, width, format, ...QUALITY }))))
-    .map((o, i) => `${o.src} ${STILL_WIDTHS[i]}w`)
+  (await Promise.all(widths.map((width) => getImage({ src, width, format, ...(format === 'avif' ? AVIF_QUALITY : QUALITY) }))))
+    .map((o, i) => `${o.src} ${widths[i]}w`)
     .join(', ');
 
 // The stills this spot can swap to without the 3D: the same view, any finish or size (the pickers), and, for a stage

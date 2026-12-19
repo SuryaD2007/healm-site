@@ -29,6 +29,8 @@ import today from '@/assets/day/today.png';
 
 /** The phone is 56% of a card, and a card is 82vw on phones and 400 px from 488 px up. */
 const sizes = '(min-width: 488px) 224px, 46vw';
+/** Never wider than 224 px (46vw stops at 487 px), so the screens' files stop at 450 px. */
+const maxWidth = 224;
 ---
 <section id="what-healm-does" class="home-section whd" data-home="WhatHealmDoes">
   <healm-carousel class="whd-carousel" role="region" aria-roledescription="carousel" aria-labelledby="whd-title">
@@ -56,7 +58,7 @@ const sizes = '(min-width: 488px) 224px, 46vw';
         <div class="whd-stage">
           <div class="whd-device">
             <PhoneFrame label="Healm’s Ask screen: “Why do I feel so good today?” answered from last night’s sleep, resting heart rate and HRV, with the numbers it used.">
-              <ScreenPicture src={ask} sizes={sizes} />
+              <ScreenPicture src={ask} sizes={sizes} maxWidth={maxWidth} />
             </PhoneFrame>
           </div>
         </div>
@@ -98,7 +100,7 @@ const sizes = '(min-width: 488px) 224px, 46vw';
         <div class="whd-stage">
           <div class="whd-device">
             <PhoneFrame label="Healm’s Today screen: “Your numbers all landed where they usually do,” the daily number, steps, food, and a line that you sleep 31 minutes longer on days you work out.">
-              <ScreenPicture src={today} sizes={sizes} />
+              <ScreenPicture src={today} sizes={sizes} maxWidth={maxWidth} />
             </PhoneFrame>
           </div>
         </div>
@@ -113,7 +115,7 @@ const sizes = '(min-width: 488px) 224px, 46vw';
       <div class="whd-card" data-slide role="group" aria-roledescription="slide" aria-label="4 of 5: Skin, hair and food scans">
         <div class="whd-stage">
           <div class="whd-device" data-slot="face-scan">
-            <FaceScanDemo sizes={sizes} />
+            <FaceScanDemo sizes={sizes} maxWidth={maxWidth} />
           </div>
         </div>
         <h3 class="whd-name">Skin, hair and food scans</h3>

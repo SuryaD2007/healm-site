@@ -3,9 +3,8 @@
 Homepage v4 (`foreman/homepage-v4` at 1f74b56, which has 40fe's commit 027d4a3) was merged with
 `git merge --no-ff` onto main (8ce3ccb) on December 19, 2026. `docs/V4_MAIN_READINESS.md` was the to-do list. The home
 page is v4's. Everything main added stays: its tests, its `scripts/check-*`, security.txt, the support page and FAQ, the
-face loop (ed1e), the accessibility checks (94b7), and the secrets and words tests. None of main's tests or checks was
-deleted or loosened, except the page-weight budget, which was re-measured by the method its own file gives (see
-"Page weight").
+face loop (ed1e), the accessibility checks (94b7), and the secrets and words tests. None of main's tests, checks or
+budgets was deleted or loosened. The page-weight check still fails on two pages; see "Left failing".
 
 ## What conflicted and how it was settled
 
@@ -27,44 +26,84 @@ found. Two more checks failed after the build: `check-image-sizes` and `check-pa
 | `scripts/check-words.mjs`, `tests/prices.test.ts`, 2 cases in `tests/face-scan-demo.test.ts` | v4's no-typed-price rule (a `$` followed by a digit in `src/`) caught the `'$1$3'` replacement strings in main's helpers | In `src/lib/a11y-check.ts`, `image-sizes.ts`, `names.ts` and `safe-html.ts`, the string became `(_all, open, _tag, close) => open + close`. Same output; main's tests for those helpers pass. |
 | `tests/dist-files.test.ts` | v4 wrote `.jpeg` files; main allows only `.jpg` | `format: 'jpeg'` became `format: 'jpg'` in `HomeHero.astro` and `CuffPicture.astro`. The quality setting is unchanged. |
 | `tests/signal-use.test.ts` | Amber (`--signal`) set `color` on `.mc-flag` (MiniChart) and `.sw-flag` (Sick Warning) | Amber now paints only marks. MiniChart's flag uses `stroke`/`fill` on its line and dot, and never on chart text. The Sick Warning flag text takes the normal ink color, with a small amber square beside it (`.sw-flag-mark`, `aria-hidden`). No allow-list entry was added. |
-| `tests/video-tags.test.ts` | v4's face-scan video had no `poster` | `poster` is now the picture's own 480-wide JPEG fallback (`posterFallback.src`), the file the `<picture>` above it already uses. `tests/face-scan-demo.test.ts` now expects this poster instead of forbidding one. The video's sources still load only when it scrolls near. |
+| `tests/video-tags.test.ts` | v4's face-scan video had no `poster` | `poster` is now the picture's own 320-wide JPEG fallback (`posterFallback.src`), the file the `<picture>` above it already uses. `tests/face-scan-demo.test.ts` now expects this poster instead of forbidding one. The video's sources still load only when it scrolls near. |
 | `tests/tracked-files.test.ts` | Three tracked videos were not on the allow list | Added `public/media/ai-face-scan.mp4` and `.webm` (the site's face-scan demo) and `research/cuff-3d/face-circle.mp4` (3.6 MB, under the 5 MB limit; the AI source clip `scripts/encode-face-scan.mjs` reads) to `ALLOWED_VIDEOS`, each with a reason. |
-| `tests/no-skip.test.ts` | 12 skips in v4's tests (main's allow list is shrink-only) | Every skip was removed; none was allow-listed. The built-page tests (copy-sync, cuff-lineup, cuff-tracks, cuff3d, home-shell ×2, lifestyle-strip) now fail with "run npm run build first" when `dist/` is missing or isn't a v4 build, as main's after-build tests do. The "build newer than src/" freshness guesses went with them. The ffprobe/ffmpeg tests (face-scan) and git tests (pricing) now fail with "not installed" instead of skipping. |
+| `tests/no-skip.test.ts` | 12 skips in v4's tests (main's allow list is shrink-only), and 44 more it could not see (below) | Every skip was removed; none was allow-listed. The built-page tests (copy-sync, cuff-lineup, cuff-tracks, cuff3d, home-shell ×2, lifestyle-strip) now fail with "run npm run build first" when `dist/` is missing or isn't a v4 build, as main's after-build tests do. The ffprobe/ffmpeg tests (face-scan) and git tests (pricing) now fail with "not installed" instead of skipping. |
+| Skip shorthand (the reviewer's send-back) | v4's tests passed `{ skip }` built from a variable, which the detector missed | The 44 built-page tests in face-scan-demo (5), home-hero (9), inside-story (3), membership (11, every price check), sick-warning-story (5, the 911 one too), students-how (4), support-faq (4, the footer's 988/911 one too) and what-healm-does (3) now start with `needBuild()`, which fails with "run npm run build first" when there is no build newer than `src/`. try-samples' emergency-line test fails when `dist/index.html` is missing. `src/lib/test-focus.ts` now flags `{ skip }`, `{ only }` and `{ todo }` shorthands too (its `skip: <anything>` pattern already caught variables and expressions), with a fixture for each form in `tests/fixtures/no-skip/`. It also skips over regex literals: a regex holding a quote (try-samples' ``/import\s*\(\s*[`'"]/``) had opened a fake string that hid the rest of the file, which is why try-samples' skip went unseen. support-beta's `{ skip: true }` stays, on `tests/skip-allow.json`. |
 | `scripts/check-image-sizes.mjs` | index.html had 5 eager images (the limit is 2) | `loading="lazy"` on the hero's three finish swatches. They sit in the first screen, so the browser still loads them at once; the desktop shot shows them drawn. |
-| `tests/page-weight.test.ts`, `scripts/check-page-weight.mjs` | index.html and styleguide.html went over budget | Re-measured, see below. |
+| `tests/page-weight.test.ts`, `scripts/check-page-weight.mjs` | index.html and styleguide.html went over main's budgets | Main's budgets stand. v4's home page was cut to fit where it could; the rest is left failing. See below. |
 
-### Page weight (readiness open question 1: the owner should confirm)
+### Page weight (the owner decides what's left)
 
-`scripts/page-weight.budget.json` says "budget = measured rounded up to the next 10 KB, plus 10%. Rewrite with
-`--write`". Main's commit 11bddba is the precedent (it raised index.html's media budget for the face loop).
+`scripts/page-weight.budget.json` has main's budgets again for every page (commit f1c7262). The first round had
+re-measured index.html and styleguide.html with `--write`; the reviewer sent that back. The one change kept is
+index.html's eager budget, 11,264 instead of main's 22,528: it is tighter, and v4's eager image is 6,063 bytes.
 
-`--write` was run on the final build, but only the two failing pages were kept. The other six pages keep main's
-numbers, which they still pass. The full re-measure would have loosened investors and privacy too, so it was dropped.
+v4's home page was then cut to fit. Measured on the final build (`node scripts/check-page-weight.mjs`):
 
-| Page, bucket | Main's budget | Measured | New budget |
-| --- | ---: | ---: | ---: |
-| index.html page (HTML) | 102,400 | 205,305 | 237,568 |
-| index.html assets | 157,696 | 151,585 | 168,960 |
-| index.html eager | 22,528 | 6,063 | 11,264 (tighter) |
-| index.html lazy | 304,128 | 482,955 | 540,672 |
-| index.html media | 630,784 | 854,001 | 947,200 |
-| styleguide.html page | 57,344 | 66,025 | 78,848 |
-| styleguide.html lazy | 11,264 | 168,871 | 192,512 (the Cuff stages) |
+| Page, bucket | Main's budget | v4 before the cuts | Now | Result |
+| --- | ---: | ---: | ---: | --- |
+| index.html page (HTML) | 102,400 | 205,305 | 200,408 | **over by 98,008** |
+| index.html assets | 157,696 | 151,585 | 151,585 | passes |
+| index.html eager | 11,264 | 6,063 | 6,063 | passes |
+| index.html lazy | 304,128 | 482,955 | 300,844 | passes (3,284 to spare) |
+| index.html media | 630,784 | 854,001 | 574,223 | passes |
+| styleguide.html page (HTML) | 57,344 | 66,025 | 66,017 | **over by 8,673** |
+| styleguide.html assets | 78,848 | 64,603 | 64,603 | passes |
+| styleguide.html eager | 22,528 | 10,804 | 10,804 | passes |
+| styleguide.html lazy | 11,264 | 168,871 | 140,778 | **over by 129,514** |
 
-Most of v4's home HTML is inline SVG and markup: `CuffTracks` is about 83 KB, SVG overall about 66 KB, and Astro's
-`data-astro-cid` attributes about 33 KB. The media bucket includes the face-scan poster added for `video-tags`. If the
-owner wants the home page smaller instead, `CuffTracks`' inline charts are the first place to cut.
+What was cut:
+
+- **Images sized to their slot.** Every `srcset` now stops at twice the widest size the slot is drawn at, because the
+  check counts the largest candidate. `CuffPicture` and `ScreenPicture` have a new optional `maxWidth` prop (main's
+  callers don't pass it, so main's pages are unchanged).
+  - The `CuffTracks` rows stop at twice their row width.
+  - The two `WhatHealmDoes` screens stop at 450w (drawn at 224 px).
+  - The lineup cards stop at 960w.
+  - The lineup's dish stage is 380/570/760 instead of up to 1600.
+- **Lighter encodes.** The Cuff stage stills use AVIF quality 62 (WebP stays at 80), and the Cuff photos use AVIF
+  52. The lineup, tracks and photos were looked at again in the gate's screenshots.
+- **The face-scan video.** `public/media/ai-face-scan.webm` was re-encoded at CRF 35: 557,834 bytes instead of
+  822,930. It is still 720x1280 and 240 frames, and the MP4 is unchanged. `scripts/encode-face-scan.mjs` now aims
+  the WebM under `WEBM_PAGE_TARGET` (590,000), so a re-encode keeps fitting main's media budget. The poster is a
+  320-wide JPEG (16,389 bytes) instead of 480.
+- **HTML.** About 4.9 KB came out, mostly the trimmed `srcset` lists. That is all that could be cut without
+  rewriting v4's tests.
+
+Why the rest is still over:
+
+- **index.html page.** The HTML is 200,408 bytes; main's budget was measured on main's much smaller home page.
+  - `CuffTracks` alone is 79 KB.
+  - Inline SVG is 66 KB in all: 14 mini charts are 29 KB, 32 feature icons 13 KB, the scan ring 10 KB, and the
+    HealthKit art 8 KB.
+  - Astro's `data-astro-cid` attributes are 33 KB and `class` attributes 24 KB.
+  - Getting to 102 KB would mean moving the charts out of the HTML. But `tests/cuff-tracks.test.ts` requires inline
+    `svg[data-mini-chart]`. The other half of the overage is the scoped-style attributes. Dropping those through
+    `is:global` breaks the tests that read each component's `<style>` block literally (MiniChart, CuffTracks).
+  - Either change rewrites v4's tests, so it is the owner's call.
+- **styleguide.html page and lazy.** The style preview shows the three Cuff stages (`CuffStage`, drawn at 360 px or
+  90vw), the studio renders and the close-ups. Their stills alone are far above main's 11,264-byte lazy budget,
+  which predates the Cuff. The page is a noindex tool page.
+
+To accept today's numbers as the new budget instead, the owner runs `node scripts/check-page-weight.mjs --write`
+on a fresh build and keeps only the index.html and styleguide.html entries. A full `--write` would also loosen the
+other six pages.
 
 ## Left failing
 
-Nothing. `npm test` passes 986 of 986, with 0 skipped. `npm run build`, its `postbuild`, every `scripts/check-*.mjs`
-listed in CLAUDE.md and `npm run check` (0 errors, 0 warnings, 1 hint) all pass.
+The page-weight check fails, on purpose, until the owner decides:
 
-Two things don't fail but are worth knowing:
+- **index.html page:** 200,408 bytes against 102,400.
+- **styleguide.html page:** 66,017 against 57,344.
+- **styleguide.html lazy:** 140,778 against 11,264.
 
-- **Skip shorthand.** Many v4 tests still pass `{ skip }` built from a variable (for example in face-scan-demo,
-  home-hero, inside-story and membership). `tests/no-skip.test.ts` doesn't detect that form. These were left alone (out
-  of scope), and they don't skip on a built tree: 0 skipped.
+So `tests/page-weight.test.ts` fails (inside `npm test`), and so does `node scripts/check-page-weight.mjs`. The gate
+stops at `npm test` with exit 1. Every other test passes with 0 skipped. `npm run build`, its `postbuild`, every
+other `scripts/check-*.mjs` listed in CLAUDE.md and `npm run check` all pass.
+
+Worth knowing, though it doesn't fail:
+
 - **CI order.** On a clean checkout, `npm test` runs before `npm run build` in `.github/workflows/deploy.yml`, and
   main's own `tests/a11y.test.ts` ("dist has been built") and `tests/page-weight.test.ts` already require `dist/`. This
   was confirmed by reading main's files, not by a CI run. v4's built-page tests now behave the same way, so the deploy's

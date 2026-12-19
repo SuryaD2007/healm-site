@@ -40,9 +40,14 @@ interface Props {
   note?: boolean;
   /** A few words before the note ("Gold, Slim."), when a row of pictures needs telling apart. */
   label?: string;
+  /**
+   * The widest the picture is ever drawn, in CSS px, when that is small (the tracks' rows): the files then stop at
+   * twice that (a 2x screen), so a small picture never ships a 1600 px file (main's page-weight budget).
+   */
+  maxWidth?: number;
   class?: string;
 }
-const { src, kind, alt, sizes, eager = false, note: noted = true, label, class: className } = Astro.props;
+const { src, kind, alt, sizes, eager = false, note: noted = true, label, maxWidth, class: className } = Astro.props;
 
 if (!Object.hasOwn(CUFF_NOTES, kind)) throw new Error(`CuffPicture: kind must be "render" or "photo", not "${kind}"`);
 if (!alt?.trim()) throw new Error('CuffPicture: alt text is required: say what the picture shows');
@@ -50,20 +55,27 @@ if (Math.abs(src.width / src.height - 4 / 5) > 0.01) {
   throw new Error(`CuffPicture: every Cuff still is 4:5, and this one is ${src.width} x ${src.height}`);
 }
 
-/** The widths the page asks for, never past the source's own. */
+/** The widths the page asks for, never past the source's own, nor past twice `maxWidth`. */
 const WIDTHS = [480, 768, 1080, 1600];
-const widths = src.width >= WIDTHS.at(-1)! ? WIDTHS : [...WIDTHS.filter((w) => w < src.width), src.width];
+const top = Math.min(src.width, maxWidth ? Math.ceil(maxWidth * 2) : Infinity);
+const widths = top >= WIDTHS.at(-1)! ? WIDTHS : [...WIDTHS.filter((w) => w < top), top];
 /** AVIF reaches WebP's look at a lower setting; both keep the metal's edges and the night's tone clean. */
 const QUALITY = { avif: 62, webp: 80, jpeg: 82 } as const;
 
+/**
+ * A photo's soft light and grain hold up at a lower AVIF setting than a render's metal edges, and the lifestyle strip's
+ * nine photos are the home page's biggest lazy group (main's page-weight budget).
+ */
+const PHOTO_AVIF = 52;
+const quality = (format: 'avif' | 'webp') => (kind === 'photo' && format === 'avif' ? PHOTO_AVIF : QUALITY[format]);
 const srcset = async (format: 'avif' | 'webp') =>
-  (await Promise.all(widths.map((width) => getImage({ src, width, format, quality: QUALITY[format] }))))
+  (await Promise.all(widths.map((width) => getImage({ src, width, format, quality: quality(format) }))))
     .map((o, i) => `${o.src} ${widths[i]}w`)
     .join(', ');
 const [avif, webp, fallback] = await Promise.all([
   srcset('avif'),
   srcset('webp'),
-  getImage({ src, width: Math.min(src.width, 1080), format: 'jpg', quality: QUALITY.jpeg }),
+  getImage({ src, width: Math.min(top, 1080), format: 'jpg', quality: QUALITY.jpeg }),
 ]);
 const note = CUFF_NOTES[kind];
 ---

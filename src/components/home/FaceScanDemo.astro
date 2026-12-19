@@ -38,19 +38,22 @@ import { LABEL } from '@/scripts/face-scan-demo';
 interface Props {
   /** The phone's rendered width, for the screen image (the card's `sizes`). */
   sizes: string;
+  /** The phone's widest, in CSS px (ScreenPicture's `maxWidth`). */
+  maxWidth?: number;
 }
-const { sizes } = Astro.props;
+const { sizes, maxWidth } = Astro.props;
 
 // The poster in the circle: the video's first frame, cropped by CSS exactly as the video is. The circle shows about
 // 40% of the card's width of it (phone 56%, screen 94%, ring 90%, circle 75%, then the crop's 1.125 overscan).
-const posterWidths = [240, 360, 480, 720];
+// At most 160 px wide, so 320 covers a 2x screen; wider files only weighed the page down (main's page-weight budget).
+const posterWidths = [240, 320];
 const posterSet = async (format: 'avif' | 'webp') =>
   (await Promise.all(posterWidths.map((width) => getImage({ src: poster, width, format, quality: 72 }))))
     .map((o, i) => `${o.src} ${posterWidths[i]}w`)
     .join(', ');
 const posterAvif = await posterSet('avif');
 const posterWebp = await posterSet('webp');
-const posterFallback = await getImage({ src: poster, width: 480, format: 'jpg', quality: 80 });
+const posterFallback = await getImage({ src: poster, width: 320, format: 'jpg', quality: 80 });
 const posterSizes = '(min-width: 488px) 160px, 33vw';
 
 // The still ring, for JavaScript off and the moment before the video plays: ScanRing's geometry (scan-ring.ts and
@@ -67,7 +70,7 @@ const ticks = Array.from({ length: RING.ticks }, (_, i) => i * RING.degreesPerTi
     class="fs-phone"
     label="Healm’s face scan screen, shown with an AI-generated face for demo. As the face turns left, up, right and down, the ring of ticks around the camera circle fills in, then the screen says “Scan complete.”"
   >
-    <ScreenPicture src={screen} sizes={sizes} />
+    <ScreenPicture src={screen} sizes={sizes} maxWidth={maxWidth} />
     <div class="fs-screen">
       <!-- The label the site puts on any AI-generated person, on the screen with the face (CLAUDE.md, App footage). -->
       <p class="fs-ai">AI-generated face for demo</p>
