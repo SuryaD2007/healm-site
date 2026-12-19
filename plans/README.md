@@ -1,7 +1,8 @@
 # Animation plans
 
 Written by the improve-animations skill: the audit of the homepage v4 hero (Task 4, at commit 74c30f6), then the audit
-of How the Cuff knows (Task 10, at commit 185ba30), then the audit of the motion pass (Task 22, at commit f85fb46).
+of How the Cuff knows (Task 10, at commit 185ba30), then the audit of the motion pass (Task 22, at commit f85fb46),
+then the review of every animated home section in page order (the motion pass's reviews, at commit 027d4a3).
 Each plan is self-contained; run them in the order below.
 
 | # | Plan | Severity | Status |
@@ -53,6 +54,13 @@ parallax. Three findings, all fixed in Task 22 itself rather than planned, becau
 | 1 | MEDIUM | Accessibility | `src/lib/home-motion.ts`, `reveal` | Tabbing scrolls the focused element only just into view, which can leave a short line (a question, the form) under its reveal line (90% down the view), so focus sat on something faded out. | A line still faded out shows at once, with no animation, when focus lands in it (`tests/home-motion.test.ts`). |
 | 2 | MEDIUM | Performance | `src/components/home/InsideStory.astro` | Without the pin, the labels had both a CSS transition on opacity and transform and the kit's frame-by-frame reveal, so every frame the kit wrote was eased again behind it (a fade that lagged and ran long). | The transitions apply only while pinned (`.inside-pin[data-story="pinned"]`). |
 | 3 | MEDIUM | Performance | `src/lib/home-motion.ts` (`reveal`, `parallax`); the story sections' rest states | Every line waiting for its reveal, every photo past its parallax range and every story label at rest held a `translate3d`, so 58 to 97 compositor layers stayed alive for the whole scroll and added layer work to every frame (How the Cuff knows dropped 7.5% at 4x throttle). | At rest they hold a flat `translate(...)`; `translate3d` only while a line or photo moves (`tests/home-motion.test.ts`). 11 to 24 layers down the page. |
+| 4 | MEDIUM | Accessibility | `src/lib/home-motion.ts:298` (`countUp` writes its start at once); the five counted facts | A fact below the view reads its start (0) from the moment the pass runs until it counts, and a screen reader reads below the view, so VoiceOver could say "Founding 0" or "0 to 0 days". | Markup only, the kit untouched: each counting span is `aria-hidden="true"` with a still `sr-only` copy right after it (PromoBar, InsideStory, CuffTracks, CuffLineup; `tests/motion-pass.test.ts`). |
+
+The section-by-section review (HomeHero, PromoBar, LifestyleStrip, InsideStory, SickWarningStory, CuffTracks,
+WhatHealmDoes, CuffLineup, Membership, Students, HowItKnows, FaqWaitlist) found nothing else to plan. Every
+transition and keyframe on the page animates only opacity and transform, on the app's curves and times; every loop
+(the count, the reveals, the parallax, the mini-charts, the 3D) runs on FrameLoop; leaving is quicker than arriving
+(`--dur-fade` out, `--dur-reveal` in) in all four stories; the FAQ's plus turns on `--ease-move` over `--dur-move`.
 
 Looked at and left as they are:
 
@@ -66,3 +74,8 @@ Looked at and left as they are:
   time its label comes back into place: it is the label's arrival, the same as its fade.
 - Parallax only on the lifestyle strip's photos (0.04 of the scroll, transform only), the only photos on the page;
   the figure reveals and the image inside it drifts, so the two never share a transform.
+- The three pinned stories at real Safari heights (375 px wide, 550, 667 and 750 px tall, against the local build):
+  each pins, its current step stays on screen and nothing scrolls sideways. Two of five runs caught the Sick Warning
+  story still unpinned 600 ms after an instant programmatic jump into it, while the software-rendered 3D kept the
+  main thread busy; three later runs and a targeted rerun in the same order pinned at once. A real scroll moves frame
+  by frame, so this is left to the owner's real-iPhone check rather than planned.
