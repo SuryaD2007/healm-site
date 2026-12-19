@@ -18,7 +18,7 @@ const { overlay = false, sound = true } = Astro.props;
       <span class="site-brand-word" aria-hidden="true">Healm</span>
     </a>
     <nav class="site-nav" aria-label="Main">
-      <a href={`${url()}#scan`}>How it works</a>
+      <a href={`${url()}#what-healm-does`}>What Healm does</a>
       <a href={url('privacy.html')}>Privacy</a>
       <a href={url('support.html')}>Support</a>
     </nav>
@@ -34,7 +34,7 @@ const { overlay = false, sound = true } = Astro.props;
       {appStoreUrl ? (
         <a class="btn btn-secondary site-cta" href={appStoreUrl}>Get the app</a>
       ) : (
-        <a class="btn btn-secondary site-cta" href={`${url()}#download`}>Join the waitlist</a>
+        <a class="btn btn-secondary site-cta" href={`${url()}#waitlist`}>Join the waitlist</a>
       )}
     </div>
   </div>

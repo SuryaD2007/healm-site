@@ -17,7 +17,7 @@ const short = (raw: string) => (raw.length > 120 ? `${raw.slice(0, 117)}...` : r
 function tags(html: string): Tag[] {
   const body = html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/(<(script|style|template)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, '$1$3');
+    .replace(/(<(script|style|template)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, (_all, open: string, _tag, close: string) => open + close);
   const re = /<(\/?)([a-zA-Z][^\s\/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
   const out: Tag[] = [];
   let labels = 0;

@@ -12,17 +12,24 @@ interface Props {
   /** The rendered width, for the browser to pick a file: the phone frame's width. */
   sizes: string;
   eager?: boolean;
+  /**
+   * The widest the screen is ever drawn, in CSS px, when that is small (the home page's 224 px phones): the files
+   * stop at the first width covering a 2x screen, so a small phone never ships a 900 px file.
+   */
+  maxWidth?: number;
 }
-const { src, sizes, eager = false } = Astro.props;
+const { src, sizes, eager = false, maxWidth } = Astro.props;
 
-const widths = [300, 450, 600, 900];
+const WIDTHS = [300, 450, 600, 900];
+const cover = maxWidth ? WIDTHS.findIndex((w) => w >= maxWidth * 2) : -1;
+const widths = cover === -1 ? WIDTHS : WIDTHS.slice(0, cover + 1);
 const set = async (format: 'avif' | 'webp') =>
   (await Promise.all(widths.map((width) => getImage({ src, width, format, quality: 70 }))))
     .map((o, i) => `${o.src} ${widths[i]}w`)
     .join(', ');
 const avif = await set('avif');
 const webp = await set('webp');
-const fallback = await getImage({ src, width: 600, format: 'png' });
+const fallback = await getImage({ src, width: Math.min(600, widths.at(-1)!), format: 'png' });
 ---
 <picture>
   <source type="image/avif" srcset={avif} sizes={sizes} />

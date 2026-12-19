@@ -5,6 +5,11 @@ export const ALLOWED_VIDEOS: string[] = [
   'public/media/day/breath.mp4',
   'public/media/day/food.mp4',
   'public/media/day/steps.mp4',
+  // Homepage v4's face scan demo (FaceScanDemo.astro, encoded by scripts/encode-face-scan.mjs).
+  'public/media/ai-face-scan.mp4',
+  'public/media/ai-face-scan.webm',
+  // The owner's AI-generated source clip for those two (3.6 MB, under MAX_BYTES); scripts/encode-face-scan.mjs reads it.
+  'research/cuff-3d/face-circle.mp4',
 ];
 // Raw-media files allowed by exact path: the site's scan sounds.
 export const ALLOWED_RAW: string[] = [

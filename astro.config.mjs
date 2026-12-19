@@ -9,6 +9,22 @@ import tailwindcss from '@tailwindcss/vite';
 const site = process.env.SITE_URL ?? 'https://suryad2007.github.io';
 const base = process.env.SITE_BASE ?? '/healm-site';
 
+// Every lazy `import()` on the site already waits for first paint or idle (the 3D stage, the Cuff lineup's
+// carousel, the lifestyle strip's parallax), so listing its dependencies up front for early preloading buys
+// nothing. Those lists ship in each component's eager script, and on the home page they cost about 0.75 KB gzip,
+// enough to push it over check-bundle's first-load budget (19.4 KB against 19 KB after Tasks 10 and 17).
+// Astro sets `build.modulePreload` itself after the user's `build`, so it is switched off for the browser build
+// here. A lazy chunk's own imports then load when it runs, still after first paint; CSS dependencies are kept.
+/** @returns {import('vite').Plugin} */
+function noDependencyPreload() {
+  return {
+    name: 'healm:no-dependency-preload',
+    configEnvironment(name) {
+      if (name === 'client') return { build: { modulePreload: false } };
+    },
+  };
+}
+
 export default defineConfig({
   site,
   base,
@@ -28,6 +44,6 @@ export default defineConfig({
       serialize: (item) => ({ ...item, url: item.url.endsWith('/') ? item.url : `${item.url}.html` }),
     }),
   ],
-  vite: { plugins: [tailwindcss()] },
+  vite: { plugins: [tailwindcss(), noDependencyPreload()] },
   devToolbar: { enabled: false },
 });

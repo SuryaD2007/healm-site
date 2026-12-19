@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { AI_LABEL, checkPage, decodeEntities, extractPage, type RuleId } from '../src/lib/words.ts';
+import { AI_LABEL, checkPage, decodeEntities, extractPage, findCompetitors, type RuleId } from '../src/lib/words.ts';
 
 const check = (html: string, file = 'page.html') => checkPage(file, extractPage(html));
 const rules = (html: string, file?: string): RuleId[] => check(html, file).map((p) => p.rule);
@@ -141,10 +141,32 @@ test('the site footer must carry the safety line itself', () => {
   assert.deepEqual(check('<footer class="card-foot">x</footer>'), []);
 });
 
-test('index.html must show the AI face label as visible text', () => {
-  assert.deepEqual(check(`<p>${AI_LABEL}</p>`, 'index.html'), []);
-  assert.deepEqual(rules(`<div aria-label="${AI_LABEL}"></div>`, 'index.html'), ['ai-label']);
+// The AI face (public/media/ai-face.*, its poster ai-face-first.png) carries its label wherever it is shown. Until
+// homepage v4 it lived only on index.html, so the rule asked index.html alone; now it follows the face to any page.
+const FACE =
+  '<video poster="/healm-site/_astro/ai-face-first.Ab12_x.webp"><source data-src="/healm-site/media/ai-face.webm" type="video/webm"></video>';
+
+test('any page that shows the AI face must show its label as visible text', () => {
+  for (const file of ['index.html', 'press.html', 'support.html']) {
+    assert.deepEqual(check(`${FACE}<p>${AI_LABEL}</p>`, file), [], file);
+    assert.deepEqual(rules(FACE, file), ['ai-label'], file);
+    assert.deepEqual(rules(`${FACE}<div aria-label="${AI_LABEL}"></div>`, file), ['ai-label'], file);
+  }
+  for (const face of [
+    '<img src="/healm-site/_astro/ai-face-first.Ab12_x.webp" alt="">',
+    '<picture><source srcset="/_astro/ai-face-first.a1.avif 1x, /_astro/ai-face-first.a2.avif 2x"></picture>',
+    '<video src="media/ai-face.mp4"></video>',
+    '<div style="background-image: url(\'/healm-site/media/ai-face.webm\')"></div>',
+  ]) {
+    assert.deepEqual(rules(face), ['ai-label'], face);
+  }
+});
+
+test('a page without the AI face is not asked for its label', () => {
   assert.deepEqual(check('<p>Support</p>', 'support.html'), []);
+  // The v4 home page shows no AI face.
+  assert.deepEqual(check('<main id="main"><h1>Know before you feel it.</h1></main>', 'index.html'), []);
+  assert.deepEqual(check('<img src="/_astro/scan-screen-clear.b2.webp" alt="The scan screen"><a href="/ai-faces.html">x</a>'), []);
 });
 
 const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
@@ -223,20 +245,62 @@ test('wording the December 12 audit removed is flagged', () => {
   passes(['Healm is not a doctor.', 'Free while in beta.', 'Healm is free to use in this version.', 'If you can’t breathe, call 911.']);
 });
 
+// The owner, December 14, 2026: never name Whoop, Oura or any competitor on the public site.
+const NAMES = ['Whoop', 'Oura', 'Ultrahuman', 'RingConn', 'Galaxy Ring', 'Fitbit', 'Garmin', 'Amazfit', 'Polar', 'Withings'];
+
+test('every competitor name is flagged, in any case', () => {
+  for (const name of NAMES) {
+    for (const s of [`Better than ${name}.`, `${name.toUpperCase()} users`, `a ${name.toLowerCase()}-style band`, `${name}’s app`]) {
+      assert.deepEqual(rules(`<p>${s}</p>`), ['competitor'], s);
+    }
+  }
+  assert.deepEqual(rules('<p>Galaxy&nbsp;Ring</p>'), ['competitor']);
+  assert.deepEqual(rules('<p>Galaxy\n  Ring</p>'), ['competitor']);
+});
+
+test('a competitor name in a description, alt text or JSON-LD is flagged', () => {
+  for (const html of [
+    '<meta name="description" content="Like an Oura ring">',
+    '<img src="a.png" alt="A Whoop band">',
+    '<button aria-label="Compare with Garmin"></button>',
+    ld('{"@type":"Answer","text":"Unlike Fitbit, it reads your skin."}'),
+  ]) {
+    assert.deepEqual(rules(html), ['competitor'], html);
+  }
+});
+
+test('competitor matching is whole-word', () => {
+  passes(['Whoops, try again.', 'Polaroid photos.', 'Bipolar is not a word we use here.', 'A galaxy of rings.', 'Ringconnect']);
+});
+
+test('Apple Health and the App Store badge are not competitors', () => {
+  passes(['Healm reads Apple Health each morning.', 'Integrated with Apple Health.', 'Works with Apple Watch.']);
+  assert.deepEqual(check('<a href="#"><img src="/healm-site/badges/app-store-black.svg" alt="Download on the App Store" height="50"></a>'), []);
+});
+
+test('the competitor rule is exported for pages the other rules skip', () => {
+  assert.deepEqual(findCompetitors('Healm, not Oura or WHOOP.').map((p) => p.rule), ['competitor', 'competitor']);
+  assert.deepEqual(findCompetitors('Apple Health'), []);
+});
+
 test('a price of 0 in structured data is flagged, real prices are not', () => {
   const offer = (price: unknown) => ld(JSON.stringify({ '@type': 'MobileApplication', name: 'Healm', offers: { '@type': 'Offer', price, priceCurrency: 'USD' } }));
   for (const price of ['0', 0, '0.00']) assert.deepEqual(rules(offer(price)), ['free-offer'], String(price));
   for (const price of ['4.99', 10, '10.00', '']) assert.deepEqual(rules(offer(price)), [], String(price));
 });
 
-test('CLAUDE.md Words section states the December 12 rules', () => {
+test('CLAUDE.md Words section states the December 12 rules, with prices as of December 14', () => {
   const claude = readFileSync(fileURLToPath(new URL('../CLAUDE.md', import.meta.url)), 'utf8');
   const start = claude.indexOf('## Words');
   const end = claude.indexOf('## Skills');
   assert.ok(start >= 0 && end > start, 'CLAUDE.md must have a Words section before Skills');
   const words = claude.slice(start, end);
   const phrases: Array<[string, string]> = [
-    ['No prices on the site', 'rule 1 (no prices on the site)'],
+    // The owner approved showing prices on December 14, 2026, only from PRICING.md (src/lib/pricing.ts).
+    ['Prices only from PRICING.md', 'rule 1 (prices only from PRICING.md)'],
+    ['never type a price', 'rule 1 (never type a price)'],
+    ['Video visits have no price yet: never write one', 'rule 1 (no video visit price)'],
+    ['Waitlist only: no deposits, no checkout', 'rule 1 (waitlist only)'],
     ['Wellness wording only', 'rule 2 (wellness wording only)'],
     ['Describe only what exists', 'rule 3 (describe only what exists)'],
   ];

@@ -1,0 +1,231 @@
+---
+/**
+ * The face scan demo (homepage v4, Task 21): the phone in What Healm does' scans card (WhatHealmDoes.astro, in
+ * <div data-slot="face-scan">). The app's face scan screen with its circle painted out (scan-screen-clear.png), the
+ * AI-generated face video (Task 20, public/media/ai-face-scan.{webm,mp4}) in the circle, and the app's ring drawn in
+ * code round it (ScanRing), filling clockwise from the left as the head turns left, up, right and down. At 7 s the ring
+ * closes, pulses once and the app's line says "Scan complete" until the video loops. src/scripts/face-scan-demo.ts
+ * runs it, synced to the video's own time; tests/face-scan-demo.test.ts holds the rules.
+ *
+ * The markup is the finished still: the poster (the video's first frame), a full ring of 60 lit ticks drawn here at
+ * build time, "Scan complete", and the label. That is what JavaScript off shows, and what shows until the video plays.
+ * Reduce Motion keeps it, with the ring as the app's progress stroke and a play button. The video waits for the card
+ * to near the view: preload="none" and its sources' files in data-src, so none of its video loads with the page. Its
+ * poster attribute is the picture's own JPEG fallback (main's tests/video-tags.test.ts: every video has a poster).
+ *
+ * The face is AI-generated (docs/AI-FACE.md; never a real user), so the screen says so: "AI-generated face for demo".
+ * The words check (src/lib/words.ts) finds the face by its file names (ai-face*) and fails the page without that line.
+ * No result screen, no score, no face map: only the scan itself.
+ *
+ * Design (frontend-design): the screen stays the app's own. The face and the mint ring are the one bold thing; the
+ * label sits above the circle in the app's quiet secondary ink, and the app's line keeps its place and type. The pause
+ * button is outside the phone (its role="img" would hide a button), in the stage's lower right corner, centered in the
+ * margin beside the phone. Its stage is WhatHealmDoes' .whd-stage, the nearest positioned box. Motion: opacity fades
+ * and the ring's one transform pulse, nothing else.
+ */
+import { getImage } from 'astro:assets';
+import PhoneFrame from '@/components/PhoneFrame.astro';
+import ScreenPicture from '@/components/ScreenPicture.astro';
+import ScanRing from '@/components/ScanRing.astro';
+import PauseButton from '@/components/PauseButton.astro';
+import screen from '@/assets/chapters/scan-screen-clear.png';
+import poster from '@/assets/home/ai-face-scan-poster.png';
+import { FACE_SCAN_VIDEO } from '@/lib/face-scan';
+import { RING } from '@/lib/scan';
+import { url } from '@/lib/url';
+import { LABEL } from '@/scripts/face-scan-demo';
+
+interface Props {
+  /** The phone's rendered width, for the screen image (the card's `sizes`). */
+  sizes: string;
+  /** The phone's widest, in CSS px (ScreenPicture's `maxWidth`). */
+  maxWidth?: number;
+}
+const { sizes, maxWidth } = Astro.props;
+
+// The poster in the circle: the video's first frame, cropped by CSS exactly as the video is. The circle shows about
+// 40% of the card's width of it (phone 56%, screen 94%, ring 90%, circle 75%, then the crop's 1.125 overscan).
+// At most 160 px wide, so 320 covers a 2x screen; wider files only weighed the page down (main's page-weight budget).
+const posterWidths = [240, 320];
+const posterSet = async (format: 'avif' | 'webp') =>
+  (await Promise.all(posterWidths.map((width) => getImage({ src: poster, width, format, quality: 72 }))))
+    .map((o, i) => `${o.src} ${posterWidths[i]}w`)
+    .join(', ');
+const posterAvif = await posterSet('avif');
+const posterWebp = await posterSet('webp');
+const posterFallback = await getImage({ src: poster, width: 320, format: 'jpg', quality: 80 });
+const posterSizes = '(min-width: 488px) 160px, 33vw';
+
+// The still ring, for JavaScript off and the moment before the video plays: ScanRing's geometry (scan-ring.ts and
+// tokens.css: a 300 face, --ring-gap 16, ticks --ring-tick-length 12 by --ring-tick-width 3, 1.3x long once filled),
+// every tick filled.
+const FACE = 300;
+const RADIUS = FACE / 2 + 16;
+const TICK_W = 3;
+const TICK_L = 12 * 1.3;
+const ticks = Array.from({ length: RING.ticks }, (_, i) => i * RING.degreesPerTick);
+---
+<healm-face-scan class="fs" data-complete>
+  <PhoneFrame
+    class="fs-phone"
+    label="Healm’s face scan screen, shown with an AI-generated face for demo. As the face turns left, up, right and down, the ring of ticks around the camera circle fills in, then the screen says “Scan complete.”"
+  >
+    <ScreenPicture src={screen} sizes={sizes} maxWidth={maxWidth} />
+    <div class="fs-screen">
+      <!-- The label the site puts on any AI-generated person, on the screen with the face (CLAUDE.md, App footage). -->
+      <p class="fs-ai">AI-generated face for demo</p>
+      <div class="fs-ring-at">
+        <div class="fs-pulse" data-fs-pulse>
+          <ScanRing class="fs-ring" decorative>
+            <svg class="ring-svg fs-static-ring" viewBox="-200 -200 400 400" aria-hidden="true" focusable="false">
+              {ticks.map((deg) => (
+                <rect transform={`rotate(${deg})`} x={-TICK_W / 2} y={-RADIUS - TICK_L / 2} width={TICK_W} height={TICK_L} rx={TICK_W / 2} />
+              ))}
+            </svg>
+            <div class="fs-face">
+              <picture>
+                <source type="image/avif" srcset={posterAvif} sizes={posterSizes} />
+                <source type="image/webp" srcset={posterWebp} sizes={posterSizes} />
+                <img class="fs-frame" src={posterFallback.src} width={FACE_SCAN_VIDEO.width} height={FACE_SCAN_VIDEO.height} alt="" loading="lazy" decoding="async" />
+              </picture>
+              <video class="fs-frame fs-video" data-fs-video poster={posterFallback.src} muted loop playsinline preload="none" disablepictureinpicture disableRemotePlayback aria-hidden="true" tabindex="-1">
+                <source data-src={url(FACE_SCAN_VIDEO.webm)} type='video/webm; codecs="vp9"' />
+                <source data-src={url(FACE_SCAN_VIDEO.mp4)} type="video/mp4" />
+              </video>
+            </div>
+          </ScanRing>
+        </div>
+      </div>
+      <p class="fs-line">
+        <span class="fs-move">Move your head slowly in a circle.</span>
+        <span class="fs-done">Scan complete</span>
+      </p>
+    </div>
+  </PhoneFrame>
+  <PauseButton label={LABEL.pause} class="fs-pause" />
+</healm-face-scan>
+
+<style define:vars={{ videoW: FACE_SCAN_VIDEO.width, videoH: FACE_SCAN_VIDEO.height }}>
+  .fs { display: block; }
+
+  /* Over the screen picture, in the screen's own proportions. --pt is one app point; cqw is the screen's width. */
+  .fs-screen {
+    position: absolute;
+    inset: 0;
+    font-family: var(--font-body);
+  }
+
+  /* The label, above the circle, in the app's dark secondary ink (ink2) on the camera's ground (8.3:1). */
+  .fs-ai {
+    position: absolute;
+    inset: 17% 5% auto;
+    margin: 0;
+    color: var(--night-ink-soft);
+    font-size: max(11px, 5.4cqw);
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* The face circle and ring where the app draws them: the ring's middle 47.5% down the screen, its filled ticks
+     78.1% of the screen's width; the ticks reach 86.9% of the ring's own width, so it is 89.9% wide. */
+  .fs-ring-at {
+    position: absolute;
+    left: 50%;
+    top: 47.49%;
+    width: 89.87%;
+    transform: translate(-50%, -50%);
+  }
+  .fs-pulse { transform-origin: center; }
+  /* ScanRing pulses at 85%, the app's own finish; here the scan ends at 100% (Task 20's TIMING), and the script
+     pulses .fs-pulse then, so the ring's own pulse stays still. */
+  .fs :global(healm-scan-ring) { transform: none !important; }
+  .fs :global(.fs-ring > .ring-svg) { transition: opacity var(--dur-crossfade) var(--ease-reveal); }
+  .fs :global(.fs-ring.is-clearing > .ring-svg) { opacity: 0; }
+  .fs-static-ring { fill: var(--scan-tick-filled); }
+  /* Until the code ring takes over, it waits unseen under the still one; then the still one goes. */
+  .fs:not([data-live]) :global(.fs-ring > .ring-svg:not(.fs-static-ring)) { opacity: 0; }
+  .fs[data-live] .fs-static-ring { opacity: 0; }
+  /* The code ring's drawing turned so its tick 0 sits on the left side's first tick (RING_START_TICK 38, x 6 degrees):
+     ScanRing.setProgress then fills clockwise from there, as the head turns. A still turn, not motion. Reduce Motion's
+     progress stroke starts there too. */
+  .fs :global(.fs-ring > .ring-svg:not(.fs-static-ring)) { transform: rotate(228deg); }
+
+  /* The camera circle (ScanRing makes it 75% of the ring, round). The video is 720 x 1280; the circle shows a 640
+     square of it centered on her face (x 360, y 410): the bun to the collarbone at center, and every pose inside. */
+  .fs-face {
+    --crop: 640;
+    --crop-x: 360;
+    --crop-y: 410;
+    position: relative;
+    background: var(--camera-backdrop);
+  }
+  .fs-face > picture { display: contents; }
+  .fs-frame {
+    position: absolute;
+    left: calc(100% * (var(--crop) / 2 - var(--crop-x)) / var(--crop));
+    top: calc(100% * (var(--crop) / 2 - var(--crop-y)) / var(--crop));
+    width: calc(100% * var(--videoW) / var(--crop));
+    height: calc(100% * var(--videoH) / var(--crop));
+    max-width: none;
+    display: block;
+    object-fit: cover;
+  }
+  .fs-video {
+    opacity: 0;
+    transition: opacity var(--dur-fade) var(--ease-reveal);
+  }
+  .fs[data-playing] .fs-video { opacity: 1; }
+
+  /* The app's line under the circle, redrawn over its own: a band of the camera's ground covers the baked line (the
+     screen's ground is #121416, the token #121415), so it can say "Scan complete". White, the system face, its cap
+     height 3.8% of the screen's width, centered 74.6% down, as the screenshot has it. */
+  .fs-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 74.6%;
+    display: grid;
+    margin: 0;
+    padding-block: 2.2cqw;
+    transform: translateY(-50%);
+    background: var(--camera-backdrop);
+    color: var(--camera-guide);
+    font-size: 5.35cqw;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .fs-line > span {
+    grid-area: 1 / 1;
+    transition: opacity var(--dur-crossfade) var(--ease-reveal);
+  }
+  .fs[data-complete] .fs-move,
+  .fs:not([data-complete]) .fs-done { opacity: 0; }
+
+  /* The pause button: in the stage's lower right corner, centered in the margin beside the phone (the phone is 56% of
+     the stage, so the margin is 22%), clear of the phone at every card width. */
+  .fs :global(.fs-pause) {
+    right: calc(11cqw - var(--size-tap) / 2);
+    bottom: calc(11cqw - var(--size-tap) / 2);
+  }
+</style>
+
+<script>
+  // The demo's script loads as the carousel comes within a screen of the view, ahead of the controller's own near
+  // margin, so it stays out of the homepage's first-load JavaScript (scripts/check-bundle.mjs). Until then, and with
+  // JS off, the card shows the poster, the full ring and the label.
+  const demos = [...document.querySelectorAll<HTMLElement>('healm-face-scan')];
+  const load = () => import('@/scripts/face-scan-demo');
+  if (demos.length && !('IntersectionObserver' in window)) load();
+  else if (demos.length) {
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        watch.disconnect();
+        load();
+      },
+      { rootMargin: '100% 0px' },
+    );
+    demos.forEach((demo) => watch.observe(demo.closest<HTMLElement>('[data-carousel-track]') ?? demo));
+  }
+</script>

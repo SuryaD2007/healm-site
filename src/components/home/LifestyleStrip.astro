@@ -1,0 +1,164 @@
+---
+/**
+ * The lifestyle strip (homepage v4, Task 17 of docs/superpowers/plans/2026-12-14-homepage-v4.md): the Cuff worn
+ * through a day, right after the hero, where the dark hero hands over to the light page (.theme-light).
+ *
+ *   - Nine photos from stripCrops() (Task 15), grouped by finish (gold, silver, black; Slim, Pro, Max within each),
+ *     each a CuffPicture photo: its own alt, lazy, and its caption "Gold, Slim. Concept design. AI-generated image.".
+ *   - The whole section is data-future, labelled by its line "Coming with the Cuff in 2027." above the photos.
+ *   - On a phone the photos are one sideways strip that snaps photo by photo, the next one peeking in; the page itself
+ *     never scrolls sideways. From 900 px they settle into a calm grid, a row of three per finish.
+ *   - It never moves on its own: only the reader's swipe, scroll or keys move it.
+ *   - Motion (src/scripts/lifestyle-strip.ts through src/lib/home-motion.ts, after first paint): the words and the
+ *     photos in sight fade and rise once, and
+ *     each image drifts with the page (parallax, 0.04). The figure is revealed and the image inside it drifts, never
+ *     both on one element. The image is scaled a little in CSS (where motion is welcome) so its drift never shows an
+ *     edge.
+ *   - Reduce Motion: no drift, no snap, no fades; every photo as it is. With JavaScript off, every photo and line shows.
+ *
+ * tests/lifestyle-strip.test.ts holds it to all of this; its words are in docs/COPY.md under "## LifestyleStrip".
+ */
+import CuffPicture from './CuffPicture.astro';
+import { stripCrops } from '@/lib/photos';
+import { FINISHES, type Finish } from '@/lib/cuff3d/options';
+
+const FINISH_NAMES: Readonly<Record<Finish, string>> = { gold: 'Gold', silver: 'Silver', black: 'Black' };
+const SIZE_NAMES = { slim: 'Slim', pro: 'Pro', max: 'Max' } as const;
+
+const crops = stripCrops();
+const groups = FINISHES.map((finish) => ({ finish, crops: crops.filter((c) => c.finish === finish) })).filter((g) => g.crops.length);
+
+/** About 80% of a phone's width (the next photo peeks in), a third of the page's column from 900 px. */
+const SIZES = '(min-width: 900px) min(30vw, 380px), min(80vw, 352px)';
+---
+<section
+  id="lifestyle"
+  class="home-section strip theme-light"
+  data-home="LifestyleStrip"
+  data-future
+  data-strip
+  aria-labelledby="lifestyle-title"
+>
+  <div class="wrap strip-head">
+    <h2 id="lifestyle-title" class="home-title strip-title" data-strip-reveal><span>From first coffee</span> <span>to last set.</span></h2>
+    <p class="home-lede" data-strip-reveal>The Healm Cuff in gold, silver or black, each in Slim, Pro and Max.</p>
+    <p class="home-note strip-note" data-strip-reveal>Coming with the Cuff in 2027.</p>
+  </div>
+  <div class="strip-track" role="region" aria-label="Photos of the Healm Cuff, by finish" tabindex="0" data-strip-track>
+    <div class="strip-row">
+      {
+        groups.map((g) => (
+          <div class="strip-group" role="group" aria-label={FINISH_NAMES[g.finish]} data-finish={g.finish}>
+            {g.crops.map((c) => (
+              <CuffPicture
+                src={c.src}
+                kind="photo"
+                alt={c.alt}
+                sizes={SIZES}
+                label={`${FINISH_NAMES[c.finish]}, ${SIZE_NAMES[c.size]}.`}
+              />
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  // Everything the strip does (its tab stop, its motion) is in src/scripts/lifestyle-strip.ts, loaded after first paint:
+  // the home page's first-load JavaScript has a budget (scripts/check-bundle.mjs). Without JavaScript every photo is
+  // already there and the strip still scrolls.
+  import { afterPaint as idle } from '@/lib/idle';
+
+  if (document.querySelector('[data-strip]')) idle(() => void import('@/scripts/lifestyle-strip').catch(() => {}));
+</script>
+
+<style>
+  .strip {
+    padding-block-start: var(--space-7);
+  }
+  .strip-head {
+    display: grid;
+    justify-items: start;
+  }
+  .strip-title > span {
+    display: block;
+  }
+  .strip-note {
+    margin-top: var(--space-4);
+  }
+
+  /* A phone: one sideways strip, a photo and the edge of the next, snapping photo by photo and lined up with the
+     page's column. A swipe at either end stays in the strip. The row inside carries the side padding, so the last
+     photo ends at the column's edge too. The space under the photos is room for a figure's 16 px rise as it fades in,
+     so the strip never scrolls up and down. */
+  .strip-track {
+    margin-top: var(--space-6);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+    scrollbar-width: none;
+  }
+  .strip-track:focus-visible {
+    outline-offset: -2px;
+  }
+  .strip-row {
+    display: flex;
+    gap: var(--space-5);
+    width: max-content;
+    padding: var(--space-1) max(var(--gutter), env(safe-area-inset-right)) var(--space-4)
+      max(var(--gutter), env(safe-area-inset-left));
+  }
+  .strip-group {
+    display: flex;
+    flex: none;
+    gap: var(--space-3);
+  }
+  .strip-group :global(.cuff-picture) {
+    flex: none;
+    width: min(80vw, 22rem);
+    scroll-snap-align: start;
+  }
+
+  /* From 900 px: a calm grid, three across, a row per finish, in the page's column. Nothing scrolls sideways. */
+  @media (min-width: 900px) {
+    .strip-track {
+      margin-top: var(--space-7);
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+    .strip-row {
+      display: grid;
+      row-gap: var(--space-6);
+      width: 100%;
+      max-width: calc(var(--content-max) + 2 * var(--gutter));
+      margin-inline: auto;
+      padding-block: 0;
+    }
+    .strip-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--gutter);
+    }
+    .strip-group :global(.cuff-picture) {
+      width: auto;
+    }
+  }
+
+  /* Reduce Motion: the strip still scrolls, but stops where the reader lets go. */
+  @media (prefers-reduced-motion: reduce) {
+    .strip-track {
+      scroll-snap-type: none;
+    }
+  }
+
+  /* Room for the drift: the image a tenth larger than its frame, which clips it, so no edge ever shows. Only where
+     motion is welcome; under Reduce Motion the whole photo shows. */
+  @media (prefers-reduced-motion: no-preference) {
+    .strip-group :global(.cuff-picture-frame img) {
+      scale: 1.1;
+    }
+  }
+</style>

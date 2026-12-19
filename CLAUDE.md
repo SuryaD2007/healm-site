@@ -21,10 +21,22 @@ path because the App Store links to it. Edit it in place only; never move, renam
 - Commands: `npm run dev` (Astro 7 runs it as a daemon: `npx astro dev stop` / `status` / `logs`),
   `npm run build`, `npm run check`, `npm run poster` (with the dev server running).
 - Bundle check: `npm run build && node scripts/check-bundle.mjs` fails if three.js loads before first paint or the eager JS passes its gzip budget.
+  Vite's dependency preload lists are off for the browser build (`noDependencyPreload` in astro.config.mjs): every
+  lazy import waits for first paint anyway, and the lists cost the home page about 0.75 KB of that budget.
 - The hero's 3D: `src/three/head.ts` builds a generic bust from simple shapes and samples it as scan lines
   (seeded, so it is the same every time); `src/three/HeadScene.tsx` draws it; `src/scripts/hero.ts` decides
   when to load it. Change anything that affects the first frame (shape, camera, light, point size), then run
   `npm run poster` so the static render (`src/assets/hero/`) matches the live scene again.
+- The 3D Cuff (homepage v4): `src/lib/cuff3d/model.ts` builds it from simple shapes (ported from `research/cuff-3d/`),
+  `stage.ts` draws it (one live WebGL renderer per page, shared), `options.ts` holds finishes, sizes, parts and stills
+  with no three.js. `src/components/home/CuffStage.astro` shows a still and loads the stage lazily through
+  `src/scripts/cuff-stage.ts`. Change anything that affects a first frame (shape, camera, light, finish), then run
+  `node scripts/render-cuff.mjs` so the stills (`src/assets/cuff/`) match again; `--qa` writes a check sheet to
+  `reports/cuff-qa/`. The style preview (`styleguide.html`) shows the stages.
+- The Cuff's studio renders: `npm run renders` (`scripts/render-studio-page.ts`, about half an hour each in software
+  WebGL; `--preview` for quick looks into `reports/cuff-renders/`) writes `src/assets/cuff/renders/`, which
+  `src/lib/renders.ts` hands out and `src/components/home/CuffPicture.astro` shows with its "Concept design" note.
+  Change the model or a finish, then run it again; `tests/renders.test.ts` checks the frame, ground and sizes.
 - `src/three` is excluded from Astro's React plugin (astro.config.mjs) because it is mounted by hand, not as
   an island; Fast Refresh would fail there in dev.
 - `scripts/cdp.mjs` drives headless Chrome with software WebGL for renders and checks. The gstack browse
@@ -46,9 +58,20 @@ path because the App Store links to it. Edit it in place only; never move, renam
   `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts`,
   `tests/support-beta.test.ts` and `tests/head.test.ts`.
 - Every `tests/*.test.ts` must be listed in package.json's test script; `tests/test-list.test.ts` enforces it.
+- Prices (`tests/pricing.test.ts`, `tests/prices.test.ts`, run by `npm test`): `src/lib/pricing.ts` throws when
+  PRICING.md lacks a value it needs or disagrees with itself, and no file in `src/**/*.{astro,ts,tsx,mdx}` but
+  `src/lib/pricing.ts` may write a `$` followed by a digit, except the two sourced figures (urgent care's average
+  $220 and the founder's own $300 story, `ALLOWED` in `src/lib/prices.ts`).
+- `node scripts/check-pricing-source.mjs` (the end of `npm test`): `vendor/healm/PRICING.md` must equal
+  `git -C ~/Developer/Healm show main:docs/PRICING.md` byte for byte (read only; `HEALM_REPO` points it elsewhere).
+  Without the Healm repo (GitHub's build) it prints `skipped: Healm repo not here` and passes. When it differs,
+  copy Healm main's file again, byte for byte, in a commit that names the Healm commit.
 - `npm run build`: `astro build`, the static site into `dist/`.
 - `node scripts/check-words.mjs` (run after `npm run build`): checks the built pages for medical claims, fake
-  social proof, emoji, the footer's safety line and the AI face label (rules in `src/lib/words.ts`).
+  social proof, emoji, competitor names (on every built page, tools too), the footer's safety line and the AI face
+  label on any page that shows the face (rules in `src/lib/words.ts`), and prices: a built page may show only
+  PRICING.md's prices, each with its own period ("a month", "/yr"), and the two sourced figures, and no price may
+  be typed in `src/` (rules in `src/lib/prices.ts`).
 - `node scripts/check-head.mjs` (run after `npm run build`): checks each built page's share and search tags (title,
   description, canonical, Open Graph, JSON-LD without ratings, sitemap, robots.txt; rules in `src/lib/head-check.ts`,
   which names the site's address, so change it there too for a custom domain).
@@ -64,6 +87,12 @@ path because the App Store links to it. Edit it in place only; never move, renam
   height or a loading/decoding attribute, a page has more than 2 eager images, or a src points off the site (rules in `src/lib/image-sizes.ts`).
 - `node scripts/check-hidden-links.mjs` (run after `npm run build`): fails if a public page links to a noindex page
   (investors, the tools; rules in `src/lib/hidden-links.ts`, known exceptions in the script's `KNOWN` list).
+- `node scripts/check-cuff-images.mjs`: runs at the end of `npm test` (its page rules only on a build newer than
+  `src/` and `docs/COPY.md`) and after every `npm run build` through `postbuild`. Every Cuff image sits in a
+  `<figure data-cuff-image>` whose visible caption says "Concept design" ("Concept design. AI-generated image." for a
+  photo), and every file under `src/assets/home/photos/` and `src/assets/cuff/` is listed in `IMAGE_SOURCES` (rules
+  in `src/lib/cuff-images.ts`).
+- `npm run postbuild`: npm runs it by itself after every `npm run build` (it is `node scripts/check-cuff-images.mjs`).
 - `npm run check`: `astro check` (types and Astro diagnostics).
 - `npm run preview`: serves the built site locally, for Lighthouse and accessibility checks.
 - `npm run secrets:scan`: gitleaks over the repo's history; needs gitleaks installed. A worker may run it.
@@ -137,10 +166,9 @@ Swift file it came from. Change the app first, then the tokens.
 - No fake testimonials, reviews, ratings or user counts.
 - Apple's App Store badge only as Apple supplies it (`public/badges/`), at least 40 px tall.
 - Privacy page words change only with the owner's approval. The app repo's `docs/site/` is their source.
-- **No prices on the site.** Healm's prices live only in the app repo (`docs/PRICING.md`, `plans.json`,
-  `Healm.storekit`) and App Store Connect. The site shows no plan, Cuff, doctor-review or video-visit price, no
-  "$0" and no discount. Video visits have no price yet: never write one. The only dollar figures allowed are the
-  cited facts already on the page: urgent care's average $220 and the founder's own $300 story.
+- **Prices only from PRICING.md.** The owner approved showing prices (December 14, 2026). Every price comes from
+  `src/lib/pricing.ts`, which reads `vendor/healm/PRICING.md`, a byte copy of the app repo's `docs/PRICING.md`;
+  never type a price. Video visits have no price yet: never write one. Waitlist only: no deposits, no checkout.
 - **Wellness wording only.** Never say "abnormal". Never say "you have X" or name a disease or condition as the
   reader's. Never say "you're sick". Healm gives information, not diagnosis or treatment, and never talks anyone
   out of the ER: emergencies mean call 911.
@@ -252,6 +280,7 @@ conflicts, so where a skill says otherwise:
 - Never commit `.env*`, `.claude/settings.local.json` or keys.
 - No medical claims, no fake testimonials, reviews or user counts.
 - No shadows, no gradients, no emoji.
-- Never show a price on the site: prices live in the app repo and App Store Connect only.
+- Never type a price: every price on the site comes from `src/lib/pricing.ts` (`vendor/healm/PRICING.md`). Video
+  visits have no price: never write one. Waitlist only: no deposits, no checkout.
 - Never say "abnormal", "you have X" or "you're sick", and never talk anyone out of the ER: emergencies mean call 911.
 - Never describe the Cuff, doctor booking, video visits or home visits as available today; only as "Coming next" or "Later".

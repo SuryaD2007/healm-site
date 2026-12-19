@@ -1,111 +1,144 @@
 // Keeps three.js and its libraries off the critical path.
 // Run after `npm run build`: node scripts/check-bundle.mjs
+// tests/cuff3d.test.ts runs the same check on a homepage v4 build in dist/, and on small samples.
 //
-// Eager = every script dist/index.html loads up front (module script src,
-// modulepreload, static imports of inline module scripts), plus the static
-// `import ... from "./x.js"` chains inside them. Dynamic import() is lazy.
-import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+// Eager = every script a built page loads up front (module script src, modulepreload, static imports of inline
+// module scripts), plus the static `import ... from "./x.js"` chains inside them (minified or not). Dynamic import()
+// is lazy.
+//   - No page's eager JavaScript may contain three.js.
+//   - A page that shows a Cuff stage (data-cuff-stage, src/components/home/CuffStage.astro) must reach three.js
+//     through a dynamic import: the 3D loads lazily, behind the still.
+//   - The home page's eager JavaScript stays under its gzip budget.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { join, dirname, resolve, basename } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative, sep, posix } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// Budget for total gzip size of eager JS, in KB. Measured on the main build
-// (see summary line when run) plus about 15% headroom, rounded up.
-// Measured on main at 2026-12-06: 16.0 KB gzip eager. 16.0 * 1.15 = 18.4, so 19.
-const BUDGET_KB = 19;
+// Budget for total gzip size of eager JS on the home page, in KB. Measured on the main build plus about 15%
+// headroom, rounded up. Measured on main at 2026-12-06: 16.0 KB gzip eager. 16.0 * 1.15 = 18.4, so 19.
+export const BUDGET_KB = 19;
 
-// three.js marker: "WebGLRenderer" appears (5 times) only in the lazy HeadScene
-// chunk of the current build, where three's renderer class is bundled. It is a
-// public class name, so minifiers keep it as a string (e.g. in error messages).
-const THREE_MARKER = 'WebGLRenderer';
+// three.js marker: "WebGLRenderer" appears only in chunks where three's renderer class is bundled. It is a public
+// class name, so minifiers keep it as a string (e.g. in error messages). Keep it out of the site's own scripts.
+export const THREE_MARKER = 'WebGLRenderer';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const dist = join(root, 'dist');
-const astroDir = join(dist, '_astro');
-const htmlPath = join(dist, 'index.html');
-if (!existsSync(htmlPath)) {
-  console.error('check-bundle: dist/index.html not found. Run npm run build first.');
-  process.exit(1);
-}
-const html = readFileSync(htmlPath, 'utf8');
+/** A static import or re-export: `import x from "a"`, `import{a as b}from"./a.js"`, `import "a"`, `export * from "a"`. */
+const staticImport = /(?:^|[;}\s])(?:import|export)\s*(?:[^'"();]*?from\s*)?["']([^"']+)["']/g;
+/** A dynamic import with a plain string: `import("./a.js")`, as the bundler writes it. */
+const dynamicImport = /\bimport\(\s*["'`]([^"'`]+)["'`]\s*\)/g;
 
-// Map a URL or specifier to a file in dist/_astro (or null).
-function toFile(spec, fromDir = astroDir) {
-  const clean = spec.split(/[?#]/)[0];
-  if (!clean.endsWith('.js') && !clean.endsWith('.mjs')) return null;
-  let p;
-  if (/^https?:/.test(clean)) return null;
-  if (clean.startsWith('/')) {
-    const i = clean.indexOf('/_astro/');
-    p = i >= 0 ? join(astroDir, clean.slice(i + 8)) : join(dist, clean);
-  } else p = resolve(fromDir, clean);
-  return existsSync(p) && statSync(p).isFile() ? p : null;
-}
+const specs = (src, re) => [...src.matchAll(re)].map((m) => m[1]);
 
-const staticImport = /(?:^|[;}\s])(?:import|export)\s*(?:[^'"()]*?\sfrom\s*)?["']([^"']+)["']/g;
-function staticImports(src) {
-  return [...src.matchAll(staticImport)].map((m) => m[1]);
-}
+/**
+ * Pure: checks built pages against their scripts. `pages` maps a page's path in dist to its HTML; `files` maps a
+ * script's path inside dist/_astro to its text. Returns the problems and a summary line.
+ */
+export function analyzeBundle({ pages, files }) {
+  /** A URL or specifier as a key of `files` (or null when it is not one of the site's scripts). */
+  const toKey = (spec, fromKey = '') => {
+    const clean = spec.split(/[?#]/)[0];
+    if (!/\.m?js$/.test(clean) || /^[a-z]+:/i.test(clean) || clean.startsWith('//')) return null;
+    let key;
+    if (clean.startsWith('/')) {
+      const i = clean.indexOf('/_astro/');
+      if (i < 0) return null;
+      key = clean.slice(i + '/_astro/'.length);
+    } else {
+      key = posix.normalize(posix.join(posix.dirname(fromKey), clean));
+    }
+    return key in files ? key : null;
+  };
+  const closure = (start, follow) => {
+    const seen = new Set();
+    const queue = [...start];
+    while (queue.length) {
+      const key = queue.pop();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const re of follow) {
+        for (const spec of specs(files[key], re)) {
+          const dep = toKey(spec, key);
+          if (dep) queue.push(dep);
+        }
+      }
+    }
+    return seen;
+  };
+  const hasThree = (key) => files[key].includes(THREE_MARKER);
 
-const roots = new Set();
-for (const m of html.matchAll(/<script\b[^>]*\btype=["']module["'][^>]*>([\s\S]*?)<\/script>/g)) {
-  const src = m[0].match(/\bsrc=["']([^"']+)["']/);
-  if (src) {
-    const f = toFile(src[1]);
-    if (f) roots.add(f);
-  } else {
-    for (const spec of staticImports(m[1])) {
-      const f = toFile(spec);
-      if (f) roots.add(f);
+  const problems = [];
+  const summary = [];
+  for (const [page, html] of Object.entries(pages).sort()) {
+    const roots = new Set();
+    for (const m of html.matchAll(/<script\b[^>]*\btype=["']?module["']?[^>]*>([\s\S]*?)<\/script>/g)) {
+      const src = /\bsrc=["']?([^"'\s>]+)/.exec(m[0].slice(0, m[0].indexOf('>') + 1));
+      if (src) {
+        const key = toKey(src[1]);
+        if (key) roots.add(key);
+      } else {
+        for (const spec of specs(m[1], staticImport)) {
+          const key = toKey(spec);
+          if (key) roots.add(key);
+        }
+      }
+    }
+    for (const m of html.matchAll(/<link\b[^>]*\brel=["']?modulepreload["']?[^>]*>/g)) {
+      const href = /\bhref=["']?([^"'\s>]+)/.exec(m[0]);
+      const key = href && toKey(href[1]);
+      if (key) roots.add(key);
+    }
+
+    const eager = closure(roots, [staticImport]);
+    for (const key of eager) {
+      if (hasThree(key)) problems.push(`${page}: ${key} loads before first paint and contains three.js ("${THREE_MARKER}")`);
+    }
+
+    // Everything reachable through import() from the eager scripts, and what those chunks import in turn.
+    const lazyRoots = [];
+    for (const key of eager) for (const spec of specs(files[key], dynamicImport)) {
+      const dep = toKey(spec, key);
+      if (dep && !eager.has(dep)) lazyRoots.push(dep);
+    }
+    const lazy = [...closure(lazyRoots, [staticImport, dynamicImport])].filter((k) => !eager.has(k));
+    const threeLazy = lazy.filter(hasThree);
+    if (/\sdata-cuff-stage\b/.test(html) && threeLazy.length === 0) {
+      problems.push(`${page}: shows a Cuff stage, but no lazy chunk reached through import() holds three.js`);
+    }
+
+    const gzKB = [...eager].reduce((n, key) => n + gzipSync(files[key]).length, 0) / 1024;
+    if (page === 'index.html') {
+      if (gzKB > BUDGET_KB) problems.push(`index.html: eager JS is ${gzKB.toFixed(1)} KB gzip, over the ${BUDGET_KB} KB budget`);
+      summary.unshift(`index.html ${eager.size} eager files, ${gzKB.toFixed(1)} KB gzip eager (budget ${BUDGET_KB} KB)`);
+    }
+    if (threeLazy.length) {
+      const kb = threeLazy.reduce((n, key) => n + gzipSync(files[key]).length, 0) / 1024;
+      summary.push(`${page} loads three.js lazily (${threeLazy.join(', ')}, ${kb.toFixed(1)} KB gzip)`);
     }
   }
-}
-for (const m of html.matchAll(/<link\b[^>]*\brel=["']modulepreload["'][^>]*>/g)) {
-  const href = m[0].match(/\bhref=["']([^"']+)["']/);
-  const f = href && toFile(href[1]);
-  if (f) roots.add(f);
+  return { problems, summary: summary.join('; ') };
 }
 
-const eager = new Set();
-const queue = [...roots];
-while (queue.length) {
-  const f = queue.pop();
-  if (eager.has(f)) continue;
-  eager.add(f);
-  for (const spec of staticImports(readFileSync(f, 'utf8'))) {
-    if (!spec.startsWith('.')) continue;
-    const dep = toFile(spec, dirname(f));
-    if (dep) queue.push(dep);
+/** Reads every built page and every script in dist/_astro, for analyzeBundle. */
+export function readDist(dist) {
+  const pages = {};
+  const files = {};
+  for (const e of readdirSync(dist, { recursive: true, withFileTypes: true })) {
+    if (!e.isFile()) continue;
+    const path = relative(dist, join(e.parentPath, e.name)).split(sep).join('/');
+    if (path.endsWith('.html')) pages[path] = readFileSync(join(dist, path), 'utf8');
+    else if (path.startsWith('_astro/') && /\.m?js$/.test(path)) files[path.slice('_astro/'.length)] = readFileSync(join(dist, path), 'utf8');
   }
+  return { pages, files };
 }
 
-let failed = false;
-let gz = 0;
-for (const f of eager) {
-  const buf = readFileSync(f);
-  gz += gzipSync(buf).length;
-  if (buf.toString('utf8').includes(THREE_MARKER)) {
-    console.error(`check-bundle: FAIL ${basename(f)} loads before first paint and contains three.js ("${THREE_MARKER}").`);
-    failed = true;
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const dist = fileURLToPath(new URL('../dist', import.meta.url));
+  if (!existsSync(join(dist, 'index.html'))) {
+    console.error('check-bundle: dist/index.html not found. Run npm run build first.');
+    process.exit(1);
   }
+  const { problems, summary } = analyzeBundle(readDist(dist));
+  for (const p of problems) console.error(`check-bundle: FAIL ${p}`);
+  console.log(`check-bundle: ${problems.length ? 'FAIL' : 'ok'}: ${summary}`);
+  process.exit(problems.length ? 1 : 0);
 }
-const gzKB = gz / 1024;
-if (gzKB > BUDGET_KB) {
-  console.error(`check-bundle: FAIL eager JS is ${gzKB.toFixed(1)} KB gzip, over the ${BUDGET_KB} KB budget.`);
-  failed = true;
-}
-
-let largest = { name: 'none', kb: 0 };
-for (const n of readdirSync(astroDir)) {
-  if (!n.endsWith('.js')) continue;
-  const f = join(astroDir, n);
-  if (eager.has(f)) continue;
-  const kb = gzipSync(readFileSync(f)).length / 1024;
-  if (kb > largest.kb) largest = { name: n, kb };
-}
-
-console.log(
-  `check-bundle: ${failed ? 'FAIL' : 'ok'}: ${eager.size} eager files, ${gzKB.toFixed(1)} KB gzip eager, ` +
-    `budget ${BUDGET_KB} KB, largest lazy chunk ${largest.name} ${largest.kb.toFixed(1)} KB gzip`
-);
-process.exit(failed ? 1 : 0);

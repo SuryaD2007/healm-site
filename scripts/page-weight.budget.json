@@ -1,18 +1,19 @@
 {
   "note": "Bytes per page and bucket. budget = measured rounded up to the next 10 KB, plus 10%. Rewrite with: node scripts/check-page-weight.mjs --write",
+  "ownerDecision": "December 19, 2026, the owner: raise three budgets to fit homepage v4 with 20% headroom: index.html page 240 KB (245,760), styleguide.html page 80 KB (81,920), styleguide.html lazy 170 KB (174,080). Every other page and bucket keeps main's budget. The page speed audit stays the real check: node scripts/page-audit.mjs --only=speed --strict-speed.",
   "pages": {
     "index.html": {
       "measured": {
-        "page": 85108,
-        "assets": 140158,
-        "eager": 17386,
-        "lazy": 266333,
-        "media": 566552
+        "page": 200408,
+        "assets": 151585,
+        "eager": 6063,
+        "lazy": 300844,
+        "media": 574223
       },
       "budget": {
-        "page": 102400,
+        "page": 245760,
         "assets": 157696,
-        "eager": 22528,
+        "eager": 11264,
         "lazy": 304128,
         "media": 630784
       }
@@ -83,17 +84,17 @@
     },
     "styleguide.html": {
       "measured": {
-        "page": 43272,
-        "assets": 66837,
+        "page": 66017,
+        "assets": 64603,
         "eager": 10804,
-        "lazy": 0,
+        "lazy": 140778,
         "media": 0
       },
       "budget": {
-        "page": 57344,
+        "page": 81920,
         "assets": 78848,
         "eager": 22528,
-        "lazy": 11264,
+        "lazy": 174080,
         "media": 11264
       }
     },
