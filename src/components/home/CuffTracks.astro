@@ -128,7 +128,7 @@ const rows = CUFF_FEATURES.map((f) => {
                   </div>
                   <h3 class="tracks-name">{row.feature.name}</h3>
                   <p class="tracks-line">
-                    {row.line.before}{row.line.fact && <span class="tabular" data-tracks-count>{row.line.fact}</span>}{row.line.after}
+                    {row.line.before}{row.line.fact && <><span class="tabular" aria-hidden="true" data-tracks-count>{row.line.fact}</span><span class="sr-only">{row.line.fact}</span></>}{row.line.after}
                   </p>
                 </div>
               </li>
