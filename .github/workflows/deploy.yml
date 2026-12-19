@@ -27,6 +27,9 @@ jobs:
           node-version: 24.13.0
           cache: npm
       - run: npm ci
+      # tests/face-scan.test.ts checks the face scan video with ffmpeg and ffprobe, which ubuntu-latest lacks.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      # npm test's pretest builds dist/ first (scripts/ensure-build.mjs), for the after-build tests.
       - run: npm test
       - run: npm run check
       # For a custom domain later: set SITE_URL (https://example.com) and SITE_BASE (/) here, and add

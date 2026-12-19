@@ -58,6 +58,10 @@ path because the App Store links to it. Edit it in place only; never move, renam
   `tests/press.test.ts`, `tests/secrets.test.ts`, `tests/words.test.ts`, `tests/reduced-motion.test.ts`,
   `tests/support-beta.test.ts` and `tests/head.test.ts`.
 - Every `tests/*.test.ts` must be listed in package.json's test script; `tests/test-list.test.ts` enforces it.
+- `npm run pretest` (npm runs it before every `npm test`): `scripts/ensure-build.mjs` runs `npm run build` when
+  `dist/` is missing or older than a source (`src/lib/build-fresh.ts`), because the deploy runs `npm test` on a fresh
+  checkout before `npm run build`. The deploy installs ffmpeg for `tests/face-scan.test.ts`. A test must never need a
+  local-only file or tool the deploy lacks; `tests/ci-state.test.ts` guards both.
 - Prices (`tests/pricing.test.ts`, `tests/prices.test.ts`, run by `npm test`): `src/lib/pricing.ts` throws when
   PRICING.md lacks a value it needs or disagrees with itself, and no file in `src/**/*.{astro,ts,tsx,mdx}` but
   `src/lib/pricing.ts` may write a `$` followed by a digit, except the two sourced figures (urgent care's average
