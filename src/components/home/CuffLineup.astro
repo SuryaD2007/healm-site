@@ -18,6 +18,10 @@
  *
  * Reduce Motion, no WebGL, a slow phone, a browser without :has(), or no JavaScript: the renders, and the dish's still.
  *
+ * The motion pass (Task 22, tests/motion-pass.test.ts): every line fades and rises once as it comes into view
+ * (data-lineup-reveal), and the battery's "10 to 14 days" counts up, in tabular figures. Prices never count. The HTML
+ * holds every final line and number; nothing moves under Reduce Motion.
+ *
  * Layout (frontend-design, docs/design-direction-v4.md): the words, then the cards. On a phone the cards are a row you
  * swipe, each 80% of the view so the next one peeks, snapping to each card; from 900 px, three across at 4 columns each.
  * Under them the waitlist, then the dish row: its picture under the first card, its words beside it. Keep data-home on
@@ -77,7 +81,7 @@ const CARD_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(120v
     </ul>
   </div>
 
-  <div class="wrap lineup-cta">
+  <div class="wrap lineup-cta" data-lineup-reveal>
     <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
     <p class="lineup-cta-line">Nothing to buy yet. The waitlist is free, and we never ask for a card.</p>
   </div>
@@ -93,9 +97,9 @@ const CARD_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(120v
       />
     </div>
     <div class="lineup-dish-words">
-      <h3 class="lineup-dish-title">Charges on a ceramic dish</h3>
-      <p class="lineup-dish-line">
-        Set it down at night, the way you’d put down a ring. A full charge lasts 10 to 14 days.
+      <h3 class="lineup-dish-title" data-lineup-reveal>Charges on a ceramic dish</h3>
+      <p class="lineup-dish-line" data-lineup-reveal>
+        Set it down at night, the way you’d put down a ring. A full charge lasts <span class="tabular" data-lineup-count>10 to 14 days</span>.
       </p>
     </div>
   </div>
@@ -120,7 +124,8 @@ const CARD_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(120v
       });
     }
 
-    // The words and the row of cards fade and rise once as they come into view. The row is one reveal: each fade runs
+    // The words and the row of cards fade and rise once as they come into view, and the dish's "10 to 14 days" counts up
+    // (the motion pass, Task 22). The row is one reveal: each fade runs
     // on a FrameLoop, which pauses off screen, so a card of its own off to the side of the phone row would wait, blank,
     // for its swipe. The motion kit (gsap, ScrollTrigger, lenis) loads after first paint, so it stays out of the page's
     // first-load JavaScript (scripts/check-bundle.mjs); anything already on screen by then is left as it is. Nothing
@@ -128,7 +133,10 @@ const CARD_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(120v
     if (!prefersReducedMotion()) {
       idle(() => {
         void import('@/lib/home-motion')
-          .then(({ reveal }) => reveal([...section.querySelectorAll('[data-lineup-reveal]')]))
+          .then(({ reveal, countUp }) => {
+            reveal([...section.querySelectorAll('[data-lineup-reveal]')]);
+            for (const fact of section.querySelectorAll<HTMLElement>('[data-lineup-count]')) countUp(fact);
+          })
           .catch(() => {});
       });
     }

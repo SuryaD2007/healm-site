@@ -93,6 +93,8 @@ interface FakeTrigger {
   end: number;
   /** Where the page is scrolled to. */
   at: number;
+  /** Between its start and its end (ScrollTrigger sets it before each onUpdate). */
+  isActive: boolean;
   scroll(): number;
   kill(): void;
 }
@@ -185,6 +187,7 @@ beforeEach(() => {
       start: 0,
       end: 0,
       at: 0,
+      isActive: true,
       scroll() { return this.at; },
       kill() { this.killed = true; },
     };
@@ -256,7 +259,9 @@ test('reveal: the script sets the start state, faded out and 16 px down, with on
   assert.equal(RISE_PX, 16);
   for (const el of [a, b]) {
     assert.equal(el.style.opacity, '0');
-    assert.equal(el.style.transform, 'translate3d(0, 16px, 0)');
+    // A flat 2D translate while it waits, so a line further down holds no compositor layer of its own for the whole
+    // scroll (every layer is work on every frame); it takes one only while it plays (translate3d, below).
+    assert.equal(el.style.transform, 'translate(0, 16px)');
   }
   assert.equal(triggers.length, 2);
   triggers.forEach((t, i) => {
@@ -321,6 +326,40 @@ test('reveal: lines that enter together follow each other by the stagger (the ap
   await settle();
   step(1);
   assert.ok(Number(g.style.opacity) > 0, 'it starts at once');
+});
+
+test('reveal: a line still faded out shows at once when keyboard focus lands in it, with no animation', () => {
+  // Tabbing scrolls the focused element only just into view, which can leave it short of its reveal line: focus would
+  // sit on something invisible (better-accessibility; review-animations: keyboard actions get no animation).
+  const listeners = new Map<string, (e: unknown) => void>();
+  stubGlobal('document', {
+    visibilityState: 'visible',
+    documentElement: {},
+    addEventListener(type: string, fn: (e: unknown) => void) { listeners.set(type, fn); },
+    removeEventListener(type: string, fn: (e: unknown) => void) { if (listeners.get(type) === fn) listeners.delete(type); },
+  });
+  const link = fake(['Email us']);
+  const a = fake(['A question ', link]);
+  const b = fake(['Another question']);
+  for (const el of [a, b]) Object.defineProperty(el, 'contains', { value: (n: unknown) => n === el || (el === a && n === link) });
+  const off = reveal([h(a), h(b)]);
+  const focus = listeners.get('focusin');
+  assert.equal(typeof focus, 'function', 'reveal listens for focus');
+
+  focus!({ target: link });
+  assert.deepEqual([a.style.opacity, a.style.transform], ['', ''], 'the line holding focus is shown where the page put it');
+  assert.equal(triggers[0].killed, true, 'and its trigger is done');
+  assert.equal(frames.size, 0, 'at once: focus never waits for a fade');
+  assert.equal(b.style.opacity, '0', 'the other line still waits for the scroll');
+
+  focus!({ target: b });
+  assert.equal(b.style.opacity, '');
+  assert.equal(listeners.has('focusin'), false, 'with nothing left to show it stops listening');
+  off();
+
+  const c = fake(['c']);
+  reveal([h(c)])();
+  assert.equal(listeners.has('focusin'), false, 'and dispose() stops it too');
 });
 
 test('reveal and countUp never hide what is already on screen after the first paint (no blink)', () => {
@@ -538,6 +577,21 @@ test('parallax moves with the scroll by depth, as a transform, from where it is 
   th.at = 500;
   call(th, 'onUpdate');
   assert.equal(hero.style.transform, 'translate3d(0, 20px, 0)');
+});
+
+test('parallax: out of its range (off screen), a photo keeps its place as a flat 2D translate, with no layer of its own', () => {
+  const el = fake();
+  parallax(h(el), 0.04);
+  const t = triggers[0];
+  Object.assign(t, { start: 1000, end: 3000, at: 2500 });
+  call(t, 'onRefresh');
+  assert.equal(el.style.transform, 'translate3d(0, 20px, 0)', 'on screen: a layer of its own while it moves');
+  Object.assign(t, { at: 3000, isActive: false });
+  call(t, 'onUpdate');
+  assert.equal(el.style.transform, 'translate(0, 40px)', 'past its end: the same place, flat, for the rest of the page');
+  Object.assign(t, { at: 2900, isActive: true });
+  call(t, 'onUpdate');
+  assert.equal(el.style.transform, 'translate3d(0, 36px, 0)', 'back in view: moving again');
 });
 
 test('parallax with no depth does nothing', () => {

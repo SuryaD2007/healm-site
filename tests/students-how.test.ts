@@ -388,7 +388,7 @@ test('the component starts its story through pinStory, with these options, and i
   assert.equal(component.match(/\sdata-hk-beat\b/g)?.length, 1, 'one beat element, repeated for each beat');
 });
 
-test('Students moves nothing: no script, no animation', () => {
+test('Students has no script or animation of its own: only the page\'s motion pass fades its lines in', () => {
   assert.equal(scriptOf(STUDENTS).trim(), '');
   assert.ok(!/\b(?:transition|animation)\s*:/.test(read(STUDENTS)));
 });

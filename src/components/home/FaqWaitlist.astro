@@ -19,6 +19,10 @@
  *
  * Design: the paper page, hairlines between the questions, Instrument Serif for the questions, the system face for
  * the answers. The waitlist closes the page in one quiet mist panel, the page's last action before the footer.
+ *
+ * The motion pass (Task 22, src/scripts/home-motion-pass.ts): the head, each question in turn, and the waitlist's
+ * words and form fade and rise once as they come into view (data-reveal). The panel itself stays put. The HTML shows
+ * everything whole, and nothing moves under Reduce Motion.
  */
 import WaitlistForm from '@/components/WaitlistForm.astro';
 import { url } from '@/lib/url';
@@ -33,12 +37,12 @@ const structured = faqPage(items);
   <section id="faq" class="home-section home-faq" aria-labelledby="faq-title">
     <div class="wrap home-faq-grid">
       <div class="home-faq-head">
-        <h2 id="faq-title" class="home-title">Questions</h2>
-        <p class="home-faq-more">Something else? Email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+        <h2 id="faq-title" class="home-title" data-reveal>Questions</h2>
+        <p class="home-faq-more" data-reveal>Something else? Email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
       </div>
       <div class="home-faq-list">
         {items.map((f) => (
-          <details class="home-faq-item" id={`faq-${f.id}`} data-future={f.future ? '' : undefined}>
+          <details class="home-faq-item" id={`faq-${f.id}`} data-future={f.future ? '' : undefined} data-reveal>
             <summary class="home-faq-q">
               <span class="home-faq-q-body">
                 <span class="home-faq-q-text">{f.q}</span>
@@ -65,16 +69,16 @@ const structured = faqPage(items);
   <section id="waitlist" class="home-section home-waitlist" aria-labelledby="waitlist-title">
     <div class="wrap">
       <div class="home-waitlist-panel">
-        <div>
+        <div data-reveal>
           <h2 id="waitlist-title" class="home-title">Get Healm first.</h2>
           {!appStoreUrl && <p class="home-lede">Leave your email and you’ll hear the day Healm lands.</p>}
         </div>
         {appStoreUrl ? (
-          <a href={appStoreUrl} class="home-waitlist-badge">
+          <a href={appStoreUrl} class="home-waitlist-badge" data-reveal>
             <img src={url('badges/app-store-black.svg')} alt="Download on the App Store" width="150" height="50" />
           </a>
         ) : (
-          <div class="home-waitlist-form">
+          <div class="home-waitlist-form" data-reveal>
             {testFlightLink && (
               <p class="home-waitlist-beta"><a class="btn btn-secondary" href={testFlightLink}>Try the beta on TestFlight</a></p>
             )}

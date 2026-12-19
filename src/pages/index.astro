@@ -5,7 +5,8 @@
  * <main id="main">. The night hero dissolves into the light page (src/styles/home.css), which the lifestyle strip
  * starts (Task 17). Task 12 held the sections not built yet (HELD_SECTIONS), so no placeholder ships; Task 10 brought
  * back Built for students and How the Cuff knows, and Task 17 the lifestyle strip. tests/home-shell.test.ts holds the
- * order.
+ * order. The motion pass (Task 22, src/scripts/home-motion-pass.ts) fades in each [data-reveal] and counts each
+ * [data-count] after first paint; tests/motion-pass.test.ts checks every section is covered.
  */
 import Base from '@/layouts/Base.astro';
 import SiteHeader from '@/components/SiteHeader.astro';
@@ -66,4 +67,7 @@ const structured = [
     <FaqWaitlist />
   </main>
   <SiteFooter />
+  <script>
+    import '@/scripts/home-motion-pass';
+  </script>
 </Base>

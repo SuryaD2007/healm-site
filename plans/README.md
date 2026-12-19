@@ -1,7 +1,8 @@
 # Animation plans
 
 Written by the improve-animations skill: the audit of the homepage v4 hero (Task 4, at commit 74c30f6), then the audit
-of How the Cuff knows (Task 10, at commit 185ba30). Each plan is self-contained; run them in the order below.
+of How the Cuff knows (Task 10, at commit 185ba30), then the audit of the motion pass (Task 22, at commit f85fb46).
+Each plan is self-contained; run them in the order below.
 
 | # | Plan | Severity | Status |
 | --- | --- | --- | --- |
@@ -10,7 +11,8 @@ of How the Cuff knows (Task 10, at commit 185ba30). Each plan is self-contained;
 
 ## Order and dependencies
 
-1. 001 has no dependencies. Do it before Task 22's motion pass adds another first-screen entrance.
+1. 001 has no dependencies. Task 22's motion pass added no first-screen entrance (the founding seats count only when
+   the bar comes back into view; anything already seen is left alone), so it is still polish, not a fix.
 2. 002 has no dependencies and touches only `src/components/home/HowItKnows.astro`. It is additive (a missed
    opportunity, not a fix); feel-check it before keeping it.
 
@@ -39,3 +41,28 @@ of How the Cuff knows (Task 10, at commit 185ba30). Each plan is self-contained;
   crossfade with no dip to an empty panel, and it retargets on a quick scroll back (CSS transitions, no keyframes).
 - The head's fade and rise (the motion kit's `reveal`, on FrameLoop) is the same entrance every homepage section
   uses; under Reduce Motion it does nothing and the story is three static panels.
+
+### The motion pass (Task 22)
+
+Audited: every `[data-reveal]`, `[data-count]`, `[data-story-reveal]` and `[data-story-count]` the pass hands to the
+kit (`src/lib/motion-pass.ts`), the kit's `reveal` and `countUp` (`src/lib/home-motion.ts`), and the lifestyle strip's
+parallax. Three findings, all fixed in Task 22 itself rather than planned, because the task's own checks needed them:
+
+| # | Severity | Category | Location | Finding | Fixed by |
+| --- | --- | --- | --- | --- | --- |
+| 1 | MEDIUM | Accessibility | `src/lib/home-motion.ts`, `reveal` | Tabbing scrolls the focused element only just into view, which can leave a short line (a question, the form) under its reveal line (90% down the view), so focus sat on something faded out. | A line still faded out shows at once, with no animation, when focus lands in it (`tests/home-motion.test.ts`). |
+| 2 | MEDIUM | Performance | `src/components/home/InsideStory.astro` | Without the pin, the labels had both a CSS transition on opacity and transform and the kit's frame-by-frame reveal, so every frame the kit wrote was eased again behind it (a fade that lagged and ran long). | The transitions apply only while pinned (`.inside-pin[data-story="pinned"]`). |
+| 3 | MEDIUM | Performance | `src/lib/home-motion.ts` (`reveal`, `parallax`); the story sections' rest states | Every line waiting for its reveal, every photo past its parallax range and every story label at rest held a `translate3d`, so 58 to 97 compositor layers stayed alive for the whole scroll and added layer work to every frame (How the Cuff knows dropped 7.5% at 4x throttle). | At rest they hold a flat `translate(...)`; `translate3d` only while a line or photo moves (`tests/home-motion.test.ts`). 11 to 24 layers down the page. |
+
+Looked at and left as they are:
+
+- One entrance everywhere: 16 px rise and fade, `--ease-reveal` (`cubic-bezier(0.23, 1, 0.32, 1)`) over `--dur-reveal`
+  (400 ms), once, lines that enter together 60 ms apart. Read once per visit on a marketing page, so 400 ms is right
+  here even though it is over the 300 ms UI bound.
+- Groups reveal as one where a ripple would cost more than it says: the 18-tile glance grid, the What Healm does track
+  and the line-up row (a card off to the side of a phone row would wait, blank, for its swipe).
+- The facts count up on the reveal curve over `--dur-count-up` (600 ms) after `--dur-count-up-delay`, in tabular
+  figures so their width holds; prices never count. In the pinned inside story, "10 to 14 days" counts again each
+  time its label comes back into place: it is the label's arrival, the same as its fade.
+- Parallax only on the lifestyle strip's photos (0.04 of the scroll, transform only), the only photos on the page;
+  the figure reveals and the image inside it drifts, so the two never share a transform.

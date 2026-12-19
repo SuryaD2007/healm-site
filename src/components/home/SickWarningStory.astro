@@ -14,6 +14,11 @@
  * Without the pin (Reduce Motion, no WebGL, a low-power phone, a window too short, or no JavaScript) the four steps
  * are a plain ordered list, each with its screen, nothing hidden. That is also the HTML.
  *
+ * The motion pass (Task 22, tests/motion-pass.test.ts): the head and the emergency line fade and rise as they come
+ * into view (data-reveal); without the pin, so do the steps (data-story-reveal), once pinStory has settled on the
+ * list. The page's motion pass does both (src/lib/motion-pass.ts). The start state is set by script, so with
+ * JavaScript off, or under Reduce Motion, everything shows as it is.
+ *
  * Design (frontend-design, docs/design-direction-v4.md): a picture-led split, the words 5 columns and the picture 7
  * from 900 px, the picture on the right, across from the inside story's. Each screen is the app's dark card on a
  * night panel; the drift is the app's flag color, amber, and "your normal" its range band. Words never sit on a
@@ -58,9 +63,9 @@ const noticedX = (NOTICED_AT / last) * NIGHT.width;
   aria-labelledby="sw-title"
 >
   <div class="wrap sw-head">
-    <h2 id="sw-title" class="home-title">{TITLE}</h2>
-    <p class="home-lede">{LEDE}</p>
-    <p class="home-note sw-label">{LABEL}</p>
+    <h2 id="sw-title" class="home-title" data-reveal>{TITLE}</h2>
+    <p class="home-lede" data-reveal>{LEDE}</p>
+    <p class="home-note sw-label" data-reveal>{LABEL}</p>
   </div>
 
   <div class="sw-pin" data-sw-pin>
@@ -68,7 +73,7 @@ const noticedX = (NOTICED_AT / last) * NIGHT.width;
       <ol class="sw-steps" role="list">
         {
           STEPS.map((step) => (
-            <li class="sw-step" data-sw-step>
+            <li class="sw-step" data-sw-step data-story-reveal>
               <div class="sw-words">
                 <h3 class="sw-name">{step.name}</h3>
                 <p class="sw-line">{step.line}</p>
@@ -176,7 +181,7 @@ const noticedX = (NOTICED_AT / last) * NIGHT.width;
   </div>
 
   <div class="wrap">
-    <p class="sw-emergency">{EMERGENCY_LINE}</p>
+    <p class="sw-emergency" data-reveal>{EMERGENCY_LINE}</p>
   </div>
 </section>
 
@@ -617,9 +622,11 @@ const noticedX = (NOTICED_AT / last) * NIGHT.width;
       grid-row: 3;
       margin-block-start: var(--space-3);
     }
+    /* Flat translates, not translate3d: words at rest hold no compositor layer of their own on every frame of the
+       page. Their transitions still run on the compositor while they play. */
     .sw-pin[data-story="pinned"] .sw-step:not([data-story-step="current"]) .sw-words {
       opacity: 0;
-      transform: translate3d(0, var(--motion-rise), 0);
+      transform: translate(0, var(--motion-rise));
     }
   }
 
@@ -658,7 +665,7 @@ const noticedX = (NOTICED_AT / last) * NIGHT.width;
     .sw-pin[data-story="pinned"] .sw-step:nth-child(4)::after { grid-row: 5; }
     .sw-pin[data-story="pinned"] .sw-step[data-story-step="next"] .sw-words {
       opacity: 0;
-      transform: translate3d(0, var(--space-3), 0);
+      transform: translate(0, var(--space-3));
     }
   }
 
