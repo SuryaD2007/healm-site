@@ -3,18 +3,18 @@
   "pages": {
     "index.html": {
       "measured": {
-        "page": 85108,
-        "assets": 140158,
-        "eager": 17386,
-        "lazy": 266333,
-        "media": 566552
+        "page": 205305,
+        "assets": 151585,
+        "eager": 6063,
+        "lazy": 482955,
+        "media": 854001
       },
       "budget": {
-        "page": 102400,
-        "assets": 157696,
-        "eager": 22528,
-        "lazy": 304128,
-        "media": 630784
+        "page": 237568,
+        "assets": 168960,
+        "eager": 11264,
+        "lazy": 540672,
+        "media": 947200
       }
     },
     "investors.html": {
@@ -83,17 +83,17 @@
     },
     "styleguide.html": {
       "measured": {
-        "page": 43272,
-        "assets": 66837,
+        "page": 66025,
+        "assets": 64603,
         "eager": 10804,
-        "lazy": 0,
+        "lazy": 168871,
         "media": 0
       },
       "budget": {
-        "page": 57344,
+        "page": 78848,
         "assets": 78848,
         "eager": 22528,
-        "lazy": 11264,
+        "lazy": 192512,
         "media": 11264
       }
     },

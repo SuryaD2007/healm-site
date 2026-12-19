@@ -6,7 +6,7 @@ const ATTR = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 export function checkSafeHtml(page: string, html: string): SafeHtmlFailure[] {
   const body = html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, '$1$3');
+    .replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, (_all, open: string, _tag, close: string) => open + close);
   const out: SafeHtmlFailure[] = [];
   for (const tag of body.matchAll(/<([a-zA-Z][^\s\/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g)) {
     const name = tag[1].toLowerCase();

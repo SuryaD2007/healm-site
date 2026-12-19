@@ -9,23 +9,29 @@ interface Props {
   /** "dark" for the scan story, "auto" for privacy, support and terms. */
   theme?: 'dark' | 'light' | 'auto';
   noindex?: boolean;
+  /**
+   * The home page (homepage v4): a light page under a night hero. Puts .home-page on <html> for
+   * src/styles/home.css, and the browser's bar takes the hero's night.
+   */
+  home?: boolean;
 }
 
-const { title, description, theme = 'dark', noindex = false } = Astro.props;
-const themeColor = theme === 'light' ? '#FFFFFF' : '#0D1F22';
+const { title, description, theme = 'dark', noindex = false, home = false } = Astro.props;
+const themeColor = theme === 'light' && !home ? '#FFFFFF' : '#0D1F22';
 
 // Absolute URLs for sharing: this page, and the share image (scripts/render-share-image.mjs).
 const canonical = new URL(Astro.url.pathname.replace(/index\.html$/, ''), Astro.site).href;
 const shareImage = new URL(url('share/healm.png'), Astro.site).href;
 
 // Instrument Serif, the app's display face (Healm/Resources/Fonts; SIL Open Font License, public/fonts/OFL.txt),
-// subset to Latin and punctuation as WOFF2.
+// subset to Latin and punctuation as WOFF2. It is the site's one web font: the body face is the app's own, the
+// system UI font, which nothing has to load (homepage v4: one display font and one body font, src/styles/home.css).
 const fontFaces = `
 @font-face{font-family:"Instrument Serif";src:url("${url('fonts/InstrumentSerif-Regular.woff2')}") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("${url('fonts/InstrumentSerif-Italic.woff2')}") format("woff2");font-weight:400;font-style:italic;font-display:swap}`;
 ---
 <!doctype html>
-<html lang="en" class={`theme-${theme}`}>
+<html lang="en" class:list={[`theme-${theme}`, { 'home-page': home }]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -62,12 +68,15 @@ const fontFaces = `
     <link rel="preload" href={url('fonts/InstrumentSerif-Regular.woff2')} as="font" type="font/woff2" crossorigin />
     <style is:inline set:html={fontFaces}></style>
     <!-- Decided before first paint, so the Scan chapter never jumps from its plain layout to the pinned
-         one (src/components/chapters/ScanChapter.astro takes it off again if the sequence can't run). -->
-    <script is:inline>
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]poster=/.test(location.search)) {
-        document.documentElement.classList.add('seq-on');
-      }
-    </script>
+         one (src/components/chapters/ScanChapter.astro takes it off again if the sequence can't run).
+         The v4 home page has no Scan chapter. -->
+    {!home && (
+      <script is:inline>
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]poster=/.test(location.search)) {
+          document.documentElement.classList.add('seq-on');
+        }
+      </script>
+    )}
     <slot name="head" />
   </head>
   <body>

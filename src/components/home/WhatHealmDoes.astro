@@ -1,0 +1,342 @@
+---
+/**
+ * What Healm does (homepage v4, Task 7): the plan's five cards in its order, in a carousel that only moves when the
+ * reader moves it (CSS scroll-snap, previous and next buttons, the left and right arrow keys; src/scripts/carousel.ts).
+ * The site header and footer link here, so keep the id (#what-healm-does) and data-home on the root element.
+ *
+ * Each card has a phone. Cards for what's in the app today show its real screens (src/assets, through
+ * ScreenPicture: AVIF and WebP with a PNG fallback, lazy). Sick Warning (it comes with the Cuff) and Exam mode aren't
+ * in the app, so there is no screen to show: each is a labelled data-future block (src/lib/future.ts) with a concept
+ * screen drawn here and called one, never a made-up real screen. The scans card's phone sits in
+ * <div data-slot="face-scan">: the face scan demo (FaceScanDemo.astro, Task 21), the app's scan screen with an
+ * AI-generated face turning in its circle and the ring filling round it, labelled on the screen as AI-generated.
+ * No result screen: no severity, face map, product pick or score. tests/what-healm-does.test.ts holds all this.
+ *
+ * Design (frontend-design): the page's paper with one quiet mist stage per card, its phone rising out of the stage's
+ * lower edge, and the words below on the paper. The track starts on the page column and runs off the right edge, so
+ * the next card always shows; the buttons sit with the heading. Concept screens are the app's dark ground and type,
+ * with nothing that pretends to be a screenshot (no status bar, no tab bar).
+ *
+ * The motion pass (Task 22, tests/motion-pass.test.ts): the heading, the lede and the track fade and rise once as they
+ * come into view (data-reveal, run by src/scripts/home-motion-pass.ts, never here, so the carousel keeps no motion of
+ * its own). The track is one reveal: a card off to the side would otherwise wait, blank, for its swipe.
+ */
+import PhoneFrame from '@/components/PhoneFrame.astro';
+import ScreenPicture from '@/components/ScreenPicture.astro';
+import FaceScanDemo from '@/components/home/FaceScanDemo.astro';
+import ask from '@/assets/day/ask.png';
+import today from '@/assets/day/today.png';
+
+/** The phone is 56% of a card, and a card is 82vw on phones and 400 px from 488 px up. */
+const sizes = '(min-width: 488px) 224px, 46vw';
+---
+<section id="what-healm-does" class="home-section whd" data-home="WhatHealmDoes">
+  <healm-carousel class="whd-carousel" role="region" aria-roledescription="carousel" aria-labelledby="whd-title">
+    <div class="wrap whd-head">
+      <div class="whd-intro">
+        <h2 id="whd-title" class="home-title" data-reveal>What Healm does</h2>
+        <p class="home-lede" data-reveal>
+          Healm reads your Apple Health each morning, answers from your own health file, and walks you through a scan.
+          Anything marked coming isn’t in the app yet.
+        </p>
+      </div>
+      <div class="whd-controls" data-carousel-controls hidden>
+        <button type="button" class="btn-icon is-bordered" data-carousel-prev aria-controls="whd-track" aria-label="Previous card">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
+        </button>
+        <button type="button" class="btn-icon is-bordered" data-carousel-next aria-controls="whd-track" aria-label="Next card">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
+        </button>
+      </div>
+    </div>
+    <p class="sr-only" aria-live="polite" data-carousel-status></p>
+
+    <div id="whd-track" class="whd-track" data-carousel-track tabindex="0" data-reveal>
+      <div class="whd-card" data-slide role="group" aria-roledescription="slide" aria-label="1 of 5: Ask Healm">
+        <div class="whd-stage">
+          <div class="whd-device">
+            <PhoneFrame label="Healm’s Ask screen: “Why do I feel so good today?” answered from last night’s sleep, resting heart rate and HRV, with the numbers it used.">
+              <ScreenPicture src={ask} sizes={sizes} />
+            </PhoneFrame>
+          </div>
+        </div>
+        <h3 class="whd-name">Ask Healm</h3>
+        <p class="whd-line">
+          Ask about last night’s sleep, a sore throat or what to eat before a run. Healm answers from your own health
+          file, shows the numbers it used, and says how soon to see someone. If a question sounds like an emergency, it
+          points you to 911 first.
+        </p>
+      </div>
+
+      <div class="whd-card" data-slide data-future role="group" aria-roledescription="slide" aria-label="2 of 5: Sick Warning">
+        <div class="whd-stage">
+          <p class="whd-label" data-future-label>Coming 2027</p>
+          <div class="whd-device">
+            <PhoneFrame label="Concept screen: a morning Sick Warning, with example numbers. Resting heart rate 61 against your usual 54, and breathing 17 a minute against your usual 14.">
+              <div class="whd-concept theme-dark">
+                <p class="c-meta">Sick Warning</p>
+                <p class="c-display">Your body worked harder last night.</p>
+                <p class="c-body">Your breathing and resting heart rate ran above your normal. Plan an easy day and an early night.</p>
+                <dl class="c-rows">
+                  <div class="c-row is-flag"><dt>Resting heart rate</dt><dd><span class="c-num tabular">61</span> usual 54</dd></div>
+                  <div class="c-row is-flag"><dt>Breathing</dt><dd><span class="c-num tabular">17</span> usual 14</dd></div>
+                </dl>
+                <p class="c-note">Example numbers</p>
+              </div>
+            </PhoneFrame>
+          </div>
+        </div>
+        <h3 class="whd-name">Sick Warning</h3>
+        <p class="whd-line">
+          Overnight, the Healm Cuff watches your breathing, resting heart rate and skin temperature. When they drift
+          from your normal, Healm tells you in the morning and shows you why, with your own numbers.
+        </p>
+        <p class="home-note whd-note">Concept screen. Example numbers.</p>
+      </div>
+
+      <div class="whd-card" data-slide role="group" aria-roledescription="slide" aria-label="3 of 5: Sleep and stress">
+        <div class="whd-stage">
+          <div class="whd-device">
+            <PhoneFrame label="Healm’s Today screen: “Your numbers all landed where they usually do,” the daily number, steps, food, and a line that you sleep 31 minutes longer on days you work out.">
+              <ScreenPicture src={today} sizes={sizes} />
+            </PhoneFrame>
+          </div>
+        </div>
+        <h3 class="whd-name">Sleep and stress</h3>
+        <p class="whd-line">
+          Every morning Healm reads your sleep, resting heart rate and HRV from Apple Health, compares them with your
+          own usual, and sums up the day in one plain line. On a heavy day, Calm breath and Sleep wind-down are a tap
+          away.
+        </p>
+      </div>
+
+      <div class="whd-card" data-slide role="group" aria-roledescription="slide" aria-label="4 of 5: Skin, hair and food scans">
+        <div class="whd-stage">
+          <div class="whd-device" data-slot="face-scan">
+            <FaceScanDemo sizes={sizes} />
+          </div>
+        </div>
+        <h3 class="whd-name">Skin, hair and food scans</h3>
+        <p class="whd-line">
+          Turn your head slowly and Healm’s voice walks you through a face scan. Hair and body scans work the same
+          way. For food, type what you ate or scan a barcode, and Healm logs the calories and protein.
+        </p>
+      </div>
+
+      <div class="whd-card" data-slide data-future role="group" aria-roledescription="slide" aria-label="5 of 5: Exam mode for students">
+        <div class="whd-stage">
+          <p class="whd-label" data-future-label>Coming soon</p>
+          <div class="whd-device">
+            <PhoneFrame label="Concept screen: Exam mode, an example plan for the days before a chemistry final. Lights out at 11 PM, up at 7 AM, Calm breath before each study block, and a walk after lunch.">
+              <div class="whd-concept theme-dark">
+                <p class="c-meta">Exam mode</p>
+                <p class="c-display">Three days to your chemistry final.</p>
+                <p class="c-body">Here’s a plan to walk in rested.</p>
+                <dl class="c-rows">
+                  <div class="c-row"><dt>Lights out</dt><dd class="tabular">11:00 PM</dd></div>
+                  <div class="c-row"><dt>Up</dt><dd class="tabular">7:00 AM</dd></div>
+                  <div class="c-row"><dt>Calm breath</dt><dd>Before you study</dd></div>
+                  <div class="c-row"><dt>A walk</dt><dd>After lunch</dd></div>
+                </dl>
+                <p class="c-note">Example plan</p>
+              </div>
+            </PhoneFrame>
+          </div>
+        </div>
+        <h3 class="whd-name">Exam mode for students</h3>
+        <p class="whd-line">
+          Add your exam dates and Healm plans the days around them, with a bedtime that protects your sleep and Calm
+          breath before you study.
+        </p>
+        <p class="home-note whd-note">Concept screen. Example plan.</p>
+      </div>
+    </div>
+  </healm-carousel>
+</section>
+
+<style>
+  /* The head: the heading and line on the page column, the two buttons at its end. */
+  .whd-head {
+    display: grid;
+    gap: var(--space-4);
+    align-items: end;
+  }
+  .whd-intro .home-lede { margin-top: var(--space-4); }
+  .whd-controls {
+    display: flex;
+    gap: var(--space-2);
+    justify-self: end;
+  }
+  /* The buttons wait for the script (it removes hidden): a display rule must not show them early. */
+  .whd-controls[hidden] { display: none; }
+  .whd-controls svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* The ends, shown with aria-disabled so a keyboard keeps its place on the button. */
+  .whd-controls [aria-disabled='true'] {
+    opacity: var(--pressed-opacity);
+    cursor: default;
+  }
+  .whd-controls [aria-disabled='true']:hover { border-color: var(--control-border); }
+  @media (min-width: 900px) {
+    .whd-head { grid-template-columns: 1fr auto; column-gap: var(--space-7); }
+  }
+
+  /* The track: starts on the page column, runs to the screen's right edge, snaps a card at a time. */
+  .whd-track {
+    --whd-inset: max(var(--gutter), (100% - var(--content-max)) / 2);
+    --whd-card: min(82vw, 400px);
+    position: relative; /* the slides' offsetParent, for src/lib/carousel.ts */
+    display: flex;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    padding-inline: var(--whd-inset);
+    /* Room above for the focus ring (it sits inside the track), and below for a scrollbar without JavaScript. */
+    padding-block: var(--space-1) var(--space-2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--whd-inset);
+  }
+  .whd-track:focus-visible { outline-offset: -2px; }
+  /* With the buttons and keys working, the scrollbar is noise. */
+  .whd-carousel.is-ready .whd-track { scrollbar-width: none; }
+  .whd-carousel.is-ready .whd-track::-webkit-scrollbar { display: none; }
+  @media (min-width: 640px) {
+    .whd-track { gap: var(--space-4); }
+  }
+  @media (min-width: 900px) {
+    .whd-track { margin-top: var(--space-6); }
+  }
+
+  .whd-card {
+    flex: none;
+    width: var(--whd-card);
+    scroll-snap-align: start;
+  }
+
+  /* The stage: a quiet mist panel; the phone rises out of its lower edge. */
+  .whd-stage {
+    position: relative;
+    aspect-ratio: 5 / 6;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--mist);
+    container-type: inline-size;
+  }
+  .whd-device {
+    display: flex;
+    justify-content: center;
+    /* Clear of the coming label above it, on every card, so the phones line up across the row. */
+    padding-top: 16cqw;
+  }
+  .whd-device :global(.phone) { --phone-w: 56cqw; }
+  .whd-label {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    z-index: 1;
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: var(--type-caption);
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  .whd-name {
+    margin: var(--space-4) 0 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-display);
+    line-height: var(--type-display-leading);
+    letter-spacing: var(--type-display-tracking);
+  }
+  .whd-line {
+    margin: var(--space-2) 0 0;
+    max-width: 34rem;
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.55;
+  }
+  .whd-note { margin-top: var(--space-3); }
+  @media (min-width: 640px) {
+    .whd-line { font-size: var(--type-body); }
+  }
+
+  /* A concept screen, in app points (PhoneFrame's --pt) and the app's type (HealmType.swift): display 31,
+     body 17, secondary 15, caption 13. The app's dark ground, the 24 pt margin, and amber only for a flag. */
+  .whd-concept {
+    position: absolute;
+    inset: 0;
+    padding: calc(72 * var(--pt)) calc(24 * var(--pt)) 0;
+    font-family: var(--font-body);
+  }
+  .c-meta {
+    margin: 0;
+    color: var(--ink2);
+    font-size: calc(15 * var(--pt));
+    line-height: 1.4;
+  }
+  .c-display {
+    margin: calc(8 * var(--pt)) 0 0;
+    font-family: var(--font-display);
+    font-size: calc(31 * var(--pt));
+    line-height: var(--type-display-leading);
+    letter-spacing: var(--tracking-display);
+  }
+  .c-body {
+    margin: calc(12 * var(--pt)) 0 0;
+    color: var(--ink2);
+    font-size: calc(17 * var(--pt));
+    line-height: 1.45;
+  }
+  .c-rows {
+    margin: calc(24 * var(--pt)) 0 0;
+    font-size: calc(17 * var(--pt));
+  }
+  .c-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(12 * var(--pt));
+    padding-block: calc(14 * var(--pt));
+    border-top: 1px solid var(--hairline);
+  }
+  .c-row dt { display: flex; align-items: center; gap: calc(8 * var(--pt)); }
+  .c-row dd {
+    margin: 0;
+    color: var(--ink2);
+    font-size: calc(15 * var(--pt));
+    text-align: right;
+  }
+  .c-row.is-flag dt::before {
+    content: '';
+    flex: none;
+    width: calc(8 * var(--pt));
+    height: calc(8 * var(--pt));
+    border-radius: 50%;
+    background: var(--signal);
+  }
+  .c-num {
+    margin-right: calc(4 * var(--pt));
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: calc(22 * var(--pt));
+  }
+  .c-note {
+    margin: calc(16 * var(--pt)) 0 0;
+    color: var(--ink2);
+    font-size: calc(13 * var(--pt));
+  }
+</style>
+
+<script>
+  import '@/scripts/carousel';
+</script>

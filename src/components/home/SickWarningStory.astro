@@ -1,0 +1,713 @@
+---
+/**
+ * The Sick Warning story (homepage v4, Task 6; docs/superpowers/plans/2026-12-14-homepage-v4.md): four steps in the
+ * owner's order, from a quiet change at 1 AM to a doctor video visit in one tap, each with one line and a concept
+ * screen of that moment. The words and example numbers: src/lib/sick-warning.ts and docs/COPY.md ## SickWarningStory.
+ * tests/sick-warning-story.test.ts holds the rules.
+ *
+ * How it moves: pinStory (src/lib/scroll-story.ts, Task 5) pins the steps and their picture for a short scroll,
+ * shorter on phones, and marks each step past, current or next; the CSS below does the rest, with opacity and
+ * transform only. From 900 px the words build up on the left, a hairline marks the current one, and its screen comes
+ * in on the right. On a phone the screen sits on top, a four-part rail under it fills as you go, and the current
+ * step's words show under that, every step's words in that one place.
+ *
+ * Without the pin (Reduce Motion, no WebGL, a low-power phone, a window too short, or no JavaScript) the four steps
+ * are a plain ordered list, each with its screen, nothing hidden. That is also the HTML.
+ *
+ * The motion pass (Task 22, tests/motion-pass.test.ts): the head and the emergency line fade and rise as they come
+ * into view (data-reveal); without the pin, so do the steps (data-story-reveal), once pinStory has settled on the
+ * list. The page's motion pass does both (src/lib/motion-pass.ts). The start state is set by script, so with
+ * JavaScript off, or under Reduce Motion, everything shows as it is.
+ *
+ * Design (frontend-design, docs/design-direction-v4.md): a picture-led split, the words 5 columns and the picture 7
+ * from 900 px, the picture on the right, across from the inside story's. Each screen is the app's dark card on a
+ * night panel; the drift is the app's flag color, amber, and "your normal" its range band. Words never sit on a
+ * picture: each note is under its panel.
+ *
+ * Not launched: a data-future section labelled "Coming 2027" (src/lib/future.ts). Keep data-home on the root element.
+ */
+import HealmMark from '@/components/HealmMark.astro';
+import {
+  ALERT,
+  EMERGENCY_LINE,
+  EXAMPLE,
+  LABEL,
+  LEDE,
+  NIGHT,
+  NOTE,
+  NOTICED_AT,
+  PLAN,
+  STEPS,
+  TITLE,
+  VISIT,
+  normalRange,
+  trace,
+} from '@/lib/sick-warning';
+
+const SERIES = [
+  { ...EXAMPLE.breathing, ys: NIGHT.breathing },
+  { ...EXAMPLE.heart, ys: NIGHT.heart },
+];
+const last = NIGHT.breathing.length - 1;
+/** Where a point sits in its plot, as percentages, for the dot and the hour labels. */
+const xAt = (i: number) => `${+((i / last) * 100).toFixed(2)}%`;
+const yAt = (y: number) => `${+((y / NIGHT.height) * 100).toFixed(2)}%`;
+const noticedX = (NOTICED_AT / last) * NIGHT.width;
+---
+<section
+  id="sick-warning"
+  class="home-section sw"
+  data-home="SickWarningStory"
+  data-future
+  data-sick-warning
+  aria-labelledby="sw-title"
+>
+  <div class="wrap sw-head">
+    <h2 id="sw-title" class="home-title" data-reveal>{TITLE}</h2>
+    <p class="home-lede" data-reveal>{LEDE}</p>
+    <p class="home-note sw-label" data-reveal>{LABEL}</p>
+  </div>
+
+  <div class="sw-pin" data-sw-pin>
+    <div class="wrap sw-frame">
+      <ol class="sw-steps" role="list">
+        {
+          STEPS.map((step) => (
+            <li class="sw-step" data-sw-step data-story-reveal>
+              <div class="sw-words">
+                <h3 class="sw-name">{step.name}</h3>
+                <p class="sw-line">{step.line}</p>
+              </div>
+              <figure class="sw-figure">
+                <div class="sw-panel home-night theme-dark" role="img" aria-label={step.picture}>
+                  {step.scene === 'night' && (
+                    <div class="sw-card">
+                      <div class="sw-card-head">
+                        <p class="sw-card-title">{NIGHT.title}</p>
+                        <p class="sw-small sw-legend">
+                          <span class="sw-key" />
+                          {NIGHT.legend}
+                        </p>
+                      </div>
+                      {SERIES.map((m) => (
+                        <div class="sw-series">
+                          <p class="sw-series-head">
+                            <span>{m.name}</span>
+                            <span class="sw-flag"><span class="sw-flag-mark" aria-hidden="true" />{NIGHT.flag}</span>
+                          </p>
+                          <div class="sw-plot" style={`--x: ${xAt(NOTICED_AT)}; --y: ${yAt(m.ys[NOTICED_AT]!)}`}>
+                            <svg viewBox={`0 0 ${NIGHT.width} ${NIGHT.height}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                              <rect class="sw-band" x="0" y={NIGHT.band.top} width={NIGHT.width} height={NIGHT.band.bottom - NIGHT.band.top} />
+                              <line class="sw-at" x1={noticedX} y1="0" x2={noticedX} y2={NIGHT.height} />
+                              <path class="sw-before" d={trace(m.ys, 0, NOTICED_AT)} />
+                              <path class="sw-after" d={trace(m.ys, NOTICED_AT)} />
+                            </svg>
+                            <span class="sw-dot" />
+                          </div>
+                        </div>
+                      ))}
+                      <p class="sw-small sw-axis tabular">
+                        {NIGHT.hours.map((hour, i) => (
+                          <span style={`--x: ${xAt(NIGHT.hourAt[i]!)}`}>{hour}</span>
+                        ))}
+                      </p>
+                    </div>
+                  )}
+                  {step.scene === 'alert' && (
+                    <div class="sw-card">
+                      <p class="sw-small sw-app">
+                        <span class="sw-mark"><HealmMark size={16} /></span>
+                        <span class="sw-app-name">{ALERT.app}</span>
+                        <span class="tabular">{ALERT.time}</span>
+                      </p>
+                      <div class="sw-message">
+                        <p class="sw-alert-title">{ALERT.title}</p>
+                        <p class="sw-body">{ALERT.body}</p>
+                      </div>
+                      <div class="sw-numbers">
+                        {SERIES.map((m) => (
+                          <div class="sw-number">
+                            <p class="sw-number-name">
+                              <span>{m.name}</span>
+                              <span class="sw-small tabular">{normalRange(m)}</span>
+                            </p>
+                            <p class="sw-number-value">
+                              <span class="sw-value tabular">{m.last}</span>
+                              <span class="sw-small">{m.unit}</span>
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {step.scene === 'plan' && (
+                    <div class="sw-card">
+                      <p class="sw-card-title">{PLAN.title}</p>
+                      <div class="sw-rows">
+                        {PLAN.items.map((item) => (
+                          <p class="sw-row tabular">
+                            <span class="sw-box" />
+                            {item}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {step.scene === 'visit' && (
+                    <div class="sw-card">
+                      <p class="sw-card-title">{VISIT.title}</p>
+                      <p class="sw-body">{VISIT.body}</p>
+                      <div class="sw-rows">
+                        {VISIT.shared.map((item) => (
+                          <p class="sw-row tabular">
+                            <svg class="sw-tick" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                              <path d="M3 8.5l3.2 3L13 4.5" />
+                            </svg>
+                            {item}
+                          </p>
+                        ))}
+                      </div>
+                      <span class="sw-button">{VISIT.button}</span>
+                    </div>
+                  )}
+                </div>
+                <figcaption class="home-note sw-note">{NOTE}</figcaption>
+              </figure>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <p class="sw-emergency" data-reveal>{EMERGENCY_LINE}</p>
+  </div>
+</section>
+
+<script>
+  import { pinStory } from '@/lib/scroll-story';
+  import { STORY_OPTIONS } from '@/lib/sick-warning';
+
+  for (const section of document.querySelectorAll<HTMLElement>('[data-sick-warning]')) {
+    const pin = section.querySelector<HTMLElement>('[data-sw-pin]');
+    if (!pin) continue;
+    const steps = [...pin.querySelectorAll<HTMLElement>('[data-sw-step]')];
+    // Nothing to drive frame by frame: pinStory marks each step past, current or next, and the CSS shows it.
+    const settle = () => {};
+    pinStory(pin, steps, settle, STORY_OPTIONS);
+  }
+</script>
+
+<style>
+  /*
+   * One level-3 space between two paper sections, not two (docs/design-direction-v4.md, section rhythm): right after
+   * the inside story this section's top padding goes, and that one's bottom padding is the space between them.
+   */
+  :global(.home-section) + .sw {
+    padding-block-start: 0;
+  }
+
+  /* The words, then the story: a level-2 space between them, on the head so the pinned block has no margin. */
+  .sw-head {
+    display: grid;
+    justify-items: start;
+    padding-block-end: var(--space-7);
+  }
+  .sw-label {
+    margin-block-start: var(--space-4);
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * The static list: the HTML, and the page under Reduce Motion, without WebGL or on a low-power phone.
+   * ------------------------------------------------------------------------------------------------------ */
+  .sw-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-7);
+  }
+  .sw-step {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .sw-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-card-title);
+    line-height: 1.2;
+    letter-spacing: var(--type-display-tracking);
+  }
+  .sw-line {
+    margin: var(--space-2) 0 0;
+    max-width: 34rem;
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .sw-figure {
+    margin: 0;
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .sw-panel {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: var(--space-3);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .sw-panel {
+      padding: var(--space-4);
+    }
+  }
+  .sw-emergency {
+    margin: var(--space-6) 0 0;
+    max-width: 34rem;
+    color: var(--ink);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 900px) {
+    .sw-step {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: center;
+    }
+    .sw-words {
+      grid-column: 1 / span 5;
+      padding-inline-end: var(--space-5);
+    }
+    .sw-figure {
+      grid-column: 6 / -1;
+    }
+    .sw-name {
+      font-size: var(--type-display);
+      line-height: var(--type-display-leading);
+    }
+    .sw-panel {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * The screens: the app's dark card (HealmCard: surface, 20 padding, card corners) on a night panel. The app's
+   * own sizes, all 13 or more, so nothing a visitor reads is small.
+   * ------------------------------------------------------------------------------------------------------ */
+  .sw-card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 24rem;
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--size-card-padding);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--type-secondary);
+    line-height: 1.45;
+  }
+  .sw-card p {
+    margin: 0;
+  }
+  .sw-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .sw-card-title {
+    font-family: var(--font-display);
+    font-size: var(--type-card-title);
+    line-height: 1.2;
+    letter-spacing: var(--type-display-tracking);
+  }
+  .sw-small {
+    color: var(--ink2);
+    font-size: var(--type-caption);
+    line-height: 1.45;
+  }
+  .sw-body {
+    color: var(--ink2);
+    text-wrap: pretty;
+  }
+
+  /* The night: each reading inside its normal range (the app's range band) until 1 AM, then out of it in amber,
+     the app's flag color, with a dot where it leaves. */
+  .sw-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .sw-key {
+    width: var(--space-3);
+    height: var(--space-2);
+    border-radius: var(--radius-small);
+    background: var(--range-band);
+  }
+  .sw-series {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .sw-series-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  /* The words stay in the panel's ink (amber fails text contrast on white); an amber mark beside them carries the flag. */
+  .sw-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xxs);
+    font-size: var(--type-caption);
+  }
+  .sw-flag-mark {
+    flex: none;
+    width: var(--space-xs);
+    height: var(--space-xs);
+    border-radius: var(--radius-small);
+    background: var(--signal);
+  }
+  .sw-plot {
+    position: relative;
+  }
+  .sw-plot svg {
+    display: block;
+    width: 100%;
+    height: var(--space-2xl);
+    overflow: visible;
+  }
+  .sw-band {
+    fill: var(--range-band);
+  }
+  .sw-at {
+    stroke: var(--hairline);
+    stroke-width: var(--size-hairline);
+    vector-effect: non-scaling-stroke;
+  }
+  .sw-before,
+  .sw-after {
+    fill: none;
+    stroke-width: var(--size-progress);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .sw-before {
+    stroke: var(--ink2);
+  }
+  .sw-after {
+    stroke: var(--signal);
+  }
+  .sw-dot {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--size-dot);
+    height: var(--size-dot);
+    margin: calc(var(--size-dot) / -2) 0 0 calc(var(--size-dot) / -2);
+    border-radius: 50%;
+    background: var(--signal);
+  }
+  .sw-axis {
+    position: relative;
+    height: calc(1.45 * var(--type-caption));
+  }
+  .sw-axis span {
+    position: absolute;
+    left: var(--x);
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .sw-axis span:first-child {
+    transform: none;
+  }
+  .sw-axis span:last-child {
+    transform: translateX(-100%);
+  }
+
+  /* The morning alert: a notification, then your numbers against your normal, in the serif with even figures. */
+  .sw-app {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .sw-mark {
+    display: inline-flex;
+    color: var(--ink);
+  }
+  .sw-app-name {
+    flex: 1;
+    color: var(--ink);
+  }
+  .sw-message {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .sw-alert-title {
+    font-size: var(--type-body-strong);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .sw-numbers {
+    display: grid;
+  }
+  .sw-number {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+    border-block-start: var(--size-hairline) solid var(--hairline);
+  }
+  .sw-number-name,
+  .sw-number-value {
+    display: grid;
+  }
+  .sw-number-value {
+    justify-items: end;
+  }
+  .sw-value {
+    font-family: var(--font-display);
+    font-size: var(--type-display);
+    line-height: 1;
+  }
+
+  /* The plan and the visit: rows of plain steps, and the app's primary button, drawn, not pressed. */
+  .sw-rows {
+    display: grid;
+  }
+  .sw-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding-block: var(--space-2);
+    border-block-start: var(--size-hairline) solid var(--hairline);
+  }
+  .sw-box {
+    flex: none;
+    width: var(--space-3);
+    height: var(--space-3);
+    box-sizing: border-box;
+    border: var(--size-hairline) solid var(--control-border);
+    border-radius: 50%;
+  }
+  .sw-tick {
+    flex: none;
+    width: var(--space-3);
+    height: var(--space-3);
+    fill: none;
+    stroke: var(--ink2);
+    stroke-width: var(--size-progress);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sw-button {
+    display: grid;
+    place-items: center;
+    min-height: var(--size-tap);
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--ground);
+    font-size: var(--type-body-strong);
+    font-weight: 500;
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------
+   * Pinned (src/lib/scroll-story.ts sets data-story="pinned" and marks each step past, current or next): the steps
+   * and their picture fill one screen, the small viewport height so a phone's bars never cut them. Each step spans
+   * the whole list as a subgrid, so its words and its picture land in the list's shared rows and columns: the four
+   * pictures in one place, the current one on top.
+   * ------------------------------------------------------------------------------------------------------ */
+  .sw-pin[data-story="pinned"] {
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100svh;
+    padding-block: var(--space-4);
+  }
+  .sw-pin[data-story="pinned"] .sw-frame,
+  .sw-pin[data-story="pinned"] .sw-steps {
+    height: 100%;
+  }
+  .sw-pin[data-story="pinned"] .sw-steps {
+    gap: 0;
+  }
+  .sw-pin[data-story="pinned"] .sw-step {
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    gap: inherit;
+    align-items: stretch;
+  }
+  .sw-pin[data-story="pinned"] .sw-step[data-story-step="current"] {
+    z-index: 1;
+  }
+  /* The picture takes the room the words leave: as wide as its column, or as tall as the space left, whichever is
+     smaller, with its note under it. */
+  .sw-pin[data-story="pinned"] .sw-figure {
+    container: sw-figure / size;
+    min-height: 0;
+    align-content: center;
+  }
+  .sw-pin[data-story="pinned"] .sw-panel {
+    aspect-ratio: auto;
+    height: min(100cqw, 100cqh - var(--space-2) - 1.45 * var(--type-caption));
+  }
+  /* A short picture (the smallest phones): the same screens, packed closer, so nothing is cut off. */
+  @container sw-figure (max-height: 26rem) {
+    .sw-panel {
+      padding: var(--space-2);
+    }
+    .sw-card {
+      gap: var(--space-2);
+      padding: var(--space-3);
+    }
+    .sw-number,
+    .sw-row {
+      padding-block: var(--space-1);
+    }
+  }
+  .sw-pin[data-story="pinned"] .sw-step:not([data-story-step="current"]) .sw-figure {
+    opacity: 0;
+  }
+  .sw-pin[data-story="pinned"] .sw-step::after {
+    content: "";
+    background: var(--ink);
+  }
+
+  @media (max-width: 899px) {
+    /* A phone: the picture on top, a rail of four under it (the current part and those before it filled), then the
+       current step's words, every step's words in that one row. */
+    .sw-pin[data-story="pinned"] .sw-steps {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr) auto auto;
+      column-gap: var(--space-1);
+    }
+    .sw-pin[data-story="pinned"] .sw-figure {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      align-content: end;
+    }
+    /* Up to 4:5 on a phone, the site's one picture shape, so the tallest screen fits; it sits right on the rail. */
+    .sw-pin[data-story="pinned"] .sw-panel {
+      height: min(125cqw, 100cqh - var(--space-2) - 1.45 * var(--type-caption));
+    }
+    .sw-pin[data-story="pinned"] .sw-step::before,
+    .sw-pin[data-story="pinned"] .sw-step::after {
+      grid-row: 2;
+      height: var(--size-progress);
+      margin-block-start: var(--space-4);
+      border-radius: var(--radius-pill);
+    }
+    .sw-pin[data-story="pinned"] .sw-step::before {
+      content: "";
+      background: var(--rule);
+    }
+    .sw-pin[data-story="pinned"] .sw-step::after {
+      transform-origin: left center;
+    }
+    .sw-pin[data-story="pinned"] .sw-step[data-story-step="next"]::after {
+      transform: scaleX(0);
+    }
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(1)::before,
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(1)::after { grid-column: 1; }
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(2)::before,
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(2)::after { grid-column: 2; }
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(3)::before,
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(3)::after { grid-column: 3; }
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(4)::before,
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(4)::after { grid-column: 4; }
+    .sw-pin[data-story="pinned"] .sw-words {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      margin-block-start: var(--space-3);
+    }
+    /* Flat translates, not translate3d: words at rest hold no compositor layer of their own on every frame of the
+       page. Their transitions still run on the compositor while they play. */
+    .sw-pin[data-story="pinned"] .sw-step:not([data-story-step="current"]) .sw-words {
+      opacity: 0;
+      transform: translate(0, var(--motion-rise));
+    }
+  }
+
+  @media (min-width: 900px) {
+    /* Wide: the words build up on the left, a hairline beside the current one, centred on the picture. */
+    .sw-pin[data-story="pinned"] .sw-steps {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr) repeat(4, auto) minmax(0, 1fr);
+      column-gap: var(--gutter);
+    }
+    .sw-pin[data-story="pinned"] .sw-figure {
+      grid-column: 6 / -1;
+      grid-row: 1 / -1;
+    }
+    .sw-pin[data-story="pinned"] .sw-words {
+      grid-column: 1 / span 5;
+      padding-block: var(--space-3);
+      padding-inline-start: var(--space-4);
+    }
+    .sw-pin[data-story="pinned"] .sw-step::after {
+      grid-column: 1;
+      justify-self: start;
+      width: var(--size-progress);
+      transform-origin: center top;
+    }
+    .sw-pin[data-story="pinned"] .sw-step:not([data-story-step="current"])::after {
+      transform: scaleY(0);
+    }
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(1) .sw-words,
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(1)::after { grid-row: 2; }
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(2) .sw-words,
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(2)::after { grid-row: 3; }
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(3) .sw-words,
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(3)::after { grid-row: 4; }
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(4) .sw-words,
+    .sw-pin[data-story="pinned"] .sw-step:nth-child(4)::after { grid-row: 5; }
+    .sw-pin[data-story="pinned"] .sw-step[data-story-step="next"] .sw-words {
+      opacity: 0;
+      transform: translate(0, var(--space-3));
+    }
+  }
+
+  /*
+   * Each step's words fade and rise in on the app's reveal curve and time (HealmMotion.reveal, 400 ms); leaving is
+   * quicker (HealmMotion.fade), and on a phone, where the words share one place, the next waits for the app's arrival
+   * delay so two never sit on top of each other. The incoming screen fades in on top of the outgoing one, which stays
+   * until it is covered, so the night panel never thins. The rail and the hairline follow on the same curve. Under
+   * Reduce Motion there is no pin, so nothing moves.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .sw-words {
+      transition:
+        opacity var(--dur-reveal) var(--ease-reveal),
+        transform var(--dur-reveal) var(--ease-reveal);
+    }
+    .sw-pin[data-story="pinned"] .sw-step:not([data-story-step="current"]) .sw-words {
+      transition-duration: var(--dur-fade);
+    }
+    .sw-pin[data-story="pinned"] .sw-figure {
+      transition: opacity 0s linear var(--dur-reveal);
+    }
+    .sw-pin[data-story="pinned"] .sw-step[data-story-step="current"] .sw-figure {
+      transition: opacity var(--dur-reveal) var(--ease-reveal);
+    }
+    .sw-pin[data-story="pinned"] .sw-step::after {
+      transition: transform var(--dur-reveal) var(--ease-reveal);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+    .sw-pin[data-story="pinned"] .sw-step[data-story-step="current"] .sw-words {
+      transition-delay: var(--dur-arrival-delay);
+    }
+  }
+</style>

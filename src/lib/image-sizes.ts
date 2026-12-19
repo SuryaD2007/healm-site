@@ -17,7 +17,7 @@ const numeric = (v: string | undefined) => v !== undefined && /^\s*\d+(\.\d+)?\s
 export function checkImages(page: string, html: string): ImageFinding[] {
   const body = html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, '$1$3');
+    .replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, (_all, open: string, _tag, close: string) => open + close);
   const out: ImageFinding[] = [];
   let eager = 0;
   let inPicture = false;

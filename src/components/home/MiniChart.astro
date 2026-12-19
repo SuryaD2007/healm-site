@@ -1,0 +1,122 @@
+---
+/**
+ * One mini-chart (homepage v4, Task 19): a small inline SVG of a feature's `chart` kind, drawn here from the fixed
+ * illustrative points in src/lib/mini-charts.ts. No chart library, no icon library, no emoji. What the Cuff tracks
+ * (CuffTracks.astro) shows one in each step, beside its icon, and says once that they are illustrations, not real
+ * data. Not a section: no data-home.
+ *
+ * The HTML is the chart's end state: every part as drawn, no inline style, so with no JavaScript and under Reduce
+ * Motion it is whole. Each part that moves carries data-chart-part, its index in miniChart(kind).parts; chartMotion()
+ * (src/lib/mini-charts.ts) sets its start and plays it through FrameLoop, transform and opacity only, when CuffTracks
+ * says its step has come in on the scroll.
+ *
+ * Colors are the app's chart tokens on paper: the ink, the second ink, the range band, the neutral dot and, for the
+ * Sick Warning line leaving its band, the flag color. Strokes keep the app's progress width (2 px) at any size.
+ */
+import type { ChartKind } from '@/lib/cuff-features';
+import { CHART_BOX, miniChart } from '@/lib/mini-charts';
+
+interface Props {
+  kind: ChartKind;
+  class?: string;
+}
+const { kind, class: className } = Astro.props;
+const chart = miniChart(kind);
+/** The index scripts move it by, or nothing for a part that holds still. */
+const moves = (i: number) => (chart.parts[i]!.motion.type === 'still' ? undefined : String(i));
+---
+<svg
+  class:list={['mini-chart', className]}
+  viewBox={`0 0 ${CHART_BOX.width} ${CHART_BOX.height}`}
+  width={CHART_BOX.width}
+  height={CHART_BOX.height}
+  role="img"
+  aria-label={chart.label}
+  focusable="false"
+  data-mini-chart={kind}
+>
+  {
+    chart.parts.map(({ shape, tone }, i) => {
+      const color = `mc-${tone}`;
+      if (shape.type === 'path') {
+        return <path d={shape.d} class:list={[shape.fill ? 'mc-solid' : 'mc-line', shape.dash && 'mc-dash', color]} data-chart-part={moves(i)} />;
+      }
+      if (shape.type === 'rect') {
+        return (
+          <rect
+            x={shape.x}
+            y={shape.y}
+            width={shape.width}
+            height={shape.height}
+            rx={shape.r}
+            class:list={[shape.outline ? 'mc-line' : 'mc-solid', color]}
+            data-chart-part={moves(i)}
+          />
+        );
+      }
+      if (shape.type === 'dot') return <circle cx={shape.cx} cy={shape.cy} r={shape.r} class:list={['mc-solid', color]} data-chart-part={moves(i)} />;
+      return (
+        <text x={shape.x} y={shape.y} class:list={['mc-solid', 'mc-text', 'tabular', color]} data-chart-part={moves(i)}>
+          {shape.text}
+        </text>
+      );
+    })
+  }
+</svg>
+
+<style>
+  /* 144 by 44 at 1:1 on a phone; whoever places it may scale it (the box keeps its shape). */
+  .mini-chart {
+    display: block;
+    flex: 0 1 auto;
+    width: 9rem;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    overflow: visible;
+  }
+  /* Scripts move a part with a matrix() in the chart's own units, from the box's top left. */
+  [data-chart-part] {
+    transform-box: view-box;
+    transform-origin: 0 0;
+  }
+  .mc-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--size-progress);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .mc-solid {
+    fill: currentColor;
+    stroke: none;
+  }
+  .mc-dash {
+    stroke-width: var(--size-hairline);
+    stroke-dasharray: var(--size-progress) var(--space-xxs);
+  }
+  .mc-text {
+    font-family: var(--font-display);
+    font-size: var(--type-secondary);
+  }
+  .mc-ink {
+    color: var(--ink);
+  }
+  .mc-soft {
+    color: var(--ink-soft);
+  }
+  .mc-band {
+    color: var(--range-band);
+  }
+  .mc-faint {
+    color: var(--dot-neutral);
+  }
+  /* Amber paints only the flag's marks (its line and dot), never chart text: it fails text contrast on white. */
+  .mc-flag.mc-line {
+    stroke: var(--signal);
+  }
+  .mc-flag.mc-solid:not(.mc-text) {
+    fill: var(--signal);
+  }
+</style>

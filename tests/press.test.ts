@@ -58,8 +58,9 @@ test('every source is linked over https and named', () => {
   }
 });
 
-test('the home page has the twelve approved questions', () => {
-  assert.equal(faqs.length, 12);
-  assert.equal(new Set(faqs.map((f) => f.q)).size, 12);
+// Homepage v4 (Task 11) asks nine questions, not v3's twelve; tests/support-faq.test.ts holds their words.
+test('the home page questions are each asked once and make no claim', () => {
+  assert.equal(faqs.length, 9);
+  assert.equal(new Set(faqs.map((f) => f.q)).size, faqs.length);
   for (const f of faqs) assert.doesNotMatch(f.a, /\b(diagnoses|cures|treats)\b/i, f.q);
 });

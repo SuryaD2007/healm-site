@@ -12,7 +12,7 @@ const VAGUE = new Set(['click here', 'here', 'read more', 'link']);
 function parse(html: string): { root: Node; ids: Map<string, Node> } {
   const body = html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/(<(script|style|template)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, '$1$3');
+    .replace(/(<(script|style|template)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, (_all, open: string, _tag, close: string) => open + close);
   const root: Node = { tag: '#root', attrs: new Map(), children: [], raw: '' };
   const ids = new Map<string, Node>();
   const stack: Node[] = [root];

@@ -1,0 +1,300 @@
+---
+/**
+ * Membership (homepage v4, Task 9; docs/superpowers/plans/2026-12-14-homepage-v4.md): Free, Plus, Pro and Max, then
+ * the usage window, Student Pro and the always-free safety line, and the waitlist as the only action. Words:
+ * docs/COPY.md ## Membership. tests/membership.test.ts holds the rules.
+ *
+ * Every price and figure comes from src/lib/pricing.ts, which reads vendor/healm/PRICING.md: the plans, the doctor
+ * review add-on, Student Pro, the 5 hour window and the 4 family profiles. None is typed here, and every price shows
+ * its own period ("a month", "a year"). Plus has no yearly price (PRICING.md: "not offered"), so it shows none.
+ *
+ * Honest choosing (pricing-page, laws-of-ux-and-psychology, ethical-design-and-dark-patterns):
+ *   - Four plans in the owner's order, each price in full where you read it: no toggle that hides one, no "save X%",
+ *     no struck-out anchor price.
+ *   - One focal point (Von Restorff): Pro, the owner's pick, marked by an ink edge and the words "Our pick" (shape and
+ *     word, never color alone), with its reason on the card: Healm's smartest model.
+ *   - "Everything in the plan before, and" bullets, so only what changes is read (Hick's law).
+ *   - One action, the waitlist. No buying, checkout, deposit, trial or guarantee; no countdown or scarcity.
+ *   - Doctor reviews are not launched: a data-future line labelled "coming later" (src/lib/future.ts). Video visits
+ *     have no price, so they are not here.
+ *
+ * Design (frontend-design, docs/design-direction-v4.md, a word-led section): the paper page; the title and lede at the
+ * leading edge; the plans as mist panels, stacked on a phone, two by two from 640 px and four across from 1100 px,
+ * where a subgrid lines up every name, price and list across the four. Instrument Serif for the names and prices
+ * (tabular figures), the system face for the rest; hairlines between a card's rows, as in the app's lists. Nothing
+ * moves by itself: the page's motion pass (Task 22, src/scripts/home-motion-pass.ts) fades and rises the head, each
+ * plan in turn and the foot once as they come into view (data-reveal). Prices never count up. Keep data-home on the
+ * root element.
+ */
+import { formatUsd, pricing } from '@/lib/pricing';
+
+interface Card {
+  key: 'free' | 'plus' | 'pro' | 'max';
+  name: string;
+  /** Who it's for, in one line. */
+  line: string;
+  monthlyCents: number;
+  /** Shown only for a plan sold by the year. */
+  yearlyCents?: number;
+  pick?: boolean;
+  features: string[];
+}
+
+const { free, plus, pro, max } = pricing.plans;
+
+const CARDS: Card[] = [
+  {
+    key: 'free',
+    name: 'Free',
+    line: 'For getting to know Healm.',
+    // Free costs nothing by the year either: one period is enough.
+    monthlyCents: free.monthlyCents,
+    features: ['Ask Healm about your sleep, skin and habits', 'A face, hair or body scan each week', 'Basic Apple Health trends', 'Try lab results once'],
+  },
+  {
+    key: 'plus',
+    name: 'Plus',
+    line: 'For checking in every day.',
+    monthlyCents: plus.monthlyCents,
+    yearlyCents: plus.yearlyCents,
+    features: ['Everything in Free, with much more usage', 'More scans each week', 'Full Apple Health trends', 'Lab results in plain words'],
+  },
+  {
+    key: 'pro',
+    name: 'Pro',
+    line: 'For going deeper.',
+    monthlyCents: pro.monthlyCents,
+    yearlyCents: pro.yearlyCents,
+    pick: true,
+    features: ['Everything in Plus, with more usage again', 'More scans each week', 'Healm’s smartest model, for deeper answers'],
+  },
+  {
+    key: 'max',
+    name: 'Max',
+    line: 'For you and your family.',
+    monthlyCents: max.monthlyCents,
+    yearlyCents: max.yearlyCents,
+    features: ['Everything in Pro, with the most usage', `Up to ${pricing.familyProfiles} family profiles`],
+  },
+];
+---
+<section id="membership" class="home-section ms" data-home="Membership" aria-labelledby="ms-title">
+  <div class="wrap">
+    <div class="ms-head">
+      <h2 id="ms-title" class="home-title" data-reveal>Choose how much Healm you want</h2>
+      <p class="home-lede" data-reveal>Healm is free while it’s in beta. When membership starts, you’ll see the price in the app before you pay for anything.</p>
+    </div>
+
+    <ul class="ms-plans" role="list" data-plans>
+      {
+        CARDS.map((c) => (
+          <li class:list={['ms-plan', { 'is-pick': c.pick }]} data-plan={c.key} data-reveal>
+            <div class="ms-plan-head">
+              <h3 class="ms-plan-name">{c.name}</h3>
+              {c.pick && <p class="ms-tag ms-pick" data-pick>Our pick</p>}
+            </div>
+            <p class="ms-plan-line">{c.line}</p>
+            <div class="ms-price tabular">
+              {/* The space is written out: the build drops whitespace that holds a line break. */}
+              <p class="ms-price-main">
+                <span class="ms-amount">{formatUsd(c.monthlyCents)}</span>{' '}
+                <span class="ms-per">a month</span>
+              </p>
+              {c.yearlyCents !== undefined && <p class="ms-price-alt">or {formatUsd(c.yearlyCents)} a year</p>}
+            </div>
+            <div class="ms-body">
+              <ul class="ms-features" role="list">
+                {c.features.map((f) => (
+                  <li>{f}</li>
+                ))}
+              </ul>
+              {c.key === 'max' && (
+                <p class="ms-future tabular" data-future>
+                  Doctor reviews: a {formatUsd(pricing.doctorReviewCents)} add-on per review, coming later.
+                </p>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="ms-foot" data-reveal>
+      <ul class="ms-notes tabular" role="list">
+        <li>
+          Usage refills every {pricing.usageWindowHours} hours, up to a weekly limit. Each plan holds more than the one before
+          it.
+        </li>
+        <li data-student>
+          <span class="ms-tag">Coming at launch</span>{' '}
+          Student Pro: Pro for students, at {formatUsd(pricing.student.monthlyCents)} a month.
+        </li>
+        <li>Emergency warnings and crisis help stay free on every plan.</li>
+      </ul>
+      <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ms-head { max-width: 34rem; }
+
+  /* ---- The plans ---- */
+  .ms-plans {
+    display: grid;
+    gap: var(--space-4);
+    margin: var(--space-7) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ms-plan {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--size-card-padding);
+    background: var(--mist);
+    /* Every card keeps a 1 px edge, so Pro's ink one doesn't shift its contents. */
+    border: 1px solid transparent;
+    border-radius: var(--radius-card);
+  }
+  .ms-plan.is-pick { border-color: var(--ink); }
+
+  .ms-plan-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+  }
+  .ms-plan-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--type-card-title);
+    line-height: 1.2;
+    letter-spacing: var(--type-display-tracking);
+  }
+  .ms-plan-line {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+  }
+
+  /* A label in plain sentence case: "Our pick", "Coming at launch" (the FAQ's "Coming later" has the same shape). */
+  .ms-tag {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-pill);
+    color: var(--ink-soft);
+    font-size: var(--type-caption);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .ms-pick {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  /* Prices are numbers: Instrument Serif, tabular, and they never count up. */
+  .ms-price p { margin: 0; }
+  .ms-price-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+  }
+  .ms-amount {
+    font-family: var(--font-display);
+    font-size: var(--type-metric-value);
+    line-height: 1;
+    letter-spacing: var(--tracking-display);
+  }
+  .ms-per {
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+  }
+  .ms-price .ms-price-alt {
+    margin-block-start: var(--space-2);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+  }
+
+  /* What each plan adds, in rows: hairlines carry the structure, as in the app's lists. */
+  .ms-features {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block-start: 1px solid var(--rule);
+  }
+  .ms-features li {
+    padding-block: var(--space-2);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+  }
+  .ms-features li + li { border-block-start: 1px solid var(--rule); }
+
+  /* Not launched: under Max's list, in the quieter ink, after a hairline. */
+  .ms-future {
+    margin: 0;
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--rule);
+    color: var(--ink-soft);
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+  }
+
+  /* ---- Below the plans ---- */
+  .ms-foot {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-5);
+    margin-block-start: var(--space-5);
+  }
+  .ms-notes {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 40rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--type-secondary);
+    line-height: 1.5;
+  }
+  .ms-notes .ms-tag {
+    margin-inline-end: var(--space-1);
+    vertical-align: 0.1em;
+  }
+
+  @media (min-width: 640px) {
+    .ms-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ms-plan { padding: var(--space-4); }
+  }
+  @media (min-width: 900px) {
+    .ms-plan-name {
+      font-size: var(--type-display);
+      line-height: var(--type-display-leading);
+    }
+  }
+  @media (min-width: 1100px) {
+    .ms-plans { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    /* Each card's four rows (name, line, price, and the list with Max's future line) share the row's tracks, so the
+       prices and lists start level across all four. */
+    @supports (grid-template-rows: subgrid) {
+      .ms-plans {
+        grid-template-rows: repeat(4, auto);
+        row-gap: 0;
+      }
+      .ms-plan {
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        row-gap: var(--space-3);
+      }
+    }
+  }
+</style>
