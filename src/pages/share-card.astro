@@ -9,15 +9,20 @@ import Base from '@/layouts/Base.astro';
 import ScanRing from '@/components/ScanRing.astro';
 import HealmMark from '@/components/HealmMark.astro';
 import poster from '@/assets/hero/poster-desktop.png';
+import { HERO_HEADLINE, HERO_LABEL } from '@/lib/home-hero';
+
+// The hero's words, set the hero's way (src/components/home/HomeHero.astro): one line per sentence. The label stays
+// with the headline because the doctor isn't launched (src/lib/future.ts), so the copy is a data-future block.
+const sentences = HERO_HEADLINE.split(/(?<=\.)\s+/);
 
 const head = await getImage({ src: poster, width: 1000, format: 'png' });
 ---
 <Base title="Healm share image" description="The image Healm's pages show when shared." noindex>
   <main id="main" class="share theme-dark">
-    <div class="share-copy">
+    <div class="share-copy" data-future>
       <p class="share-brand"><HealmMark size={30} /><span>Healm</span></p>
-      <h1 class="share-title">Turn your head.<br />Healm reads the rest.</h1>
-      <p class="share-line">An iPhone app that scans your skin, hair and body, and explains your day in one plain line.</p>
+      <h1 class="share-title">{sentences.map((s) => <span>{s}</span>)}</h1>
+      <p class="share-line">{HERO_LABEL}</p>
     </div>
     <div class="share-stage">
       <img src={head.src} alt="" width="500" height="500" decoding="async" />
@@ -28,9 +33,10 @@ const head = await getImage({ src: poster, width: 1000, format: 'png' });
 
 <style is:global>
   html:has(.share), html:has(.share) body { width: 1200px; height: 630px; overflow: hidden; }
-  .share { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: 1fr 560px; align-items: center; padding: 0 40px 0 80px; }
+  .share { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: minmax(0, 1fr) 560px; column-gap: 24px; align-items: center; padding: 0 40px 0 80px; }
   .share-brand { display: flex; align-items: center; gap: 14px; margin: 0 0 40px; font-family: var(--font-serif); font-size: 34px; line-height: 1; }
-  .share-title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 70px; line-height: 1.02; letter-spacing: var(--tracking-display); white-space: nowrap; }
+  .share-title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 58px; line-height: 1.06; letter-spacing: var(--tracking-display); text-wrap: balance; }
+  .share-title > span { display: block; }
   .share-line { margin: 28px 0 0; max-width: 26rem; color: var(--ink2); font-size: 21px; line-height: 1.45; }
   .share-stage { position: relative; width: 560px; height: 560px; }
   .share-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; }
