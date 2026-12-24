@@ -495,7 +495,8 @@ deposits, and we never ask for a card.
 
 **Do I need an Apple Watch?**
 No. Without one, Healm counts your steps from your iPhone, and Ask, scans, food, and guided sessions all work. With
-an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and gives you a number each morning.
+an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and, after about two weeks of wear, gives you a number
+each morning.
 
 **Is my data safe?**
 Your health file lives on your iPhone, protected by iOS file encryption and Healm's Face ID lock. It isn't synced to
