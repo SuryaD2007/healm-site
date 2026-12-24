@@ -28,10 +28,14 @@ export const FUTURE_FEATURES: RegExp[] = [
   new RegExp(`\\b${DOCTOR}s?\\s+in\\s+one\\s+tap\\b`, 'i'),
 ];
 
-/** The label a roadmap item (<li data-future>) carries. */
-const ITEM_LABEL = /coming next|later|coming soon|plans can change/i;
-/** The label any other data-future block (a <section>, a card, a line) carries. */
-const BLOCK_LABEL = /coming 2027|coming with the cuff in 2027|coming later|coming soon/i;
+/** The labels a roadmap item (<li data-future>) may carry, lower case. CLAUDE.md names them (tests/words.test.ts). */
+export const ITEM_LABELS: readonly string[] = ['coming next', 'later', 'coming soon', 'plans can change'];
+/** The labels any other data-future block (a <section>, a card, a line) may carry, lower case. */
+export const BLOCK_LABELS: readonly string[] = ['coming 2027', 'coming with the cuff in 2027', 'coming later', 'coming soon'];
+
+const anyOf = (labels: readonly string[]) => new RegExp(labels.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+const ITEM_LABEL = anyOf(ITEM_LABELS);
+const BLOCK_LABEL = anyOf(BLOCK_LABELS);
 
 // Elements with no closing tag.
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
