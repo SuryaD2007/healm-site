@@ -15,7 +15,7 @@
  * track). It plays only while at least half the phone is on screen in a visible tab, and has a pause button (the loop
  * is 10 s; WCAG 2.2.2 and the site ask for one past 5 s).
  *
- * The markup is the finished still: the poster, a full ring drawn at build time, and "Scan complete". That is what
+ * The markup is the finished still: the poster, a full ring drawn at build time, and "Scan done". That is what
  * a visitor sees with JavaScript off, before the video plays, and with Reduce Motion, where the ring is the app's
  * progress stroke, drawn full, nothing plays by itself, and the button offers play.
  *
@@ -53,7 +53,7 @@ export const RING_START_TICK = litTicks(TIMING.complete)[0]!;
 export interface RingFrame {
   /** The lit ticks, as indexes on the app's ring, in the order they lit (litTicks). */
   ticks: number[];
-  /** "Scan complete" shows. */
+  /** "Scan done" shows. */
   complete: boolean;
   /** The ring is fading out: the video has started over and the last loop's ring has not cleared yet. */
   fade: boolean;
