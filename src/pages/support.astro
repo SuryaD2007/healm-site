@@ -9,6 +9,7 @@ import SiteHeader from '@/components/SiteHeader.astro';
 import SiteFooter from '@/components/SiteFooter.astro';
 import { site } from '@/lib/site';
 import { url } from '@/lib/url';
+import { testFlightLink } from '@/lib/testflight';
 
 const questions = [
   {
@@ -67,8 +68,12 @@ const questions = [
     <h2>The beta</h2>
     <h3>How do I join?</h3>
     <p>
-      The beta runs through TestFlight, Apple’s free app for trying early builds. When the beta opens, its link
-      will be on the home page. Until then, you can <a href={`${url()}#waitlist`}>join the waitlist</a> there.
+      The beta runs through TestFlight, Apple’s free app for trying early builds. {testFlightLink ? (
+        <>The beta is open: <a href={testFlightLink} rel="noopener">join it on TestFlight</a>.</>
+      ) : (
+        <>When the beta opens, its link
+      will be on the home page. Until then, you can <a href={`${url()}#waitlist`}>join the waitlist</a> there.</>
+      )}
     </p>
     <h3>What is a beta build?</h3>
     <p>
