@@ -83,7 +83,7 @@ test("at each side's edges: empty as her head arrives, a first tick right after,
   });
 });
 
-test('all 60 are lit at TIMING.complete, then "Scan complete" until the loop', () => {
+test('all 60 are lit at TIMING.complete, then "Scan done" until the loop', () => {
   assert.deepEqual(ringAt(TIMING.complete), FULL);
   const before = ringAt(TIMING.complete - 0.001);
   assert.equal(before.complete, false, 'not complete a moment before');

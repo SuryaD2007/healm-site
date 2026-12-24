@@ -13,7 +13,7 @@
  * The ring is the app's 60 ticks (src/lib/scan.ts: tick 0 at 12 o'clock, 6 degrees apart, clockwise), 15 a side,
  * centered on 9, 12, 3 and 6 o'clock. It fills clockwise from the left: the left side while her head points left,
  * the top while it points up, then the right and the bottom, each side's ticks clockwise. All 60 are lit at 7 s,
- * then "Scan complete" holds until the video loops, which clears the ring. No side fills faster than 15 ticks a
+ * then "Scan done" holds until the video loops, which clears the ring. No side fills faster than 15 ticks a
  * second (the site's ring rule); a side her head holds for less than 1 s starts filling early by the difference.
  */
 
@@ -37,7 +37,7 @@ export interface FaceScanTiming {
   up: [number, number];
   right: [number, number];
   down: [number, number];
-  /** All 60 ticks lit, and "Scan complete" from here until the loop. */
+  /** All 60 ticks lit, and "Scan done" from here until the loop. */
   complete: number;
   /** The video's length: the ring clears as it starts over. */
   loop: number;

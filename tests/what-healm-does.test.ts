@@ -19,7 +19,7 @@ const read = (p: string) => (existsSync(root + p) ? readFileSync(root + p, 'utf8
  * The plan's cards, in its order. The plan says "six cards" but names five: "Skin, hair and food scans" is one card
  * (Task 7's last step, Task 21 and ruling 3 all call it "the scans card"); counting its commas gives six.
  */
-const CARDS = ['Ask Healm', 'Sick Warning', 'Sleep and stress', 'Skin, hair and food scans', 'Exam mode for students'];
+const CARDS = ['Ask Healm', 'Sick Warning', 'Your morning read', 'Skin, hair and food scans', 'Exam mode for students'];
 /**
  * Not in the app today, so data-future with a visible "coming" label. Sick Warning comes with the Cuff; Exam mode is
  * not in the app as far as this repo can tell (the worker could not read the app repo).
@@ -255,7 +255,7 @@ const concept = '<div class="phone" role="img" aria-label="Concept screen: a mor
 const good = sample(
   card(1, 'Ask Healm', real) +
     card(2, 'Sick Warning', `<p data-future-label>Coming 2027</p>${concept}`, ' data-future') +
-    card(3, 'Sleep and stress', real) +
+    card(3, 'Your morning read', real) +
     card(4, 'Skin, hair and food scans', `<div data-slot="face-scan"><div class="phone"><picture><img src="scan-screen.webp" alt=""></picture></div></div>`) +
     card(5, 'Exam mode for students', `<p data-future-label>Coming soon</p>${concept}`, ' data-future'),
 );
@@ -265,7 +265,7 @@ test('rules: a good sample passes them all', () => {
 });
 test('rules: catch swapped cards, a missing phone and a real screen for a future card', () => {
   assert.equal(orderProblems(good.replace('<h3>Ask Healm</h3>', '<h3>Ask</h3>')).length, 1);
-  const swapped = good.replace('<h3>Sick Warning</h3>', '<h3>@</h3>').replace('<h3>Sleep and stress</h3>', '<h3>Sick Warning</h3>').replace('<h3>@</h3>', '<h3>Sleep and stress</h3>');
+  const swapped = good.replace('<h3>Sick Warning</h3>', '<h3>@</h3>').replace('<h3>Your morning read</h3>', '<h3>Sick Warning</h3>').replace('<h3>@</h3>', '<h3>Your morning read</h3>');
   assert.equal(orderProblems(swapped).length, 1);
   assert.ok(phoneProblems(good.replace(real, '<p>x</p>')).some((p) => /Ask Healm: no phone/.test(p)));
   assert.ok(phoneProblems(good.replace(concept, real)).some((p) => /real app screen/.test(p)));
@@ -279,7 +279,7 @@ test('rules: catch a future card without data-future or its label, and a card in
 test('rules: catch a region without its role, name or slide labels, and buttons that are not 44 px buttons', () => {
   assert.ok(regionProblems(sample('', 'aria-roledescription="carousel"')).some((p) => /role="region"/.test(p)));
   assert.ok(regionProblems(good.replace('aria-label="What Healm does"', '')).some((p) => /no accessible name/.test(p)));
-  assert.ok(regionProblems(good.replace('aria-label="3 of 5: Sleep and stress"', 'aria-label="Sleep"')).length > 0);
+  assert.ok(regionProblems(good.replace('aria-label="3 of 5: Your morning read"', 'aria-label="Sleep"')).length > 0);
   assert.ok(buttonProblems(good.replace('class="btn-icon" data-carousel-next', 'class="chip" data-carousel-next')).some((p) => /next: not a .btn-icon/.test(p)));
   assert.ok(buttonProblems(good.replace('tabindex="0" ', '')).some((p) => /not focusable/.test(p)));
 });

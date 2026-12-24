@@ -4,11 +4,11 @@
  * <div data-slot="face-scan">). The app's face scan screen with its circle painted out (scan-screen-clear.png), the
  * AI-generated face video (Task 20, public/media/ai-face-scan.{webm,mp4}) in the circle, and the app's ring drawn in
  * code round it (ScanRing), filling clockwise from the left as the head turns left, up, right and down. At 7 s the ring
- * closes, pulses once and the app's line says "Scan complete" until the video loops. src/scripts/face-scan-demo.ts
+ * closes, pulses once and the app's line says "Scan done" until the video loops. src/scripts/face-scan-demo.ts
  * runs it, synced to the video's own time; tests/face-scan-demo.test.ts holds the rules.
  *
  * The markup is the finished still: the poster (the video's first frame), a full ring of 60 lit ticks drawn here at
- * build time, "Scan complete", and the label. That is what JavaScript off shows, and what shows until the video plays.
+ * build time, "Scan done", and the label. That is what JavaScript off shows, and what shows until the video plays.
  * Reduce Motion keeps it, with the ring as the app's progress stroke and a play button. The video waits for the card
  * to near the view: preload="none" and its sources' files in data-src, so none of its video loads with the page. Its
  * poster attribute is the picture's own JPEG fallback (main's tests/video-tags.test.ts: every video has a poster).
@@ -68,7 +68,7 @@ const ticks = Array.from({ length: RING.ticks }, (_, i) => i * RING.degreesPerTi
 <healm-face-scan class="fs" data-complete>
   <PhoneFrame
     class="fs-phone"
-    label="Healm’s face scan screen, shown with an AI-generated face for demo. As the face turns left, up, right and down, the ring of ticks around the camera circle fills in, then the screen says “Scan complete.”"
+    label="Healm’s face scan screen, shown with an AI-generated face for demo. As the face turns left, up, right and down, the ring of ticks around the camera circle fills in, then the ring finishes with a checkmark."
   >
     <ScreenPicture src={screen} sizes={sizes} maxWidth={maxWidth} />
     <div class="fs-screen">
@@ -98,7 +98,7 @@ const ticks = Array.from({ length: RING.ticks }, (_, i) => i * RING.degreesPerTi
       </div>
       <p class="fs-line">
         <span class="fs-move">Move your head slowly in a circle.</span>
-        <span class="fs-done">Scan complete</span>
+        <span class="fs-done">Scan done</span>
       </p>
     </div>
   </PhoneFrame>
@@ -178,7 +178,7 @@ const ticks = Array.from({ length: RING.ticks }, (_, i) => i * RING.degreesPerTi
   .fs[data-playing] .fs-video { opacity: 1; }
 
   /* The app's line under the circle, redrawn over its own: a band of the camera's ground covers the baked line (the
-     screen's ground is #121416, the token #121415), so it can say "Scan complete". White, the system face, its cap
+     screen's ground is #121416, the token #121415), so it can say "Scan done". White, the system face, its cap
      height 3.8% of the screen's width, centered 74.6% down, as the screenshot has it. */
   .fs-line {
     position: absolute;

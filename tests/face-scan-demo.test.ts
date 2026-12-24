@@ -3,10 +3,10 @@
 // video (Task 20: public/media/ai-face-scan.{webm,mp4}) and the app's ring drawn in code (ScanRing) into the scans
 // card's phone, and src/scripts/face-scan-demo.ts runs it:
 //   - the ring follows the video's own time (requestVideoFrameCallback, else currentTime in the FrameLoop), through
-//     Task 20's ringAt and litTicks, never a timer of its own; "Scan complete" from TIMING.complete to the loop;
+//     Task 20's ringAt and litTicks, never a timer of its own; "Scan done" from TIMING.complete to the loop;
 //   - the video is fetched only as the card nears the view, and plays only while it is in view in a visible tab;
 //   - a pause button (the loop is 10 s; the site asks for one on any loop past 5 s);
-//   - Reduce Motion and JavaScript off: the finished still (the poster, the ring full, "Scan complete"); Reduce Motion
+//   - Reduce Motion and JavaScript off: the finished still (the poster, the ring full, "Scan done"); Reduce Motion
 //     adds a play button and never plays by itself;
 //   - the built homepage counts as showing the AI face, so the words check needs its label "AI-generated face for
 //     demo" (scripts/check-words.mjs fails without it).
@@ -212,12 +212,12 @@ test('a play cut short by a pause (AbortError) is not the visitor pausing', asyn
 // ---------------------------------------------------------------------------------------------------------------
 // Reduce Motion.
 // ---------------------------------------------------------------------------------------------------------------
-test('Reduce Motion: the poster with the ring full and "Scan complete", a play button, and no video by itself', async () => {
+test('Reduce Motion: the poster with the ring full and "Scan done", a play button, and no video by itself', async () => {
   const { c, calls, log } = await setup({ reduced: true });
   const f = lastFrame(log);
   assert.ok(f, 'the ring is drawn at once');
   assert.equal(f.ticks.length, 60, 'the ring is full');
-  assert.equal(f.complete, true, '"Scan complete" shows');
+  assert.equal(f.complete, true, '"Scan done" shows');
   assert.equal(f.pulse, false, 'nothing moves');
   assert.equal(lastButton(log), 'play', 'a play button');
   c.setNear(true);
@@ -243,7 +243,7 @@ test('Reduce Motion, played by the visitor: the ring follows the video (as the p
 // ---------------------------------------------------------------------------------------------------------------
 // The ring, synced to the video's own time.
 // ---------------------------------------------------------------------------------------------------------------
-test('the ring is ringAt and litTicks of the video time, frame by frame; "Scan complete" from 7 s to the loop', async () => {
+test('the ring is ringAt and litTicks of the video time, frame by frame; "Scan done" from 7 s to the loop', async () => {
   const { c, log } = await setup();
   c.setInView(true);
   c.frame(3); // not live yet: the still holds until the video plays
@@ -256,7 +256,7 @@ test('the ring is ringAt and litTicks of the video time, frame by frame; "Scan c
     const f = lastFrame(log)!;
     assert.deepEqual(f.ticks, litTicks(t), `ticks at ${t.toFixed(3)} s`);
     assert.equal(f.complete, ringAt(t).complete, `complete at ${t.toFixed(3)} s`);
-    assert.equal(f.complete, t >= TIMING.complete, `"Scan complete" at ${t.toFixed(3)} s`);
+    assert.equal(f.complete, t >= TIMING.complete, `"Scan done" at ${t.toFixed(3)} s`);
   }
 });
 
@@ -272,7 +272,7 @@ test('the loop clears the ring as the video restarts: it fades out, resets once,
   const second = log.frames.slice(start);
   const first = second[0]!;
   assert.equal(first.fade, true, 'the ring fades out as the video starts over');
-  assert.equal(first.complete, false, '"Scan complete" gives way to the instruction');
+  assert.equal(first.complete, false, '"Scan done" gives way to the instruction');
   assert.equal(second.filter((f) => f.reset).length, 1, 'one reset a loop');
   const resetAt = FRAMES[second.findIndex((f) => f.reset)]!;
   assert.ok(resetAt >= CLEAR_SECONDS && resetAt <= TIMING.left[0], `reset at ${resetAt} s`);
@@ -484,7 +484,7 @@ test('FaceScanDemo: with JavaScript off, and under Reduce Motion, it starts as t
   const [rootTag] = tagsOf(html, 'healm-face-scan');
   assert.ok(rootTag, 'the root is <healm-face-scan>');
   assert.notEqual(attr(rootTag, 'data-complete'), undefined, 'it starts complete');
-  assert.match(html, />\s*Scan complete\s*</, '"Scan complete" is in the markup');
+  assert.match(html, />\s*Scan done\s*</, '"Scan done" is in the markup');
   const ring = between(html, /<ScanRing\b/, '</ScanRing>');
   const still = tagsOf(ring, 'svg').find((t) => /fs-static-ring/.test(attr(t, 'class') ?? ''));
   assert.ok(still, 'a full ring drawn at build time, for no JavaScript');
@@ -518,7 +518,7 @@ const sample = (label = AI_LABEL) => `<!doctype html><html><body><main id="main"
   <div class="phone" role="img" aria-label="Healm’s face scan screen, with an AI-generated face for demo."><div class="phone-screen">
   <p class="fs-ai">${label}</p><video muted loop playsinline preload="none" aria-hidden="true">
   <source data-src="/healm-site/media/ai-face-scan.webm" type="video/webm"><source data-src="/healm-site/media/ai-face-scan.mp4" type="video/mp4">
-  </video><p class="fs-line"><span>Move your head slowly in a circle.</span><span>Scan complete</span></p></div></div>
+  </video><p class="fs-line"><span>Move your head slowly in a circle.</span><span>Scan done</span></p></div></div>
   </healm-face-scan></main></body></html>`;
 
 test('words: a page with the demo counts as showing the AI face, and passes only with the label', () => {
@@ -593,13 +593,13 @@ test('built: a visitor who never scrolls to it downloads none of its video', () 
   for (const img of tagsOf(builtDemo, 'img')) assert.equal(attr(img, 'loading'), 'lazy', 'the screen and the poster load lazily');
 });
 
-test('built: JavaScript off shows the poster, the full ring, "Scan complete" and the label; the button waits', () => {
+test('built: JavaScript off shows the poster, the full ring, "Scan done" and the label; the button waits', () => {
   needBuild();
   const still = between(builtDemo, /<svg\b[^>]*fs-static-ring/, '</svg>');
   assert.equal(tagsOf(still, 'rect').length, 60, 'the full ring: 60 ticks');
   assert.match(builtDemo, /ai-face-scan-poster\.[\w-]+\.(?:avif|webp|jpg|png)/, 'the poster');
   const words = extractPage(builtDemo);
-  assert.ok(words.text.includes('Scan complete'));
+  assert.ok(words.text.includes('Scan done'));
   assert.ok(words.text.includes(AI_LABEL));
   const [button] = tagsOf(builtDemo, 'button');
   assert.ok(button, 'the pause button');
