@@ -130,7 +130,7 @@ export function faqItems(prices: FaqPricing | null): Faq[] {
       q: 'Do I need an Apple Watch?',
       parts: [
         {
-          text: 'No. Without one, Healm counts your steps from your iPhone, and Ask, scans, food, and guided sessions all work. With an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and gives you a number each morning.',
+          text: 'No. Without one, Healm counts your steps from your iPhone, and Ask, scans, food, and guided sessions all work. With an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and, after about two weeks of wear, gives you a number each morning.',
         },
       ],
     },
