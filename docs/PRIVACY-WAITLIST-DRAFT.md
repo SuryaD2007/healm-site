@@ -1,6 +1,9 @@
 # Draft: privacy wording for the website waitlist
 
-Status: a draft for the owner to approve. Nothing in `src/` has changed.
+Status: section 2 (2.1 to 2.7) was applied to `src/content/legal/privacy.html` on December 23, 2026 (task
+t-1223-1911-fc6f), dated that day, without the conditional log change in 2.5 or the Apple wording in question 10.
+The owner approves the wording before any push. Section 3 (the app repo) and the questions in section 4 are still
+open.
 
 ## 1. The problem
 
