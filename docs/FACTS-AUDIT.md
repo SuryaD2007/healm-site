@@ -107,7 +107,7 @@ Fixed on December 23, 2026 (task t-1223-1911-aba2): C1 and C2 now use the sugges
 | Z2 | "If you are thinking about harming yourself, call or text 988, the Suicide and Crisis Lifeline." | src/components/SiteFooter.astro:25 | Confirmed | `Healm/Core/Design/HealmCopy.swift:25-31`. | n/a |
 | Z3 | "We’ll email you when Healm is on the App Store." and "We’ll email you when Healm is on the App Store." (done state) | src/components/WaitlistForm.astro:43 and :54 | Can't tell from code | A future email; same as F33. | n/a |
 | Z4 | "You’re on the list." | src/components/WaitlistForm.astro:53 | Can't tell from code | It depends on the `web-waitlist` function, which is not in the export (only its table, `supabase/migrations/20261127232049_web_waitlist.sql:1-18`). `src/lib/site.ts:24` still holds a placeholder address. | n/a |
-| Z5 | "The waitlist opens soon. Until then, email gethealm@gmail.com and you’re on it." | src/lib/waitlist.ts:32 (shown while the address is a placeholder) | Can't tell from code | A promise about the owner's inbox, not the app. | n/a |
+| Z5 | "The waitlist opens soon. Until then, email gethealm@gmail.com and you’re on it." | src/lib/waitlist-form.ts:34 (shown while the address is a placeholder) | Can't tell from code | A promise about the owner's inbox, not the app. | n/a |
 | Z6 | `site.ts` links: `appStoreId` and `testFlightUrl` | src/lib/site.ts:12, :18 | Confirmed | Both are null, so the site makes no App Store or TestFlight download claim today. Nothing in `site.ts` describes the app. | n/a |
 
 ### Homepage v4 (`foreman/homepage-v4` at 1f74b56)
