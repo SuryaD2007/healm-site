@@ -1,8 +1,8 @@
 /**
  * <healm-waitlist>: posts {email, source: "web", website} to the web-waitlist endpoint and shows what
- * happened (the HTTP status and the JSON reply, through replyOutcome). A request that runs past
- * WAITLIST_TIMEOUT_MS is cut off and, like a network failure, says to check the connection. Errors say what to do next, sit right under the field, and move focus to it. Success swaps
- * the form for a small ring that fills and checks, and moves focus to the confirmation. Under Reduce Motion
+ * happened (the HTTP status and the JSON reply, through replyOutcome, loaded on submit). A request that runs
+ * past WAITLIST_TIMEOUT_MS is cut off and, like a network failure, says to check the connection. Errors say what
+ * to do next, sit right under the field, and move focus to it. Success swaps the form for a small ring that fills and checks, and moves focus to the confirmation. Under Reduce Motion
  * the ring shows full and checked at once.
  */
 import { prefersReducedMotion } from '@/lib/motion';
@@ -13,9 +13,8 @@ import {
   emailLooksRight,
   emailProblem,
   notReadyMessage,
-  replyOutcome,
   requestBody,
-} from '@/lib/waitlist';
+} from '@/lib/waitlist-form';
 
 class HealmWaitlist extends HTMLElement {
   private sending = false;
@@ -65,6 +64,8 @@ class HealmWaitlist extends HTMLElement {
         body: requestBody(email, website),
         signal: controller.signal,
       });
+      // The reply rules load only now, to keep them out of the home page's first-load JavaScript.
+      const { replyOutcome } = await import('@/lib/waitlist-reply');
       const outcome = replyOutcome(res.status, await res.json().catch(() => null));
       if ('done' in outcome) this.showDone();
       else this.showError(outcome.message, outcome.aboutField);

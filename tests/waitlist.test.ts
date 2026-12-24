@@ -133,6 +133,9 @@ test('the form script uses the shared time limit and passes the status', () => {
   assert.match(script, /setTimeout\(\(\) => controller\.abort\(\), WAITLIST_TIMEOUT_MS\)/);
   assert.doesNotMatch(script, /\bTIMEOUT_MS\s*=/);
   assert.match(script, /replyOutcome\(res\.status, /);
+  // The reply rules load on submit, to keep the home page's first-load JavaScript inside its budget.
+  assert.match(script, /await import\('@\/lib\/waitlist-reply'\)/);
+  assert.doesNotMatch(script, /from '@\/lib\/waitlist(-reply)?'/);
   assert.match(script, /catch \{[\s\S]*?showError\(OFFLINE_MESSAGE, false\)/);
   assert.match(script, /finally \{[\s\S]*?window\.clearTimeout\(timer\);[\s\S]*?this\.setSending\(false\);/);
 });
