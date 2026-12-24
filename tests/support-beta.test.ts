@@ -1,8 +1,9 @@
-// The support page's beta section: it is there, writes to the site's contact address, and carries no
-// TestFlight link of its own (the beta link is set elsewhere). The built page is checked too when it exists.
+// The support page's beta section: it is there, writes to the site's contact address, and types no
+// TestFlight URL: it shows testFlightLink once site.testFlightUrl is set. The built page is checked too when it exists.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { pickTestFlightLink } from '../src/lib/testflight.ts';
 
 const source = readFileSync(new URL('../src/pages/support.astro', import.meta.url), 'utf8');
 const built = new URL('../dist/support.html', import.meta.url);
@@ -30,12 +31,29 @@ test('the beta section uses the site contact, not a typed address', () => {
   assert.doesNotMatch(section, /[\w.+-]+@[\w-]+\.\w+/);
 });
 
-test('support page has no TestFlight link', () => {
+test('support page types no TestFlight URL and uses testFlightLink', () => {
   assert.doesNotMatch(source, testflightLink);
+  assert.match(source, /import \{ testFlightLink \} from '@\/lib\/testflight'/);
+  const section = betaSection(source);
+  assert.ok(section.includes('href={testFlightLink}'), 'no link built from testFlightLink');
+  assert.ok(section.includes('When the beta opens, its link'), 'lost the null-state sentence');
+});
+
+const valid = 'https://testflight.apple.com/join/AbCd1234';
+test('beta link: null when testFlightUrl is null or invalid', () => {
+  assert.equal(pickTestFlightLink(null, null), null);
+  assert.equal(pickTestFlightLink('https://testflight.apple.com/join/x', null), null);
+});
+test('beta link: the URL when set, valid and no App Store link', () => {
+  assert.equal(pickTestFlightLink(valid, null), valid);
+});
+test('beta link: null once the App Store link exists', () => {
+  assert.equal(pickTestFlightLink(valid, 'https://apps.apple.com/app/id123456789'), null);
 });
 
 test('built support page has the beta section and no TestFlight link', { skip: !existsSync(built) && 'not built' }, () => {
   const page = readFileSync(built, 'utf8');
   assert.match(page, heading);
   assert.doesNotMatch(page, testflightLink);
+  assert.match(page.replace(/\s+/g, ' '), /When the beta opens, its link will be on the home page\./);
 });
