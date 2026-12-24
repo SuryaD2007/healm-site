@@ -11,6 +11,9 @@ endpoint: `https://<project-ref>.supabase.co/functions/v1/web-waitlist`. Never p
 `waitlistReady` (a separate export of site.ts) turns true by itself once the placeholder text is gone; do not
 edit it.
 
+**Signal that it took effect:** while the placeholder is there, `npm run build && node scripts/check-dist.mjs`
+prints a warning that the waitlist URL is still the placeholder. After the switch and a rebuild, that warning is gone.
+
 **Tests to check:** `tests/waitlist.test.ts` follows the URL by itself (its last test only asserts the off state
 while the placeholder is there), so it should need no change. If any other test fails because it expected the
 placeholder, update it in the same commit.
@@ -23,6 +26,11 @@ and a code, no query, hash or trailing slash). It is ignored once `site.appStore
 
 **Tests to update:** `tests/testflight.test.ts` has the test "the link is off today", which asserts the link is
 null. Change it in the same commit to expect the new link.
+
+`tests/support-beta.test.ts` has the test "built support page has the beta section and no TestFlight link". After
+the switch and a rebuild, the support page (src/pages/support.astro) shows the TestFlight join link and "The beta
+is open: join it on TestFlight" instead of "When the beta opens, its link will be on the home page.", so this test
+fails in `npm test`. Change it in the same commit to expect the join link and the "The beta is open" sentence.
 
 ## Checks for either switch
 
