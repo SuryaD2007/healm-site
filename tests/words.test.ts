@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { BLOCK_LABELS, ITEM_LABELS } from '../src/lib/future.ts';
 import { AI_LABEL, checkPage, decodeEntities, extractPage, findCompetitors, type RuleId } from '../src/lib/words.ts';
 
 const check = (html: string, file = 'page.html') => checkPage(file, extractPage(html));
@@ -307,4 +308,50 @@ test('CLAUDE.md Words section states the December 12 rules, with prices as of De
   for (const [phrase, rule] of phrases) {
     assert.ok(words.includes(phrase), `CLAUDE.md Words section is missing ${rule}: "${phrase}"`);
   }
+});
+
+// The labels CLAUDE.md tells workers to use for unlaunched features must be the ones the future check accepts
+// (src/lib/future.ts). A passage's labels are its double-quoted strings.
+const quotedLabels = (passage: string) => [...passage.matchAll(/"([^"]+)"/g)].map((m) => m[1]!.toLowerCase());
+
+/** Problems with the labels a CLAUDE.md passage names: labels the check accepts but it lacks, and labels the check refuses. */
+function labelProblems(passage: string, name: string): string[] {
+  const named = new Set(quotedLabels(passage));
+  const accepted = new Set([...ITEM_LABELS, ...BLOCK_LABELS]);
+  const problems: string[] = [];
+  for (const label of accepted) if (!named.has(label)) problems.push(`${name} does not name the label "${label}"`);
+  // "Coming next" and "Later" are roadmap labels, so they are in ITEM_LABELS already.
+  for (const label of named) if (!accepted.has(label)) problems.push(`${name} names "${label}", which src/lib/future.ts does not accept`);
+  return problems;
+}
+
+/** The "Describe only what exists" rule: its bullet, up to the next bullet or heading. */
+const existsRule = (claude: string) => {
+  const from = claude.indexOf('- **Describe only what exists.**');
+  assert.ok(from >= 0, 'CLAUDE.md must have the "Describe only what exists" rule');
+  const rest = claude.slice(from + 1);
+  const next = rest.search(/\n(?:- |#|\n)/);
+  return rest.slice(0, next < 0 ? undefined : next);
+};
+
+/** The never-do line about the Cuff, doctor booking, video visits and home visits. */
+const neverLine = (claude: string) => {
+  const line = claude.split('\n').find((l) => l.startsWith('- Never describe the Cuff, doctor booking, video visits or home visits'));
+  assert.ok(line, 'CLAUDE.md must have the never-do line about the Cuff, doctor booking, video visits and home visits');
+  return line;
+};
+
+test('CLAUDE.md names exactly the labels the future check accepts', () => {
+  const claude = readFileSync(fileURLToPath(new URL('../CLAUDE.md', import.meta.url)), 'utf8');
+  assert.deepEqual(labelProblems(existsRule(claude), 'the "Describe only what exists" rule'), []);
+  assert.deepEqual(labelProblems(neverLine(claude), 'the never-do line about unlaunched features'), []);
+});
+
+test('the label check fails a passage that misses a label or names one the check refuses', () => {
+  const complete = [...ITEM_LABELS, ...BLOCK_LABELS].map((l) => `"${l[0]!.toUpperCase()}${l.slice(1)}"`).join(', ');
+  assert.deepEqual(labelProblems(`Labels: ${complete}.`, 'passage'), []);
+  const missing = `Labels: ${complete.replace('"Coming later"', '')}.`;
+  assert.deepEqual(labelProblems(missing, 'passage'), ['passage does not name the label "coming later"']);
+  const invented = labelProblems(`Labels: ${complete}, "Coming eventually".`, 'passage');
+  assert.deepEqual(invented, ['passage names "coming eventually", which src/lib/future.ts does not accept']);
 });

@@ -177,8 +177,10 @@ Swift file it came from. Change the app first, then the tokens.
   reader's. Never say "you're sick". Healm gives information, not diagnosis or treatment, and never talks anyone
   out of the ER: emergencies mean call 911.
 - **Describe only what exists.** The Healm Cuff, booking a doctor, video visits and home visits are not launched.
-  They may appear only as future items on the roadmap ("Coming next" or "Later"), never as something you can do
-  today.
+  They appear only inside an element marked `data-future` that carries a label `src/lib/future.ts` accepts, and
+  never as something you can do today. Roadmap list items (`<li data-future>`): "Coming next", "Later",
+  "Coming soon", "Plans can change". Any other `data-future` block: "Coming 2027", "Coming with the Cuff in 2027",
+  "Coming later", "Coming soon".
 
 ## Skills
 
@@ -287,4 +289,4 @@ conflicts, so where a skill says otherwise:
 - Never type a price: every price on the site comes from `src/lib/pricing.ts` (`vendor/healm/PRICING.md`). Video
   visits have no price: never write one. Waitlist only: no deposits, no checkout.
 - Never say "abnormal", "you have X" or "you're sick", and never talk anyone out of the ER: emergencies mean call 911.
-- Never describe the Cuff, doctor booking, video visits or home visits as available today; only as "Coming next" or "Later".
+- Never describe the Cuff, doctor booking, video visits or home visits as available today; only inside a `data-future` element with a label `src/lib/future.ts` accepts: "Coming next", "Later", "Coming soon", "Plans can change" (roadmap `<li>`), or "Coming 2027", "Coming with the Cuff in 2027", "Coming later", "Coming soon" (any other block).
