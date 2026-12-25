@@ -22,6 +22,15 @@ export const site = {
    * A placeholder until the owner sends the real URL; while it is, the form says to email instead.
    */
   waitlistUrl: 'https://REPLACE-WITH-PROJECT-REF.supabase.co/functions/v1/web-waitlist',
+  /**
+   * When the live waitlist count may show (src/lib/waitlist-count.ts, countToShow). The owner sets these: the
+   * smallest count worth showing, and the step it is rounded down to (a whole number, 1 or more). While either is
+   * null the count never shows.
+   */
+  waitlistCount: {
+    minToShow: null as number | null,
+    roundTo: null as number | null,
+  },
   socials: [
     { name: 'TikTok', handle: '@healm.health', url: 'https://www.tiktok.com/@healm.health' },
     { name: 'Instagram', handle: '@healm.health', url: 'https://www.instagram.com/healm.health/' },
