@@ -7,11 +7,16 @@
  */
 import ScanRing from '@/components/ScanRing.astro';
 import { site, waitlistReady } from '@/lib/site';
+import { countLineOn } from '@/lib/waitlist-count-show';
 
 interface Props {
   id?: string;
 }
 const { id = 'waitlist' } = Astro.props;
+// The live count (src/lib/waitlist-count-show.ts) shows only when the owner has set both site.waitlistCount numbers
+// and the live waitlist URL. Otherwise the element carries no settings and the script fetches nothing.
+const { minToShow, roundTo } = site.waitlistCount;
+const countOn = countLineOn(waitlistReady, site.waitlistCount);
 ---
 <healm-waitlist class="waitlist" data-url={site.waitlistUrl} data-ready={waitlistReady ? 'true' : 'false'} data-email={site.email}>
   <form class="waitlist-form" novalidate data-form>
@@ -45,6 +50,12 @@ const { id = 'waitlist' } = Astro.props;
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></svg>
       <span data-error-text></span>
     </p>
+    <p
+      class="waitlist-count"
+      data-waitlist-count-min={countOn ? String(minToShow) : undefined}
+      data-waitlist-count-round={countOn ? String(roundTo) : undefined}
+      hidden
+    ></p>
   </form>
 
   <div class="waitlist-done" data-done hidden>
@@ -75,6 +86,8 @@ const { id = 'waitlist' } = Astro.props;
   }
   .waitlist-error[hidden] { display: none; }
   .waitlist-error svg { flex: none; color: var(--signal); }
+  .waitlist-count { margin: var(--space-sm) 0 0; color: var(--ink2); font-size: var(--type-caption); font-variant-numeric: tabular-nums; }
+  .waitlist-count[hidden] { display: none; }
   .waitlist-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   .waitlist-done { display: flex; align-items: center; gap: var(--space-lg); }
   .waitlist-done[hidden] { display: none; }

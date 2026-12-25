@@ -3,8 +3,9 @@
  * {ok: true, count: N} (Cache-Control public, max-age 300); POST (the form) is unchanged. Only that one number is
  * read: no email or other personal data is sent or received.
  *
- * Nothing imports this yet, and nothing shows the count: countToShow stays null until the owner sets
- * site.waitlistCount (src/lib/site.ts). tests/waitlist-count.test.ts checks it.
+ * The waitlist form's script loads this lazily (with src/lib/waitlist-count-show.ts) only when the live URL and
+ * both site.waitlistCount numbers (src/lib/site.ts) are set; until the owner sets them nothing is fetched or shown.
+ * tests/waitlist-count.test.ts checks it.
  */
 import { site } from './site.ts';
 

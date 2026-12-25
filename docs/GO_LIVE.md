@@ -42,8 +42,12 @@ returns null and no count shows.
 - `roundTo`: the count shown is rounded down to a multiple of this number.
 
 The count is read from the live waitlist, so it only works after the live `site.waitlistUrl` is set (step 1).
+Once both hold, the waitlist form shows one line under it ("1,200 people have joined the waitlist.", docs/COPY.md)
+after the page loads; if the count can't be read, the line stays hidden. Turning it on adds about 0.1 KB gzip to
+the home page's first-load JavaScript, which is at its budget today, so run `npm run build && node
+scripts/check-bundle.mjs` and make room if it fails.
 
-**Tests to check:** `tests/waitlist-count.test.ts` and `tests/go-live-doc.test.ts`.
+**Tests to check:** `tests/waitlist-count.test.ts`, `tests/waitlist-count-show.test.ts` and `tests/go-live-doc.test.ts`.
 
 **Turn it back off:** set either value back to `null` and rebuild (`npm run build`).
 
