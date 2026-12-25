@@ -30,7 +30,10 @@ test('shouldShowCount: nothing below minToShow or without a count', () => {
 
 test('shouldShowCount: the count rounded down otherwise', () => {
   assert.equal(shouldShowCount(true, SET, 1234), 1200);
-  assert.equal(shouldShowCount(true, SET, 50), 0);
+  // Never "0 people": a count that rounds down to 0 does not show.
+  assert.equal(shouldShowCount(true, SET, 50), null);
+  assert.equal(shouldShowCount(true, SET, 99), null);
+  assert.equal(shouldShowCount(true, SET, 100), 100);
   assert.equal(shouldShowCount(true, { minToShow: 1000, roundTo: 1000 }, 12999), 12000);
 });
 
@@ -117,6 +120,12 @@ test('fillCount: a reply below the minimum or a failed fetch leaves the line hid
     await fillCount(few as unknown as HTMLElement, true, url);
     assert.equal(few.hidden, true);
     assert.equal(few.textContent, '');
+
+    globalThis.fetch = (async () => new Response(JSON.stringify({ ok: true, count: 60 }), { status: 200 })) as typeof fetch;
+    const roundsToZero = make();
+    await fillCount(roundsToZero as unknown as HTMLElement, true, url);
+    assert.equal(roundsToZero.hidden, true, 'never "0 people have joined the waitlist."');
+    assert.equal(roundsToZero.textContent, '');
 
     globalThis.fetch = (async () => { throw new TypeError('offline'); }) as typeof fetch;
     const failed = make();

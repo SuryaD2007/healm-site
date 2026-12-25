@@ -41,6 +41,8 @@ returns null and no count shows.
 - `minToShow`: no count shows below this number.
 - `roundTo`: the count shown is rounded down to a multiple of this number.
 
+A count that rounds down to 0 (for example 60 with `roundTo` 100) never shows, so the line never says "0 people".
+
 The count is read from the live waitlist, so it only works after the live `site.waitlistUrl` is set (step 1).
 Once both hold, the waitlist form shows one line under it ("1,200 people have joined the waitlist.", docs/COPY.md)
 after the page loads; if the count can't be read, the line stays hidden. Turning it on adds about 0.1 KB gzip to

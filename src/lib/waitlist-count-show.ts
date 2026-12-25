@@ -20,7 +20,9 @@ export function countLineOn(ready: boolean, settings: CountSettings): boolean {
  */
 export function shouldShowCount(ready: boolean, settings: CountSettings, count: number | null): number | null {
   if (!countLineOn(ready, settings)) return null;
-  return countToShow(count, settings);
+  // A count that rounds down to 0 (minToShow below roundTo) would say "0 people" while people have joined: never shown.
+  const n = countToShow(count, settings);
+  return n === null || n < 1 ? null : n;
 }
 
 /** The line under the form, with the count rounded down by countToShow. Listed in docs/COPY.md ("Count line"). */
