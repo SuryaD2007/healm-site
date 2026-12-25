@@ -32,6 +32,21 @@ the switch and a rebuild, the support page (src/pages/support.astro) shows the T
 is open: join it on TestFlight" instead of "When the beta opens, its link will be on the home page.", so this test
 fails in `npm test`. Change it in the same commit to expect the join link and the "The beta is open" sentence.
 
+## The waitlist count (optional)
+
+**Change:** the two values under `site.waitlistCount` in `src/lib/site.ts`, both `null` today and set by the
+owner. The count stays hidden until both are set: while either is `null`, `countToShow` (src/lib/waitlist-count.ts)
+returns null and no count shows.
+
+- `minToShow`: no count shows below this number.
+- `roundTo`: the count shown is rounded down to a multiple of this number.
+
+The count is read from the live waitlist, so it only works after the live `site.waitlistUrl` is set (step 1).
+
+**Tests to check:** `tests/waitlist-count.test.ts` and `tests/go-live-doc.test.ts`.
+
+**Turn it back off:** set either value back to `null` and rebuild (`npm run build`).
+
 ## Checks for either switch
 
 1. `npm test` (it builds first when needed and ends with the after-build check, scripts/check-cuff-images.mjs).
