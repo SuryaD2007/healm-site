@@ -628,3 +628,26 @@ Press questions: gethealm@gmail.com
 Founder: Surya, a UT Austin student building Healm solo.
 
 Use the icon and logo as they are. Please don't recolor, stretch, or redraw them.
+
+---
+
+## Waitlist form
+
+The words of the waitlist form, one per line, as the source has them (src/components/WaitlistForm.astro,
+src/scripts/waitlist.ts, src/lib/waitlist-form.ts, src/lib/waitlist-reply.ts). tests/copy-waitlist.test.ts keeps
+them in step. For any other 4xx reply the form shows the server's own words about the email, so those are not listed.
+
+- Label: Email
+- Placeholder: you@example.com…
+- Honeypot label (people never see it): Website (leave empty)
+- Button: Join the waitlist
+- Button while sending: Joining…
+- Help line: We'll email you when Healm is on the App Store.
+- Done title: You're on the list.
+- Done line: We'll email you when Healm is on the App Store.
+- Timed out or no connection: That didn't go through. Check your connection and try again.
+- Email left empty: Enter your email, like name@example.com.
+- Email incomplete: That email looks incomplete. Check it, like name@example.com.
+- Waitlist not open yet: The waitlist opens soon. Until then, email {email} and you're on it.
+- Failed: That didn't go through. Try again in a moment.
+- Rate limited (429): Too many tries just now. Wait a minute and try again.
