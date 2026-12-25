@@ -50,8 +50,8 @@ test('planted: no build, a build newer than the sources, and a source changed af
   }
 });
 
-// Tools ubuntu-latest has without an install step (git and unzip are used by tests and pass there).
-const ON_RUNNER = ['git', 'unzip', 'node', 'npm'];
+// Tools ubuntu-latest has without an install step (git, unzip and sh are used by tests and pass there).
+const ON_RUNNER = ['git', 'unzip', 'sh', 'node', 'npm'];
 
 export function toolsCalled(src: string): string[] {
   const out = new Set<string>();
