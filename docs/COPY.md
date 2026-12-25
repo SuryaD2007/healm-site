@@ -634,7 +634,7 @@ Use the icon and logo as they are. Please don't recolor, stretch, or redraw them
 ## Waitlist form
 
 The words of the waitlist form, one per line, as the source has them (src/components/WaitlistForm.astro,
-src/scripts/waitlist.ts, src/lib/waitlist-form.ts, src/lib/waitlist-reply.ts). tests/copy-waitlist.test.ts keeps
+src/scripts/waitlist.ts, src/lib/waitlist-form.ts, src/lib/waitlist-reply.ts, src/lib/waitlist-count-show.ts). tests/copy-waitlist.test.ts keeps
 them in step. For any other 4xx reply the form shows the server's own words about the email, so those are not listed.
 
 - Label: Email
@@ -651,3 +651,4 @@ them in step. For any other 4xx reply the form shows the server's own words abou
 - Waitlist not open yet: The waitlist opens soon. Until then, email {email} and you're on it.
 - Failed: That didn't go through. Try again in a moment.
 - Rate limited (429): Too many tries just now. Wait a minute and try again.
+- Count line: {n} people have joined the waitlist.

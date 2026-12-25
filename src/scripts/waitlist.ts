@@ -4,6 +4,11 @@
  * past WAITLIST_TIMEOUT_MS is cut off and, like a network failure, says to check the connection. Errors say what
  * to do next, sit right under the field, and move focus to it. Success swaps the form for a small ring that fills and checks, and moves focus to the confirmation. Under Reduce Motion
  * the ring shows full and checked at once.
+ *
+ * The live count: only when WaitlistForm.astro put data-waitlist-count-min and data-waitlist-count-round on the
+ * count line (.waitlist-count) (the live URL and both site.waitlistCount numbers are set), and only after the page has loaded, the
+ * count code loads lazily and GETs the aggregate count. A failure, the time limit or no number leaves the line
+ * hidden, with no error (the count code never throws).
  */
 import { prefersReducedMotion } from '@/lib/motion';
 import type { HealmScanRing } from '@/scripts/scan-ring';
@@ -15,6 +20,9 @@ import {
   notReadyMessage,
   requestBody,
 } from '@/lib/waitlist-form';
+
+/** True only when countLineOn holds for site.ts's settings; set at build time by astro.config.mjs. */
+declare const __HEALM_WAITLIST_COUNT__: boolean;
 
 class HealmWaitlist extends HTMLElement {
   private sending = false;
@@ -31,6 +39,17 @@ class HealmWaitlist extends HTMLElement {
     this.input.addEventListener('input', () => {
       if (this.input.getAttribute('aria-invalid') === 'true' && emailLooksRight(this.input.value)) this.clearError();
     });
+    // The live count, only when the form carries both settings: its code (src/lib/waitlist-count-show.ts and
+    // waitlist-count.ts) loads after the page has, to keep it out of the first-load JavaScript. While the count line
+    // is off (countLineOn), the build drops this block, so it costs the page nothing.
+    if (__HEALM_WAITLIST_COUNT__) {
+      const count = this.querySelector<HTMLElement>('[data-waitlist-count-min][data-waitlist-count-round]');
+      if (count) {
+        const show = () => import('@/lib/waitlist-count-show').then((m) => m.fillCount(count, this.dataset.ready === 'true', this.dataset.url!));
+        if (document.readyState === 'complete') show();
+        else addEventListener('load', show, { once: true });
+      }
+    }
   }
 
   private get input() {

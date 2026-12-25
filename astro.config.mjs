@@ -3,6 +3,8 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { site as siteSettings, waitlistReady } from './src/lib/site.ts';
+import { countLineOn } from './src/lib/waitlist-count-show.ts';
 
 // GitHub Pages serves the site at suryad2007.github.io/healm-site. For a custom domain later,
 // set SITE_URL to the domain and SITE_BASE to "/" (and add public/CNAME).
@@ -44,6 +46,12 @@ export default defineConfig({
       serialize: (item) => ({ ...item, url: item.url.endsWith('/') ? item.url : `${item.url}.html` }),
     }),
   ],
-  vite: { plugins: [tailwindcss(), noDependencyPreload()] },
+  vite: {
+    plugins: [tailwindcss(), noDependencyPreload()],
+    // The waitlist form's live count line (src/scripts/waitlist.ts) is built in only once the owner turns it on in
+    // src/lib/site.ts (docs/GO_LIVE.md); until then its code is dropped, and the home page's first-load budget,
+    // which main fills to about 26 bytes of headroom, is untouched.
+    define: { __HEALM_WAITLIST_COUNT__: JSON.stringify(countLineOn(waitlistReady, siteSettings.waitlistCount)) },
+  },
   devToolbar: { enabled: false },
 });

@@ -29,6 +29,7 @@ const SOURCES = {
   script: 'src/scripts/waitlist.ts',
   formLib: 'src/lib/waitlist-form.ts',
   reply: 'src/lib/waitlist-reply.ts',
+  countShow: 'src/lib/waitlist-count-show.ts',
 } as const;
 type Source = keyof typeof SOURCES;
 
@@ -48,10 +49,13 @@ const FROM: Record<string, Source> = {
   'Waitlist not open yet': 'formLib',
   Failed: 'reply',
   'Rate limited (429)': 'reply',
+  'Count line': 'countShow',
 };
 
 /** The contact placeholder COPY.md writes for notReadyMessage's address. */
 const CONTACT = '{email}';
+/** The number placeholder COPY.md writes for countLine's count, which the source writes as ${n}. */
+const COUNT = '{n}';
 
 const sourceText: Record<Source, string> = Object.fromEntries(
   Object.entries(SOURCES).map(([k, rel]) => [k, norm(read(`../${rel}`))]),
@@ -93,7 +97,8 @@ function problems(md: string, sources: Record<Source, string> = sourceText): str
       continue;
     }
     // notReadyMessage writes its contact as ${contact}; COPY.md writes {email}.
-    const want = text.replace(CONTACT, '${contact}');
+    // countLine writes its number as ${n}; COPY.md writes {n}.
+    const want = text.replace(CONTACT, '${contact}').replace(COUNT, '${n}');
     if (!sources[from].includes(want)) out.push(`"${text}" (${label}) is not in ${SOURCES[from]}`);
   }
   const texts = new Set(listed.map((e) => e.text));
@@ -125,6 +130,11 @@ test('self-test: a changed word and a missing message both fail', () => {
   assert.notEqual(dropped, copyRaw);
   const p2 = problems(dropped);
   assert.ok(p2.some((p) => p.includes('missing') && p.includes(norm(FAILED_MESSAGE))), p2.join('\n'));
+
+  const count = copyRaw.replace('{n} people have joined the waitlist.', '{n} people joined the waitlist.');
+  assert.notEqual(count, copyRaw);
+  const p3 = problems(count);
+  assert.ok(p3.some((p) => p.includes('people joined') && p.includes('waitlist-count-show.ts')), p3.join('\n'));
 
   assert.deepEqual(problems('# Copy\n\n## /press\nPress.\n'), ['COPY.md has no ## Waitlist form section']);
 });
