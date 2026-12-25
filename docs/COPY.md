@@ -134,8 +134,7 @@ JavaScript, the four steps are a plain list, each with its screen. The section n
 
 **Heading:** An early warning, while you sleep
 
-**Line:** The Cuff learns your normal, night by night. When your body drifts from it, Healm tells you calmly, before
-you feel it.
+**Line:** The Cuff learns your normal, night by night. When your body drifts from it, Healm tells you calmly.
 
 **Label:** Coming 2027.
 
@@ -146,7 +145,7 @@ you feel it.
 2. **Morning**
    A calm alert explains what changed and why, with your own numbers.
 3. **A care plan**
-   A plan for today in plain steps, with a check-in tonight to see how you feel.
+   A plan for today in plain steps, and a check-in tomorrow morning if you ask for one.
 4. **A doctor video visit in one tap**
    If you want a doctor's view, start a video visit right from your plan.
 
@@ -160,7 +159,7 @@ you feel it.
   overnight. That can happen when your body needs extra rest. **Breathing rate**: 17 breaths a minute, Your normal 13
   to 15. **Resting heart rate**: 64 beats a minute, Your normal 55 to 59.
 - A care plan: **Today's plan**. Take it easy: a walk, not a hard workout. Water with every meal. Lights out by 10:30.
-  Check in with Healm tonight.
+  Check in with Healm tomorrow morning.
 - The visit: **Want a doctor's view?** Start a video visit and choose what to share. Last night: breathing 17, resting
   heart rate 64. Today's plan. **Button (drawn, not pressed):** Start a video visit
 

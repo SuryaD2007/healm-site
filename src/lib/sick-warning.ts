@@ -15,7 +15,7 @@ import type { PinStoryOptions } from './scroll-story.ts';
 export const TITLE = 'An early warning, while you sleep';
 
 export const LEDE =
-  'The Cuff learns your normal, night by night. When your body drifts from it, Healm tells you calmly, before you feel it.';
+  'The Cuff learns your normal, night by night. When your body drifts from it, Healm tells you calmly.';
 
 /** The future label (src/lib/future.ts reads "Coming 2027"). */
 export const LABEL = 'Coming 2027.';
@@ -60,7 +60,7 @@ export const ALERT = {
 /** Today's plan (step 3): small, doable things, never a treatment. */
 export const PLAN = {
   title: 'Today’s plan',
-  items: ['Take it easy: a walk, not a hard workout', 'Water with every meal', 'Lights out by 10:30', 'Check in with Healm tonight'],
+  items: ['Take it easy: a walk, not a hard workout', 'Water with every meal', 'Lights out by 10:30', 'Check in with Healm tomorrow morning'],
 } as const;
 
 /** The video visit (step 4): one tap from the plan, and you choose what to share. */
@@ -121,9 +121,9 @@ export const STEPS: readonly WarningStep[] = [
   },
   {
     name: 'A care plan',
-    line: 'A plan for today in plain steps, with a check-in tonight to see how you feel.',
+    line: 'A plan for today in plain steps, and a check-in tomorrow morning if you ask for one.',
     scene: 'plan',
-    picture: 'Today’s plan in Healm: take it easy, water with every meal, lights out by 10:30, and a check-in tonight.',
+    picture: 'Today’s plan in Healm: take it easy, water with every meal, lights out by 10:30, and a check-in tomorrow morning.',
   },
   {
     name: 'A doctor video visit in one tap',
