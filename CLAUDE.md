@@ -91,6 +91,9 @@ path because the App Store links to it. Edit it in place only; never move, renam
   height or a loading/decoding attribute, a page has more than 2 eager images, or a src points off the site (rules in `src/lib/image-sizes.ts`).
 - `node scripts/check-hidden-links.mjs` (run after `npm run build`): fails if a public page links to a noindex page
   (investors, the tools; rules in `src/lib/hidden-links.ts`, known exceptions in the script's `KNOWN` list).
+- `sh scripts/check-doc-links.sh` (no build needed; `--self-test` runs its fixtures): fails if a relative link in
+  `docs/*.md`, `CLAUDE.md` or `README.md` points at a missing file; known breaks go in `scripts/doc-links-allow.txt`
+  (`file -> target # reason`, shrink only).
 - `node scripts/check-cuff-images.mjs`: runs at the end of `npm test` (its page rules only on a build newer than
   `src/` and `docs/COPY.md`) and after every `npm run build` through `postbuild`. Every Cuff image sits in a
   `<figure data-cuff-image>` whose visible caption says "Concept design" ("Concept design. AI-generated image." for a

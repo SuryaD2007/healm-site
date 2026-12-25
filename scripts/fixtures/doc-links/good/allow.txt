@@ -1,0 +1,3 @@
+# Allow list
+docs/a.md -> missing-allowed.md # fixture: this page is gone on purpose
+

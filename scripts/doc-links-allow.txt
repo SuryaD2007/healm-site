@@ -1,0 +1,3 @@
+# Allow list for scripts/check-doc-links.sh: links in docs/*.md, CLAUDE.md and README.md that are broken for now.
+# One entry per line: file -> target # reason. It only shrinks: remove an entry when the link is fixed
+# (the script fails with [stale-allow] if you forget). Today every link resolves, so the list is empty.
