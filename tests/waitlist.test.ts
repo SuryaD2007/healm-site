@@ -84,6 +84,11 @@ test('the endpoint limits on length and domain shape, row by row', () => {
   }
 });
 
+test('the email pattern has no lookbehind', () => {
+  const source = readFileSync(new URL('../src/lib/waitlist-form.ts', import.meta.url), 'utf8');
+  assert.ok(!source.includes('(?<'), 'this code runs in Safari before 16.4, which cannot parse a lookbehind');
+});
+
 test('emailLooksRight and emailProblem always agree', () => {
   for (const [name, email] of boundaryRows) {
     assert.equal(emailLooksRight(email), emailProblem(email) === null, name);

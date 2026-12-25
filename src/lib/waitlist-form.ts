@@ -14,8 +14,9 @@ export const WAITLIST_TIMEOUT_MS = 15000;
 
 // EMAIL plus what the web-waitlist endpoint also needs: 254 characters at most, a local part of 64 at most, domain
 // labels of 63 at most with none empty (no leading, trailing or doubled dot), no hyphen at either end of the domain.
-// Kept as one pattern so the first-load bundle stays within its budget.
-const LIMITS = /^(?!.{255})[^\s@]{1,64}@(?!-)([^\s@.]{1,63}\.)+[^\s@.]{1,63}(?<!-)$/;
+// Kept as one pattern so the first-load bundle stays within its budget. No lookbehind: this runs in the browser, and
+// Safari before 16.4 cannot parse one. The lookahead after the @ refuses a domain that starts or ends with a hyphen.
+const LIMITS = /^(?!.{255})[^\s@]{1,64}@(?!-|.*-$)([^\s@.]{1,63}\.)+[^\s@.]{1,63}$/;
 
 /** True when the email, trimmed, looks like an address the endpoint can take (LIMITS implies EMAIL). */
 export function emailLooksRight(raw: string): boolean {
