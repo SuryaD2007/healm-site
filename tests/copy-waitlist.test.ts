@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { OFFLINE_MESSAGE, emailProblem, notReadyMessage } from '../src/lib/waitlist-form.ts';
-import { FAILED_MESSAGE, RATE_LIMITED_MESSAGE } from '../src/lib/waitlist-reply.ts';
+import { FAILED_MESSAGE, RATE_LIMITED_MESSAGE, REFUSED_MESSAGE } from '../src/lib/waitlist-reply.ts';
 
 const norm = (s: string) =>
   s
@@ -49,6 +49,7 @@ const FROM: Record<string, Source> = {
   'Waitlist not open yet': 'formLib',
   Failed: 'reply',
   'Rate limited (429)': 'reply',
+  'Server reply refused (4xx)': 'reply',
   'Count line': 'countShow',
 };
 
@@ -82,6 +83,7 @@ function libMessages(): string[] {
     notReadyMessage(CONTACT),
     FAILED_MESSAGE,
     RATE_LIMITED_MESSAGE,
+    REFUSED_MESSAGE,
   ].map(norm);
 }
 
