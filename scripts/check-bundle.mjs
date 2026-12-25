@@ -16,6 +16,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Budget for total gzip size of eager JS on the home page, in KB. Measured on the main build plus about 15%
 // headroom, rounded up. Measured on main at 2026-12-06: 16.0 KB gzip eager. 16.0 * 1.15 = 18.4, so 19.
+// Measured on December 25, 2026: 15.9 KB gzip eager (16,293 bytes, 22 files), down from 19.0 KB (18.998) once the scan
+// ring's code (scan-ring.ts and src/lib/scan.ts) loads after first paint (ScanRing.astro, tests/lazy-scan-ring.test.ts).
 export const BUDGET_KB = 19;
 
 // three.js marker: "WebGLRenderer" appears only in chunks where three's renderer class is bundled. It is a public

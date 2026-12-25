@@ -17,6 +17,8 @@
  */
 import { prefersReducedMotion } from '@/lib/motion';
 import type { HealmScanRing } from '@/scripts/scan-ring';
+// ScanRing.astro loads the ring after first paint; the hero drives it from the start, so it loads it up front.
+import '@/scripts/scan-ring';
 import type { HeadPoints } from '@/three/head';
 import type { SceneHandle } from '@/three/HeadScene';
 import { HeroScan } from '@/scripts/hero-scan';
