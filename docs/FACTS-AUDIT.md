@@ -1,5 +1,7 @@
 # Facts audit: what the site says about the app, checked against the app's code
 
+The owner's list of every "Can't tell from code" row below, grouped by what would settle it, is [FACTS-OPEN.md](FACTS-OPEN.md).
+
 - **App code:** Healm main at 366e303 (export of December 18)
 - **App version and build (project.yml:31-32):** 1.0 (26)
 - **Site homepage read (v4):** `foreman/homepage-v4` at commit **1f74b56** (December 18). v4 is still getting its last sections, so anything added after 1f74b56 is not covered.
