@@ -44,6 +44,57 @@ test('whitespace around the email is trimmed', () => {
   assert.equal(emailLooksRight('\tname@example.com  '), true);
 });
 
+// The endpoint's limits: 254 characters in all, 64 before the @, 63 in a domain label.
+const a = (n: number) => 'a'.repeat(n);
+const longest = `${a(64)}@${a(63)}.${a(63)}.${a(61)}`;
+const boundaryRows: Array<[string, string, boolean]> = [
+  ['an ordinary school address', 'name@school.edu', true],
+  ['a dotted, tagged address', 'a.b+tag@example.co.in', true],
+  ['a hyphen inside a label', 'name@my-school.example.com', true],
+  ['surrounding spaces', '  name@school.edu  ', true],
+  ['surrounding tabs', '\t\tname@school.edu\t', true],
+  ['254 characters in all', longest, true],
+  ['255 characters in all', `${longest}a`, false],
+  ['a local part of 64', `${a(64)}@example.com`, true],
+  ['a local part of 65', `${a(65)}@example.com`, false],
+  ['a domain label of 63', `name@${a(63)}.com`, true],
+  ['a domain label of 64', `name@${a(64)}.com`, false],
+  ['a last domain label of 64', `name@example.${a(64)}`, false],
+  ['an address of 298 characters', `${a(70)}@${a(60)}.${a(60)}.${a(60)}.${a(40)}.com`, false],
+  ['a leading dot in the domain', 'name@.example.com', false],
+  ['a trailing dot in the domain', 'name@example.com.', false],
+  ['a leading hyphen in the domain', 'name@-example.com', false],
+  ['a trailing hyphen in the domain', 'name@example.com-', false],
+  ['two dots in a row in the domain', 'name@example..com', false],
+  ['two @ signs', 'name@@example.com', false],
+  ['two @ signs apart', 'a@b@example.com', false],
+];
+
+test('the longest accepted address is really 254 characters, each label within 63', () => {
+  assert.equal(longest.length, 254);
+  const [local, domain] = longest.split('@');
+  assert.equal(local.length, 64);
+  for (const label of domain.split('.')) assert.ok(label.length <= 63);
+});
+
+test('the endpoint limits on length and domain shape, row by row', () => {
+  for (const [name, email, ok] of boundaryRows) {
+    assert.equal(emailLooksRight(email), ok, name);
+    assert.equal(emailProblem(email), ok ? null : INCOMPLETE, name);
+  }
+});
+
+test('the email pattern has no lookbehind', () => {
+  const source = readFileSync(new URL('../src/lib/waitlist-form.ts', import.meta.url), 'utf8');
+  assert.ok(!source.includes('(?<'), 'this code runs in Safari before 16.4, which cannot parse a lookbehind');
+});
+
+test('emailLooksRight and emailProblem always agree', () => {
+  for (const [name, email] of boundaryRows) {
+    assert.equal(emailLooksRight(email), emailProblem(email) === null, name);
+  }
+});
+
 test('the body is {email, source: "web", website}', () => {
   assert.deepEqual(JSON.parse(requestBody('name@example.com', '')), {
     email: 'name@example.com',
