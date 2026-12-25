@@ -91,6 +91,9 @@ path because the App Store links to it. Edit it in place only; never move, renam
   height or a loading/decoding attribute, a page has more than 2 eager images, or a src points off the site (rules in `src/lib/image-sizes.ts`).
 - `node scripts/check-hidden-links.mjs` (run after `npm run build`): fails if a public page links to a noindex page
   (investors, the tools; rules in `src/lib/hidden-links.ts`, known exceptions in the script's `KNOWN` list).
+- `node scripts/check-waitlist-forms.mjs` (run after `npm run build`): fails if a `<healm-waitlist>` has a `data-url` other than
+  `site.waitlistUrl` or a `data-ready` that is not `waitlistReady`, a form with an email input sits outside one, a form posts to
+  another host, a page links to `#waitlist` without a target, or no page has a waitlist (rules in `src/lib/waitlist-forms-check.ts`).
 - `sh scripts/check-doc-links.sh` (no build needed; `--self-test` runs its fixtures): fails if a relative link in
   `docs/*.md`, `CLAUDE.md` or `README.md` points at a missing file; known breaks go in `scripts/doc-links-allow.txt`
   (`file -> target # reason`, shrink only). `npm test` runs both (self-test and real check) through `tests/doc-links.test.ts`.
