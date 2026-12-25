@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   FAILED_MESSAGE,
   RATE_LIMITED_MESSAGE,
+  REFUSED_MESSAGE,
   WAITLIST_TIMEOUT_MS,
   emailLooksRight,
   emailProblem,
@@ -70,22 +71,70 @@ test("the server's error is shown and marks the field", () => {
   });
 });
 
-test('a bare failure says try again and does not mark the field', () => {
-  const bare = { message: FAILED, aboutField: false };
-  assert.deepEqual(replyOutcome(400, { ok: false }), bare);
-  assert.deepEqual(replyOutcome(400, { ok: false, error: '   ' }), bare);
-  assert.deepEqual(replyOutcome(400, { ok: false, error: 42 }), bare);
+const REFUSED = { message: REFUSED_MESSAGE, aboutField: true };
+
+test('a 4xx with no usable error shows the site’s own refused line and marks the field', () => {
+  assert.deepEqual(replyOutcome(400, { ok: false }), REFUSED);
+  assert.deepEqual(replyOutcome(400, { ok: false, error: '   ' }), REFUSED);
+  assert.deepEqual(replyOutcome(400, { ok: false, error: 42 }), REFUSED);
 });
 
-test('a reply that is not JSON or not an object is a bare failure', () => {
+test('a reply that is not JSON or not an object: bare failure on 2xx, refused on 4xx', () => {
   const bare = { message: FAILED, aboutField: false };
-  for (const status of [200, 400]) {
-    assert.deepEqual(replyOutcome(status, null), bare);
-    assert.deepEqual(replyOutcome(status, 'ok'), bare);
-    assert.deepEqual(replyOutcome(status, 42), bare);
-    assert.deepEqual(replyOutcome(status, true), bare);
-    assert.deepEqual(replyOutcome(status, []), bare);
+  for (const [status, want] of [[200, bare], [400, REFUSED]] as const) {
+    assert.deepEqual(replyOutcome(status, null), want);
+    assert.deepEqual(replyOutcome(status, 'ok'), want);
+    assert.deepEqual(replyOutcome(status, 42), want);
+    assert.deepEqual(replyOutcome(status, true), want);
+    assert.deepEqual(replyOutcome(status, []), want);
   }
+});
+
+test('a plain short 4xx error is shown and marks the field', () => {
+  assert.deepEqual(replyOutcome(409, { ok: false, error: 'Already on the list.' }), {
+    message: 'Already on the list.',
+    aboutField: true,
+  });
+});
+
+test('a 4xx error with markup is refused', () => {
+  assert.deepEqual(replyOutcome(400, { ok: false, error: '<b>No</b>' }), REFUSED);
+  assert.deepEqual(replyOutcome(400, { ok: false, error: 'a > b' }), REFUSED);
+});
+
+test('a 4xx error with a link is refused', () => {
+  for (const error of ['See http://x.example', 'See https://x.example', 'Go to www.example.com', 'ftp://x', 'HTTPS now']) {
+    assert.deepEqual(replyOutcome(400, { ok: false, error }), REFUSED, error);
+  }
+});
+
+test('a 4xx error over 160 characters is refused; 160 is shown', () => {
+  assert.deepEqual(replyOutcome(400, { ok: false, error: 'a'.repeat(161) }), REFUSED);
+  assert.deepEqual(replyOutcome(400, { ok: false, error: 'a'.repeat(160) }), { message: 'a'.repeat(160), aboutField: true });
+  assert.deepEqual(replyOutcome(400, { ok: false, error: `  ${'a'.repeat(160)}  ` }), { message: 'a'.repeat(160), aboutField: true });
+});
+
+test('a 4xx error with control characters is refused', () => {
+  for (const error of ['one\ntwo', 'one\rtwo', 'one\ttwo', 'bell\u0007', 'del\u007f', 'c1\u0085x', 'nul\u0000x']) {
+    assert.deepEqual(replyOutcome(400, { ok: false, error }), REFUSED, JSON.stringify(error));
+  }
+});
+
+test('an empty or whitespace 4xx error is refused', () => {
+  for (const error of ['', ' ', '\t\n ']) {
+    assert.deepEqual(replyOutcome(422, { ok: false, error }), REFUSED, JSON.stringify(error));
+  }
+});
+
+test('a non-string 4xx error is refused', () => {
+  for (const error of [7, { text: 'x' }, null, ['x'], true]) {
+    assert.deepEqual(replyOutcome(400, { ok: false, error }), REFUSED, JSON.stringify(error));
+  }
+});
+
+test('429 and 503 ignore the refused rule', () => {
+  assert.deepEqual(replyOutcome(429, { ok: false, error: '<b>slow</b>' }), { message: RATE_LIMITED_MESSAGE, aboutField: false });
+  assert.deepEqual(replyOutcome(503, { ok: false, error: 'Plain words.' }), { message: FAILED, aboutField: false });
 });
 
 test('the reply is read with its HTTP status', () => {
