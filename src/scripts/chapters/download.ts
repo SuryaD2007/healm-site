@@ -5,6 +5,8 @@
  * Under Reduce Motion the ring shows full, as a plain stroke, once it is on screen.
  */
 import type { HealmScanRing } from '@/scripts/scan-ring';
+// ScanRing.astro loads the ring after first paint; scroll drives this one from the start, so it loads up front.
+import '@/scripts/scan-ring';
 import { prefersReducedMotion } from '@/lib/motion';
 import { sound } from '@/scripts/sound';
 

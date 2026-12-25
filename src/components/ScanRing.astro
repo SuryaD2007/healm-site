@@ -47,5 +47,10 @@ const { autoplay, startAngle, check = false, quick = false, label, decorative = 
 </style>
 
 <script>
-  import '@/scripts/scan-ring';
+  // The ring's code loads after first paint, to keep it out of the home page's first-load JavaScript (check-bundle):
+  // there the ring shows only after a waitlist sign-up and in the face scan demo, far below the fold. Anything that
+  // drives a ring waits for it (customElements.whenDefined, or its own import of scan-ring); a page that drives one
+  // from the start imports scan-ring up front itself (share-card, styleguide). tests/lazy-scan-ring.test.ts.
+  import { afterPaint } from '@/lib/idle';
+  afterPaint(() => void import('@/scripts/scan-ring').catch(() => {}));
 </script>

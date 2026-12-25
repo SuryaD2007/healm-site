@@ -127,12 +127,18 @@ class HealmWaitlist extends HTMLElement {
     const done = this.querySelector<HTMLElement>('[data-done]')!;
     done.hidden = false;
     this.querySelector<HTMLElement>('[data-done-title]')?.focus();
-    // The ring needs a frame to lay out before it fills.
-    requestAnimationFrame(() => {
-      const ring = done.querySelector<HealmScanRing>('healm-scan-ring');
-      if (prefersReducedMotion()) ring?.setProgress(1);
-      else ring?.play();
-    });
+    // The ring's code loads after first paint (ScanRing.astro); this waits for it when the sign-up came first, and
+    // resolves at once otherwise. The thank-you above never waits for it. The ring needs a frame to lay out before it
+    // fills.
+    import('@/scripts/scan-ring')
+      .then(() =>
+        requestAnimationFrame(() => {
+          const ring = done.querySelector<HealmScanRing>('healm-scan-ring');
+          if (prefersReducedMotion()) ring?.setProgress(1);
+          else ring?.play();
+        }),
+      )
+      .catch(() => {});
   }
 }
 

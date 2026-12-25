@@ -406,6 +406,8 @@ const motion = [
 <script>
   import { reveal, move, spring, prefersReducedMotion } from '@/lib/motion';
   import type { HealmScanRing } from '@/scripts/scan-ring';
+  // ScanRing.astro loads the ring after first paint; the buttons below drive it, so it loads up front here.
+  import '@/scripts/scan-ring';
 
   const ring = document.getElementById('demo-ring') as HealmScanRing | null;
   document.querySelector('[data-ring-play]')?.addEventListener('click', () => ring?.play());

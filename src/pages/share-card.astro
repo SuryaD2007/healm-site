@@ -45,6 +45,8 @@ const head = await getImage({ src: poster, width: 1000, format: 'png' });
 
 <script>
   import type { HealmScanRing } from '@/scripts/scan-ring';
+  // ScanRing.astro loads the ring after first paint; the card fills it at once, so it loads it up front.
+  import '@/scripts/scan-ring';
   // A full ring, then tell the renderer the card is ready.
   document.fonts.ready.then(() => {
     document.querySelector<HealmScanRing>('.share-ring')?.setProgress(1);
