@@ -55,6 +55,8 @@ scripts/check-bundle.mjs` and make room if it fails.
 
 ## Checks for either switch
 
+`node scripts/go-live-status.mjs` shows what is still unset.
+
 1. `npm test` (it builds first when needed and ends with the after-build check, scripts/check-cuff-images.mjs).
 2. `npm run check`.
 3. `npm run build` (which runs `npm run postbuild` by itself), then, on the fresh build:
