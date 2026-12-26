@@ -1,0 +1,7 @@
+[
+  {
+    "file": "tests/third-party.test.ts",
+    "rule": "fetch-external",
+    "reason": "fixture: JavaScript snippets in strings that the third-party scanner is tested on (a string being tested, not a call that runs)"
+  }
+]
