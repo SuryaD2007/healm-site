@@ -10,7 +10,7 @@
 //        own period, and no other amount;
 //      - "Our pick" on Pro only, in sentence case; "up to 4 family profiles" on Max;
 //      - the doctor review add-on under Max, inside a data-future block labelled "coming later";
-//      - "Usage refills every 5 hours", and Student Pro labelled as coming at launch;
+//      - "Usage refills every 5 hours" and Student Pro, each labelled as coming at launch;
 //      - the waitlist as the only button or link; and the words, prices and future checks pass.
 //
 // The built-page tests need a build newer than every source and PRICING.md, and fail without one: run npm run build
@@ -287,9 +287,12 @@ test('built: the doctor review add-on sits under Max, in a data-future block lab
   assert.deepEqual(checkFuture(section(page(), 'PromoBar')), []);
 });
 
-test('built: "Usage refills every 5 hours", from pricing.usageWindowHours', () => {
+test('built: "Usage refills every 5 hours", from pricing.usageWindowHours, labelled as coming at launch', () => {
   needBuild();
-  assert.ok(textOf(section(page(), 'Membership')).includes(USAGE_LINE), `"${USAGE_LINE}"`);
+  const text = textOf(section(page(), 'Membership'));
+  assert.ok(text.includes(USAGE_LINE), `"${USAGE_LINE}"`);
+  // Today's app uses daily limits (docs/FACTS-OPEN.md P44), so the label sits right before the sentence.
+  assert.ok(text.includes(`Coming at launch ${USAGE_LINE}`), `"Coming at launch" right before "${USAGE_LINE}"`);
 });
 
 test('built: Student Pro a month, labelled as coming at launch', () => {

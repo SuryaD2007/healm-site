@@ -379,8 +379,8 @@ anything.
 
 **Below the plans:**
 
-- Usage refills every `pricing.usageWindowHours` hours, up to a weekly limit. Each plan holds more than the one before
-  it.
+- **Label:** Coming at launch. Usage refills every `pricing.usageWindowHours` hours, up to a weekly limit. Each plan
+  holds more than the one before it.
 - **Label:** Coming at launch. Student Pro: Pro for students, at `formatUsd(pricing.student.monthlyCents)` a month.
 - Emergency warnings and crisis help stay free on every plan.
 
