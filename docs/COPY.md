@@ -636,8 +636,10 @@ Use the icon and logo as they are. Please don't recolor, stretch, or redraw them
 
 The words of the waitlist form, one per line, as the source has them (src/components/WaitlistForm.astro,
 src/scripts/waitlist.ts, src/lib/waitlist-form.ts, src/lib/waitlist-reply.ts, src/lib/waitlist-count-show.ts). tests/copy-waitlist.test.ts keeps
-them in step. For any other 4xx reply the form shows the server's own words about the email as it sent them when they are short
-plain text (those are not listed); any other 4xx shows the "Server reply refused (4xx)" line below.
+them in step. A 400, 409 or 422 reply is about the email: the form shows the server's own words as it sent them when they are
+short plain text (those are not listed), otherwise the "Server reply refused" line below. A 413 is about the email too and
+always shows the "Server reply refused" line. Any other 4xx (401, 403, 404, 405, 408 and so on) is not about the email: it
+shows the "Failed" line, never the server's words. 429 has its own line.
 
 - Label: Email
 - Placeholder: you@example.com…
@@ -653,5 +655,5 @@ plain text (those are not listed); any other 4xx shows the "Server reply refused
 - Waitlist not open yet: The waitlist opens soon. Until then, email {email} and you're on it.
 - Failed: That didn't go through. Try again in a moment.
 - Rate limited (429): Too many tries just now. Wait a minute and try again.
-- Server reply refused (4xx): That email didn't go through. Check it and try again.
+- Server reply refused (400, 409, 413, 422): That email didn't go through. Check it and try again.
 - Count line: {n} people have joined the waitlist.

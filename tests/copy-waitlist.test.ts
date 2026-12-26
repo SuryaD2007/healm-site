@@ -49,7 +49,7 @@ const FROM: Record<string, Source> = {
   'Waitlist not open yet': 'formLib',
   Failed: 'reply',
   'Rate limited (429)': 'reply',
-  'Server reply refused (4xx)': 'reply',
+  'Server reply refused (400, 409, 413, 422)': 'reply',
   'Count line': 'countShow',
 };
 
