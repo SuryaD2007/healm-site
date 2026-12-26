@@ -8,9 +8,11 @@
 //    the selected item only with a CSS class have none of these attributes and are not looked at.
 // 4. an element with aria-hidden="true" holds no focusable control (a link with href, a button, an input that is not
 //    type=hidden, a select, a textarea, or any element with tabindex 0 or more) unless that control is disabled
-//    or sits inside an element with the inert attribute. The aria-hidden element itself counts. A negative tabindex
-//    takes a control out of the tab order, so it passes. Scopes follow open and close tags; void elements and
-//    self-closed tags open none.
+//    or sits inside an element with the inert attribute. The aria-hidden element itself counts. A native control
+//    (link with href, button, input, select, textarea) counts whatever its tabindex, even a negative one; any other
+//    element counts only with a tabindex of 0 or more, so <div tabindex="-1"> passes. Scopes follow open and close
+//    tags; void elements and self-closed tags open none. A short allow list (HIDDEN_FOCUS_ALLOWED) names the
+//    one waitlist honeypot input on index.html.
 // Markup inside comments, <script>, <style> and <template> is ignored.
 export type A11yFinding = { page: string; element: string; problem: string };
 
@@ -65,17 +67,28 @@ function tags(html: string): Tag[] {
   return out;
 }
 
+// Native controls are focusable whatever their tabindex (a negative one only takes them out of the tab order).
+// Any other element is focusable only with a tabindex of 0 or more.
 function focusable(t: Tag): boolean {
-  const ti = t.attrs.get('tabindex')?.trim();
-  if (ti !== undefined && /^[+-]?\d+$/.test(ti)) return Number(ti) >= 0;
   if (t.tag === 'a') return t.attrs.has('href');
   if (t.tag === 'input') return (t.attrs.get('type') ?? '').trim().toLowerCase() !== 'hidden';
-  return t.tag === 'button' || t.tag === 'select' || t.tag === 'textarea';
+  if (t.tag === 'button' || t.tag === 'select' || t.tag === 'textarea') return true;
+  const ti = t.attrs.get('tabindex')?.trim();
+  return ti !== undefined && /^[+-]?\d+$/.test(ti) && Number(ti) >= 0;
 }
 
 // Elements the checker lets keep a focusable control inside aria-hidden. Each entry is a page and the element's
-// opening tag, with the reason in a comment. Empty today: every finding was fixed in src/.
-const HIDDEN_FOCUS_ALLOWED: { page: string; element: string }[] = [];
+// opening tag, with the reason in a comment. Nothing was fixed in src/ for this rule; one entry is allowed:
+// - index.html, the waitlist honeypot (src/components/WaitlistForm.astro): a spam trap in a div.waitlist-hp that
+//   is aria-hidden, off screen and out of the tab order (tabindex="-1"). People never reach it; a bot that fills
+//   it is turned away by the server. Making it inert or disabled could stop bots from filling it, which would
+//   defeat the trap, so the rule stays strict everywhere else and only this exact element is allowed.
+const HIDDEN_FOCUS_ALLOWED: { page: string; element: string }[] = [
+  {
+    page: 'index.html',
+    element: '<input id="waitlist-website" type="text" name="website" tabindex="-1" autocomplete="off" data-honeypot>',
+  },
+];
 
 // aria-hidden content must not hold anything a keyboard can reach.
 function hiddenFocus(page: string, all: Tag[]): A11yFinding[] {

@@ -104,6 +104,32 @@ test('aria-hidden: a link, button, input, select, textarea or tabindex inside fa
   assert.deepEqual(msgs('<div aria-hidden="true"><span tabindex="3">x</span></div>'), [HIDDEN_FOCUS]);
 });
 
+test('aria-hidden: a native control counts whatever its tabindex, other elements need 0 or more', () => {
+  assert.deepEqual(msgs('<div aria-hidden="true"><button tabindex="-1">x</button></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><a href="/x" tabindex="-1">x</a></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><input tabindex="-1" aria-label="x"></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><select tabindex="-1" aria-label="x"></select></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><textarea tabindex="-1" aria-label="x"></textarea></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><div tabindex="-1">x</div></div>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true"><span tabindex="-1">x</span></div>'), []);
+});
+
+test('aria-hidden: the allow list covers only the waitlist honeypot on index.html', () => {
+  const hp = '<input id="waitlist-website" type="text" name="website" tabindex="-1" autocomplete="off" data-honeypot>';
+  const html = `<div class="waitlist-hp" aria-hidden="true"><label for="waitlist-website">Website</label>${hp}</div>`;
+  const on = (page: string, h: string) => checkA11y(page, h).map((f) => f.problem);
+  assert.deepEqual(on('index.html', html), []);
+  assert.deepEqual(on('support.html', html), [HIDDEN_FOCUS]);
+  assert.deepEqual(on('press.html', html), [HIDDEN_FOCUS]);
+  // a different input on index.html is still a finding, even one that only differs a little
+  const other = html.replace('name="website"', 'name="site"');
+  assert.deepEqual(on('index.html', other), [HIDDEN_FOCUS]);
+  const noTrap = '<div aria-hidden="true"><input id="waitlist-email" type="email" tabindex="-1" aria-label="Email"></div>';
+  assert.deepEqual(on('index.html', noTrap), [HIDDEN_FOCUS]);
+  // the allowed input does not excuse a second control beside it
+  assert.deepEqual(on('index.html', html.replace('</div>', '<button>x</button></div>')), [HIDDEN_FOCUS]);
+});
+
 test('aria-hidden: the aria-hidden element itself counts', () => {
   assert.deepEqual(msgs('<a href="/x" aria-hidden="true">x</a>'), [HIDDEN_FOCUS]);
   assert.deepEqual(msgs('<button aria-hidden="true">x</button>'), [HIDDEN_FOCUS]);
