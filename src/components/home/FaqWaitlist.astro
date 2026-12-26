@@ -1,8 +1,9 @@
 ---
 /**
  * The questions and the waitlist, last on the home page (homepage v4, Task 11). Every "Join the waitlist" on the page
- * links to the waitlist (#waitlist): the hero, the promo bar, the site header and the footer. Keep data-home on the
- * root element.
+ * links to the waitlist (#waitlist): the hero, the promo bar, the Cuff lineup, membership, the site header and the
+ * footer. Once there is an App Store ID, all but the Cuff lineup's go to the App Store (src/lib/app-store.ts). Keep
+ * data-home on the root element.
  *
  * The questions come from src/lib/faqs.ts, one list for what the page shows and its FAQPage structured data (the
  * launched questions and parts only, since a search result shows no label). Native
@@ -30,7 +31,7 @@ import { appStoreUrl, site } from '@/lib/site';
 import { testFlightLink } from '@/lib/testflight';
 import { faqItems, faqPage, pricingFrom } from '@/lib/faqs';
 
-const items = faqItems(pricingFrom(import.meta.glob<unknown>('/src/lib/pricing.ts', { eager: true })));
+const items = faqItems(pricingFrom(import.meta.glob<unknown>('/src/lib/pricing.ts', { eager: true })), site.appStoreId);
 const structured = faqPage(items);
 ---
 <div class="home-faq-waitlist" data-home="FaqWaitlist">
@@ -75,7 +76,7 @@ const structured = faqPage(items);
         </div>
         {appStoreUrl ? (
           <a href={appStoreUrl} class="home-waitlist-badge" data-reveal>
-            <img src={url('badges/app-store-black.svg')} alt="Download on the App Store" width="150" height="50" />
+            <img src={url('badges/app-store-black.svg')} alt="Download on the App Store" width="150" height="50" loading="lazy" decoding="async" />
           </a>
         ) : (
           <div class="home-waitlist-form" data-reveal>

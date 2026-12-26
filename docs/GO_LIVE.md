@@ -1,6 +1,6 @@
-# Going live: the waitlist and the TestFlight link
+# Going live: the waitlist, the TestFlight link and the App Store
 
-Two switches, both in `src/lib/site.ts`. Do them one at a time, each in its own commit.
+Three switches, all in `src/lib/site.ts`. Do them one at a time, each in its own commit.
 
 ## 1. The live waitlist
 
@@ -32,6 +32,37 @@ the switch and a rebuild, the support page (src/pages/support.astro) shows the T
 is open: join it on TestFlight" instead of "When the beta opens, its link will be on the home page.", so this test
 fails in `npm test`. Change it in the same commit to expect the join link and the "The beta is open" sentence.
 
+## 3. When the app is in the App Store
+
+**Change:** the `site.appStoreId` line in `src/lib/site.ts`, from `null` to the app's ID in quotes: digits only, the
+ones after "id" in the App Store link. Set it only once the app's App Store page is live.
+
+**What switches by itself** (label and link from `src/lib/app-store.ts`):
+
+- "Get the app": the header's button, and the last words of the home page's description.
+- "Get Healm on the App Store": the promo bar, the hero, membership and the footer.
+- The waitlist question becomes "How do I get Healm?", and the App Store badge takes the waitlist form's place.
+- iPhone Safari shows Apple's app banner.
+
+**What stays, for the owner to choose:** the button under the Cuff lineup still says "Join the waitlist", because the
+App Store doesn't sell the Cuff. With the form gone, it lands on the App Store badge with no form to fill in. Before
+the switch, choose one: keep a waitlist form for the Cuff, hide the button, or give it other words.
+
+**Words to update in the same commit** (they don't follow the setting): the support page's beta section and waitlist
+note (`src/pages/support.astro`), and "free while it's in beta" in membership and in the cost question.
+
+**Tests to update in the same commit.** They hold today's waitlist words, or a limit, so `npm test` fails until then:
+
+- `tests/home-hero.test.ts`, `tests/membership.test.ts` (three tests) and `tests/support-faq.test.ts` expect "Join the
+  waitlist" and the form on the built home page.
+- `tests/page-weight.test.ts`: the App Store badge (about 11 KB, loaded lazily) takes the home page about 7 KB over its
+  budget for lazy images. Raising a budget in `scripts/page-weight.budget.json` is the owner's decision; the other way
+  is a lighter picture.
+- `node scripts/check-waitlist-forms.mjs` fails because no page has a waitlist form, unless one is kept for the Cuff.
+
+**What to check:** `npm test`, then `npm run build` and `npm run preview`. Look at each action above on a phone-sized
+window and on desktop: each opens Healm's App Store page, and no sentence beside one mentions a waitlist or a form.
+
 ## The waitlist count (optional)
 
 **Change:** the two values under `site.waitlistCount` in `src/lib/site.ts`, both `null` today and set by the
@@ -53,7 +84,7 @@ scripts/check-bundle.mjs` and make room if it fails.
 
 **Turn it back off:** set either value back to `null` and rebuild (`npm run build`).
 
-## Checks for either switch
+## Checks for any switch
 
 `node scripts/go-live-status.mjs` shows what is still unset.
 `node scripts/go-live-status.mjs --require waitlist` prints the same lines and exits 1 until the waitlist settings are set.
@@ -77,8 +108,8 @@ On a phone-sized window (375 px wide) and on desktop:
 
 ## Undo
 
-Put the placeholder back in `site.waitlistUrl`, or `null` back in `site.testFlightUrl`, revert any test you
-changed, and rebuild (`npm run build`).
+Put the placeholder back in `site.waitlistUrl`, or `null` back in `site.testFlightUrl` or
+`site.appStoreId`, revert any test you changed, and rebuild (`npm run build`).
 
 ## Privacy
 

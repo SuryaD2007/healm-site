@@ -73,8 +73,11 @@ export function pricingFrom(modules: Record<string, unknown>): FaqPricing | null
   return { pricing: pricing as unknown as FaqPricing['pricing'], formatUsd: mod.formatUsd as FaqPricing['formatUsd'] };
 }
 
-/** The questions, in the order the page shows them. `prices` is `pricingFrom(...)`: null shows no figure. */
-export function faqItems(prices: FaqPricing | null): Faq[] {
+/**
+ * The questions, in the order the page shows them. `prices` is `pricingFrom(...)`: null shows no figure. `appStoreId` is
+ * site.appStoreId: once there is one, the waitlist question becomes how to get the app.
+ */
+export function faqItems(prices: FaqPricing | null, appStoreId: string | null = null): Faq[] {
   const cost: FaqPart[] = [
     {
       text: 'The app is free while it’s in beta. When membership starts, you’ll see the price in the app before you’re asked to pay for anything. Emergency warnings and crisis help stay free on every plan.',
@@ -118,10 +121,12 @@ export function faqItems(prices: FaqPricing | null): Faq[] {
     { id: 'cost', q: 'What does it cost?', parts: cost },
     {
       id: 'waitlist',
-      q: 'How does the waitlist work?',
+      q: appStoreId ? 'How do I get Healm?' : 'How does the waitlist work?',
       parts: [
         {
-          text: 'Leave your email below and we’ll email you when Healm is on the App Store. It’s a waitlist only. We don’t take deposits, and we never ask for a card.',
+          text: appStoreId
+            ? 'Healm is on the App Store. On your iPhone, tap the App Store badge below to download it.'
+            : 'Leave your email below and we’ll email you when Healm is on the App Store. It’s a waitlist only. We don’t take deposits, and we never ask for a card.',
         },
       ],
     },

@@ -14,7 +14,7 @@
  *   - One focal point (Von Restorff): Pro, the owner's pick, marked by an ink edge and the words "Our pick" (shape and
  *     word, never color alone), with its reason on the card: Healm's smartest model.
  *   - "Everything in the plan before, and" bullets, so only what changes is read (Hick's law).
- *   - One action, the waitlist. No buying, checkout, deposit, trial or guarantee; no countdown or scarcity.
+ *   - One action: the waitlist, or the App Store once there is an ID (src/lib/app-store.ts). No buying, checkout, deposit, trial or guarantee; no countdown or scarcity.
  *   - Doctor reviews are not launched: a data-future line labelled "coming later" (src/lib/future.ts). Video visits
  *     have no price, so they are not here.
  *
@@ -26,7 +26,11 @@
  * plan in turn and the foot once as they come into view (data-reveal). Prices never count up. Keep data-home on the
  * root element.
  */
+import { mainAction } from '@/lib/app-store';
 import { formatUsd, pricing } from '@/lib/pricing';
+import { site } from '@/lib/site';
+
+const action = mainAction(site.appStoreId);
 
 interface Card {
   key: 'free' | 'plus' | 'pro' | 'max';
@@ -132,7 +136,7 @@ const CARDS: Card[] = [
         </li>
         <li>Emergency warnings and crisis help stay free on every plan.</li>
       </ul>
-      <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+      <a class="btn btn-primary" href={action.href}>{action.label}</a>
     </div>
   </div>
 </section>

@@ -23,12 +23,14 @@ import Membership from '@/components/home/Membership.astro';
 import Students from '@/components/home/Students.astro';
 import HowItKnows from '@/components/home/HowItKnows.astro';
 import FaqWaitlist from '@/components/home/FaqWaitlist.astro';
-import { appStoreUrl } from '@/lib/site';
+import { mainAction } from '@/lib/app-store';
+import { appStoreUrl, site } from '@/lib/site';
 import { url } from '@/lib/url';
 import '@/styles/home.css';
 
+// The short label, so the description stays within 160 characters once there is an App Store ID (tests/titles.test.ts).
 const description =
-  'Healm is an iPhone app that reads your Apple Health each morning, scans your skin, hair and body, and explains your day in one plain line. Join the waitlist.';
+  `Healm is an iPhone app that reads your Apple Health each morning, scans your skin, hair and body, and explains your day in one plain line. ${mainAction(site.appStoreId, { short: true }).label}.`;
 const home = new URL(url(), Astro.site).href;
 
 // Structured data: the app, with no ratings or reviews (Healm has none to show yet). The questions' FAQPage comes

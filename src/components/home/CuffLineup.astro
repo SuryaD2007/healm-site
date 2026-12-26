@@ -7,7 +7,9 @@
  *
  * The Cuff is not launched: a data-future section labelled "Coming 2027. Renders are concept designs."
  * (src/lib/future.ts). Nothing is for sale: the only action is the waitlist (#waitlist). No buy button, no deposit, no
- * checkout, and no pressure: no pick, badge, scarcity or countdown (ethical-design-and-dark-patterns).
+ * checkout, and no pressure: no pick, badge, scarcity or countdown (ethical-design-and-dark-patterns). The button stays
+ * on the waitlist even once there is an App Store ID, because the App Store doesn't sell the Cuff: what it does then is
+ * the owner's choice (docs/GO_LIVE.md). Only the line beside it changes.
  *
  * Pictures: each card shows Task 16's studio render of its width (CuffPicture: AVIF and WebP at four widths, a JPEG
  * fallback, lazy, "Concept design" under it), all in one finish so the widths compare honestly. One live Cuff moves to
@@ -32,8 +34,12 @@ import CuffStage from './CuffStage.astro';
 import { formatUsd, pricing } from '@/lib/pricing';
 import { render, renderAlt } from '@/lib/renders';
 import { LINEUP_FINISH, lineupCards } from '@/lib/cuff-lineup';
+import { appStoreUrl } from '@/lib/site';
 
 const cards = lineupCards({ pricing, formatUsd });
+const buyLine = appStoreUrl
+  ? 'Nothing to buy yet, and we never ask for a card.'
+  : 'Nothing to buy yet. The waitlist is free, and we never ask for a card.';
 /** A card's picture: 80% of a phone's view (at most 20rem), a third of the row from 900 px, 4 of 12 columns at 1280. */
 const PICTURE_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(80vw, 320px)';
 /** A card's render: on a phone it is drawn 1.5 times larger in its card (the zoom in the styles), so ask for that. */
@@ -84,7 +90,7 @@ const CARD_SIZES = '(min-width: 1280px) 380px, (min-width: 900px) 30vw, min(120v
 
   <div class="wrap lineup-cta" data-lineup-reveal>
     <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
-    <p class="lineup-cta-line">Nothing to buy yet. The waitlist is free, and we never ask for a card.</p>
+    <p class="lineup-cta-line">{buyLine}</p>
   </div>
 
   <div class="wrap lineup-dish">
