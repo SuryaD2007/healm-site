@@ -1,6 +1,6 @@
 # Open facts: site claims the app's code cannot settle
 
-This list is written by hand from [FACTS-AUDIT.md](FACTS-AUDIT.md) and must stay in step with it: every row there whose verdict is "Can't tell from code" (50 of them) appears here once, under the heading for what would settle it, and no other row does. `tests/facts-open.test.ts` checks that. The audit's ids, site lines and app evidence are the source; this file only sorts them for the owner's decisions before the public TestFlight and App Store links go up. Nothing here has been applied to a page. Where a price is involved, the price is the one in docs/PRICING.md and is never written here.
+This list is written by hand from [FACTS-AUDIT.md](FACTS-AUDIT.md) and must stay in step with it: every row there whose verdict is "Can't tell from code" (50 of them) appears here once, under the heading for what would settle it, and no other row does. `tests/facts-open.test.ts` checks that. The audit's ids, site lines and app evidence are the source; this file only sorts them for the owner's decisions before the public TestFlight and App Store links go up. Nothing here has been applied to a page. Where a price is involved, the price is the one in docs/PRICING.md and is never written here. For the rows under "Needs an owner decision", [FACTS-CHOICES.md](FACTS-CHOICES.md) has ready words to choose from and a recommendation for each.
 
 ## Settled in App Store Connect
 
