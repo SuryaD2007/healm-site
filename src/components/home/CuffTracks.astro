@@ -30,8 +30,8 @@
  *     drawn from fixed illustrative points; the words say once, beside them, "Illustrations, not real data." Pinned,
  *     a step's chart plays as the step comes in on the scroll; without the pin, as its row comes into view. The HTML
  *     draws every chart whole, and under Reduce Motion nothing moves.
- *   - "1 to 2 days" and "10 to 14 days" count up (countUp, src/lib/home-motion.ts), in tabular figures. The HTML holds
- *     the final text; pinned, a step's fact counts as the step comes in.
+ *   - "10 to 14 days" counts up (countUp, src/lib/home-motion.ts), in tabular figures. The HTML holds the final text;
+ *     pinned, the fact counts as its step comes in.
  *   - The section ends with a compact grid of the owner's 18 names (CUFF_GRID_NAMES), each tile its step's icon and
  *     the name. A tile's line (its step's) shows above it on hover, on keyboard focus and on a tap, and Escape hides
  *     it. The grid is 2 columns on a phone, 3 from 640 px and 6 from 900 px: 18 divides into each.
@@ -47,7 +47,7 @@ import MiniChart from './MiniChart.astro';
 import { closeUp, render } from '@/lib/renders';
 import { CUFF_FEATURES, CUFF_GRID, FEATURE_STILLS, TRACKS, TRACKS_STAGE, gridFeature, markView, ringedParts, stillAlt } from '@/lib/cuff-features';
 
-/** A fact that counts up ("1 to 2 days", "10 to 14 days"), so the line is split around it and only it counts. */
+/** A fact that counts up ("10 to 14 days"), so the line is split around it and only it counts. */
 const FACT = /\d+\s+to\s+\d+\s+days\b/;
 const factOf = (line: string) => {
   const m = FACT.exec(line);
@@ -226,7 +226,7 @@ const rows = CUFF_FEATURES.map((f) => {
       mark();
     };
 
-    // Each step's chart and the two facts that count up move only where motion is welcome, through modules loaded
+    // Each step's chart and the fact that counts up move only where motion is welcome, through modules loaded
     // after first paint: the charts' driver (src/lib/mini-charts.ts, on FrameLoop) and the motion kit (countUp).
     // Under Reduce Motion neither loads, and the HTML's charts and numbers are already whole.
     const moving = !prefersReducedMotion();

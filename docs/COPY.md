@@ -179,13 +179,13 @@ information, not diagnosis or treatment, and it isn't a doctor.
 The owner's 14 features, in order, told as you scroll (Task 18). The words live in `src/lib/cuff-features.ts`. One 3D
 Cuff holds still on a night panel while each feature's parts light up on it, and its icon, name and line come in
 beside it. With Reduce Motion, no WebGL, a low-power phone or no JavaScript, each feature is a row beside a studio
-render of the Cuff, its part marked. Every picture's note: Concept design. The owner's own words are kept for Sick
-Warning, the hidden dot display and Talk to Healm, and "day and night" and "10 to 14 days of battery" with them.
+render of the Cuff, its part marked. Every picture's note: Concept design. The owner's own words are kept for the
+hidden dot display and Talk to Healm, and "day and night" and "10 to 14 days of battery" with them.
 
 **The features, in order:**
 
 1. **Sick Warning**
-   Notices when your body drifts from your normal, 1 to 2 days before you feel it.
+   Notices when your readings drift from your own normal.
 2. **Heart rate and HRV**
    Follows your heart rate and the tiny shifts between beats, day and night.
 3. **Blood oxygen**
@@ -216,7 +216,7 @@ Warning, the hidden dot display and Talk to Healm, and "day and night" and "10 t
 **Under the list:** Every reading is for your wellness, not a diagnosis. In an emergency, call 911.
 
 **The charts** (Task 19): each feature has a small chart beside its icon, drawn from fixed points in
-`src/lib/mini-charts.ts`, never from anyone's data. "1 to 2 days" and "10 to 14 days" count up in their lines.
+`src/lib/mini-charts.ts`, never from anyone's data. "10 to 14 days" counts up in its line.
 
 **Note over the features, said once:** Illustrations, not real data.
 
