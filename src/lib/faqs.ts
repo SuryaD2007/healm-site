@@ -111,7 +111,7 @@ export function faqItems(prices: FaqPricing | null): Faq[] {
       q: 'Is Healm a doctor?',
       parts: [
         {
-          text: 'No. Healm gives health information based on what you tell it and what Apple Health records. It doesn’t diagnose, treat, or prescribe, and it isn’t a substitute for a clinician. When something may need care, it says so under the answer: worth watching, see a clinician this week, see a clinician today, or call 911 now.',
+          text: 'No. Healm gives health information based on what you tell it and what Apple Health records. Healm is not a doctor. When something may need care, it says so under the answer: worth watching, see a clinician this week, see a clinician today, or call 911 now.',
         },
       ],
     },
@@ -139,7 +139,7 @@ export function faqItems(prices: FaqPricing | null): Faq[] {
       q: 'Is my data safe?',
       parts: [
         {
-          text: 'Your health file lives on your iPhone, protected by iOS file encryption and Healm’s Face ID lock. It isn’t synced to iCloud or copied to Healm’s server. Face and hair scan photos stay on your phone, encrypted, and never go to our servers except for analysis, where they are not kept. Body scan photos never leave your phone. When you ask something, only what that one answer needs goes to the AI model, with your permission, and Healm keeps none of it.',
+          text: 'Your health file lives on your iPhone, behind Healm’s Face ID lock. Scan photos, lab thumbnails and exports are protected by iOS file encryption. It isn’t synced to iCloud or copied to Healm’s server. Face and hair scan photos stay on your phone, encrypted, and never go to our servers except for analysis, where they are not kept. Body scan photos never leave your phone. When you ask something, only what that one answer needs goes to the AI model, with your permission, and Healm keeps none of it.',
         },
       ],
     },

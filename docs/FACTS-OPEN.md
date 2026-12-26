@@ -1,6 +1,6 @@
 # Open facts: site claims the app's code cannot settle
 
-This list is written by hand from [FACTS-AUDIT.md](FACTS-AUDIT.md) and must stay in step with it: every row there whose verdict is "Can't tell from code" (53 of them) appears here once, under the heading for what would settle it, and no other row does. `tests/facts-open.test.ts` checks that. The audit's ids, site lines and app evidence are the source; this file only sorts them for the owner's decisions before the public TestFlight and App Store links go up. Nothing here has been applied to a page. Where a price is involved, the price is the one in docs/PRICING.md and is never written here.
+This list is written by hand from [FACTS-AUDIT.md](FACTS-AUDIT.md) and must stay in step with it: every row there whose verdict is "Can't tell from code" (50 of them) appears here once, under the heading for what would settle it, and no other row does. `tests/facts-open.test.ts` checks that. The audit's ids, site lines and app evidence are the source; this file only sorts them for the owner's decisions before the public TestFlight and App Store links go up. Nothing here has been applied to a page. Where a price is involved, the price is the one in docs/PRICING.md and is never written here.
 
 ## Settled in App Store Connect
 
@@ -78,7 +78,4 @@ For each, the code confirms a narrower or differently worded version. The sugges
 
 | ID | Claim | Site file:line | Why the code can't tell | Suggested wording the code confirms |
 | --- | --- | --- | --- | --- |
-| F5 | "protected by iOS file encryption" | src/lib/faqs.ts:142 | The code sets complete file protection on scan photos, lab thumbnails and exports, but sets no class on the health-file database itself; it would rely on iOS's default, which the code does not show. | "Scan photos, lab thumbnails and exports are protected by iOS file encryption, and your health file is behind Healm’s Face ID lock." |
-| F23 | "It doesn’t diagnose, treat, or prescribe, and it isn’t a substitute for a clinician." | src/lib/faqs.ts:114 | What an Ask answer says is written by the model through the frozen Ask function; the code only checks wording on the skin function. | "Healm is not your doctor. Under each answer it says how soon to see a clinician, and if it sounds like an emergency it points you to 911 first." |
 | P44 | "Usage refills every 5 hours, up to a weekly limit. Each plan holds more than the one before it." | v4:src/components/home/Membership.astro:125-126 | The config says this, but the live app uses daily limits that reset at midnight. | "Questions, scans, label reads and lab readings each have a daily limit, shown in the app, and they reset at your midnight." |
-| P50 | "Healm turns these readings into wellness information, not a diagnosis." | v4:src/lib/how-it-knows.ts:25 | Same claim as F23. | "Healm is not your doctor. It turns these readings into wellness information and says how soon to see a clinician." |

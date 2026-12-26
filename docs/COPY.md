@@ -446,7 +446,8 @@ breathing from your wrist.
 - The breath: a row of heartbeats whose gaps narrow and widen, and below them a slow wave, rising and falling twice,
   that traces two breaths.
 
-**Note:** Healm turns these readings into wellness information, not a diagnosis.
+**Note:** Healm is not a doctor. It turns these readings into wellness information and says how soon to see a
+clinician.
 
 ---
 
@@ -471,9 +472,9 @@ You don't need it to use Healm. The app works with your iPhone today, and with a
 Note: Coming 2027. Renders are concept designs.
 
 **Is Healm a doctor?**
-No. Healm gives health information based on what you tell it and what Apple Health records. It doesn't diagnose,
-treat, or prescribe, and it isn't a substitute for a clinician. When something may need care, it says so under the
-answer: worth watching, see a clinician this week, see a clinician today, or call 911 now.
+No. Healm gives health information based on what you tell it and what Apple Health records. Healm is not a doctor.
+When something may need care, it says so under the answer: worth watching, see a clinician this week, see a clinician
+today, or call 911 now.
 
 **What does it cost?**
 The app is free while it's in beta. When membership starts, you'll see the price in the app before you're asked to
@@ -498,10 +499,11 @@ an Apple Watch, Healm adds sleep, resting heart rate, and HRV, and, after about 
 each morning.
 
 **Is my data safe?**
-Your health file lives on your iPhone, protected by iOS file encryption and Healm's Face ID lock. It isn't synced to
-iCloud or copied to Healm's server. Face and hair scan photos stay on your phone, encrypted, and never go to our
-servers except for analysis, where they are not kept. Body scan photos never leave your phone. When you ask
-something, only what that one answer needs goes to the AI model, with your permission, and Healm keeps none of it.
+Your health file lives on your iPhone, behind Healm's Face ID lock. Scan photos, lab thumbnails and exports are
+protected by iOS file encryption. It isn't synced to iCloud or copied to Healm's server. Face and hair scan photos
+stay on your phone, encrypted, and never go to our servers except for analysis, where they are not kept. Body scan
+photos never leave your phone. When you ask something, only what that one answer needs goes to the AI model, with your
+permission, and Healm keeps none of it.
 
 **What happens in an emergency?**
 Before any question is sent, and when you answer "I feel sick", Healm checks your words on your phone against a list

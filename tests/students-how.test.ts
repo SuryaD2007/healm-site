@@ -147,11 +147,10 @@ test('how it knows: each beat has one line, one sentence, short enough for a pho
 test('how it knows: wellness words only, no condition, no diagnosis, no claim of precision', () => {
   assert.ok(KNOWS_WORDS.length >= 12, `found ${KNOWS_WORDS.length} strings: the module holds every word the section shows`);
   for (const s of KNOWS_WORDS) {
-    // The footnote may say what Healm is not: "not a diagnosis".
-    assert.ok(!NOT_WELLNESS.test(s.replace(/\bnot a diagnosis\b/g, '')), `"${s}" is not wellness wording`);
+    assert.ok(!NOT_WELLNESS.test(s), `"${s}" is not wellness wording`);
   }
   assert.match(FOOTNOTE, /\bwellness information\b/);
-  assert.match(FOOTNOTE, /\bnot a diagnosis\b/);
+  assert.match(FOOTNOTE, /\bnot a doctor\b/);
   assert.deepEqual(wordsProblems(KNOWS_WORDS), []);
 });
 
