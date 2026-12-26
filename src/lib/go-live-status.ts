@@ -77,7 +77,7 @@ export function requiredMissing(rows: GoLiveRow[], group: string | undefined): s
   return [...needed.filter((n) => state(n) !== 'set'), ...optional.filter((n) => state(n) === 'invalid')];
 }
 
-/** One readout line:"name: state", or "name: invalid (reason)". */
+/** One readout line: "name: state", or "name: invalid (reason)". */
 export function formatRow(r: GoLiveRow): string {
   return r.state === 'invalid' && r.reason ? `${r.name}: invalid (${r.reason})` : `${r.name}: ${r.state}`;
 }
