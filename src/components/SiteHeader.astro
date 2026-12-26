@@ -1,7 +1,8 @@
 ---
 import HealmMark from '@/components/HealmMark.astro';
 import { url } from '@/lib/url';
-import { appStoreUrl } from '@/lib/site';
+import { mainAction } from '@/lib/app-store';
+import { site } from '@/lib/site';
 
 interface Props {
   /** Over the hero: transparent, on the hero's dark ground. */
@@ -10,6 +11,7 @@ interface Props {
   sound?: boolean;
 }
 const { overlay = false, sound = true } = Astro.props;
+const action = mainAction(site.appStoreId, { short: true, home: url() });
 ---
 <header class:list={['site-header', { 'is-overlay': overlay }]}>
   <div class="wrap site-header-row">
@@ -31,11 +33,7 @@ const { overlay = false, sound = true } = Astro.props;
           <path d="M4 9.5h3l4.5-4v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
         </svg>
       </button>}
-      {appStoreUrl ? (
-        <a class="btn btn-secondary site-cta" href={appStoreUrl}>Get the app</a>
-      ) : (
-        <a class="btn btn-secondary site-cta" href={`${url()}#waitlist`}>Join the waitlist</a>
-      )}
+      <a class="btn btn-secondary site-cta" href={action.href}>{action.label}</a>
     </div>
   </div>
 </header>

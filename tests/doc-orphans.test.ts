@@ -8,7 +8,6 @@ const root = new URL('../', import.meta.url).pathname;
 
 /** Docs nothing names yet. Shrink only: name or link a new doc instead of adding it here. */
 const KNOWN_ORPHANS: string[] = [
-  'docs/GO_LIVE.md',
   'docs/PRIVACY-WAITLIST-DRAFT.md',
   'docs/REDUCED-MOTION.md',
   'docs/V4_ON_MAIN.md',

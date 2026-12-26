@@ -7,19 +7,23 @@
  * holds the rules.
  *
  * No pressure (CLAUDE.md, rule 6; ethical-design-and-dark-patterns): no countdown, no seats-left count, no scarcity
- * and no "offer ends". The only action is the waitlist (#waitlist, FaqWaitlist).
+ * and no "offer ends". The only action is the waitlist (#waitlist, FaqWaitlist), or the App Store once there is an App
+ * Store ID (src/lib/app-store.ts).
  *
  * Design (frontend-design, docs/design-direction-v4.md): a strip of the night, one quiet step lighter than the header
  * and the hero around it (the dark surface), with no rule. One line on a desktop, two on a phone. The whole strip is
- * the link's 44 px target (Fitts), while the link's name stays "Join the waitlist" and its focus ring stays on the
- * words. Keep data-home on the root element.
+ * the link's 44 px target (Fitts), while the link's name stays its own words and its focus ring stays on them. Keep data-home on the root element.
  *
  * Motion (Task 22): the seats are one of the page's facts that count up (data-count, src/lib/motion-pass.ts), wrapped
  * on their own so the price beside them never moves. The bar sits on the first screen, and the motion kit leaves
  * anything already seen alone, so on a normal visit the number simply stands; it counts only when the page opens
  * scrolled past it (a reload part-way down) and the bar comes back into view.
  */
+import { mainAction } from '@/lib/app-store';
 import { formatUsd, pricing } from '@/lib/pricing';
+import { site } from '@/lib/site';
+
+const action = mainAction(site.appStoreId);
 
 /** "1,000": the founding seats, as PRICING.md counts them. */
 const seats = pricing.founding.seats.toLocaleString('en-US');
@@ -29,7 +33,7 @@ const price = formatUsd(pricing.founding.yearlyCents);
   {/* The build drops whitespace that holds a line break, so the space before the link is written out. */}
   <p class="wrap promo-line tabular">
     Founding <span class="tabular" aria-hidden="true" data-count>{seats}</span><span class="sr-only">{seats}</span>: Pro for {price} a year, for as long as you stay subscribed.{' '}
-    <a class="promo-link" href="#waitlist">Join the waitlist</a>.
+    <a class="promo-link" href={action.href}>{action.label}</a>.
   </p>
 </div>
 

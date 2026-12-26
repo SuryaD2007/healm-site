@@ -37,7 +37,8 @@ count, no scarcity and no "offer ends".
 **Line:** Founding `pricing.founding.seats`: Pro for `formatUsd(pricing.founding.yearlyCents)` a year, for as long as
 you stay subscribed. Join the waitlist.
 
-**Link:** Join the waitlist (to the waitlist below; the whole strip is its target)
+**Link:** Join the waitlist (to the waitlist below; the whole strip is its target). Once there is an App Store ID
+(`src/lib/app-store.ts`): Get Healm on the App Store.
 
 ---
 
@@ -50,7 +51,7 @@ The owner's headline beside the Cuff on the night (Task 4). The headline and the
 
 **Label (the line under it):** Coming 2027. Renders are concept designs.
 
-**Button:** Join the waitlist (to the waitlist below)
+**Button:** Join the waitlist (to the waitlist below). Once there is an App Store ID: Get Healm on the App Store.
 
 **The picture:** the studio render of the picked finish and size, black and Pro first; the live Cuff turns in its
 place where motion is welcome. Its alt text is the render's (`renderAlt` in `src/lib/renders.ts`), for example "A
@@ -324,9 +325,12 @@ pair it.
 
 **Note under each picture:** Concept design
 
-**Button:** Join the waitlist (to the waitlist below)
+**Button:** Join the waitlist (to the waitlist below). It stays once there is an App Store ID, because the App Store
+doesn't sell the Cuff; the owner chooses what it does then (`docs/GO_LIVE.md`).
 
 **Beside it:** Nothing to buy yet. The waitlist is free, and we never ask for a card.
+
+**Beside it, once there is an App Store ID:** Nothing to buy yet, and we never ask for a card.
 
 **The dish:**
 
@@ -384,7 +388,7 @@ anything.
 - **Label:** Coming at launch. Student Pro: Pro for students, at `formatUsd(pricing.student.monthlyCents)` a month.
 - Emergency warnings and crisis help stay free on every plan.
 
-**Button:** Join the waitlist (to the waitlist below)
+**Button:** Join the waitlist (to the waitlist below). Once there is an App Store ID: Get Healm on the App Store.
 
 ---
 
@@ -492,6 +496,11 @@ visits have no price: never write one.
 **How does the waitlist work?**
 Leave your email below and we'll email you when Healm is on the App Store. It's a waitlist only. We don't take
 deposits, and we never ask for a card.
+
+Once there is an App Store ID (`src/lib/site.ts`), this question takes its place:
+
+**How do I get Healm?**
+Healm is on the App Store. On your iPhone, tap the App Store badge below to download it.
 
 **Do I need an Apple Watch?**
 No. Without one, Healm counts your steps from your iPhone, and Ask, scans, food, and guided sessions all work. With

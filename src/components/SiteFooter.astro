@@ -5,13 +5,16 @@
  * line of its own. tests/support-faq.test.ts and scripts/check-words.mjs hold both, and the Privacy and Terms links.
  *
  * Homepage v4 (Task 11): the questions and the waitlist at the end of the home page are linked from every page. Once
- * there is an App Store ID (src/lib/site.ts), the App Store takes the waitlist's place, as it does on the home page.
+ * there is an App Store ID (src/lib/site.ts), the App Store takes the waitlist's place, as it does on the home page
+ * (src/lib/app-store.ts).
  */
 import HealmMark from '@/components/HealmMark.astro';
 import { url } from '@/lib/url';
-import { appStoreUrl, site } from '@/lib/site';
+import { mainAction } from '@/lib/app-store';
+import { site } from '@/lib/site';
 
 const year = new Date().getFullYear();
+const action = mainAction(site.appStoreId, { home: url() });
 ---
 <footer class="site-footer theme-dark" aria-labelledby="footer-title">
   <h2 id="footer-title" class="sr-only">About Healm</h2>
@@ -30,11 +33,7 @@ const year = new Date().getFullYear();
       <ul>
         <li><a href={`${url()}#what-healm-does`}>What Healm does</a></li>
         <li><a href={`${url()}#faq`}>Questions</a></li>
-        {appStoreUrl ? (
-          <li><a href={appStoreUrl}>Get Healm on the App Store</a></li>
-        ) : (
-          <li><a href={`${url()}#waitlist`}>Join the waitlist</a></li>
-        )}
+        <li><a href={action.href}>{action.label}</a></li>
         <li><a href={url('support.html')}>Support</a></li>
         <li><a href={url('press.html')}>Press kit</a></li>
         <li><a href={url('privacy.html')}>Privacy policy</a></li>
