@@ -7,7 +7,7 @@
  *
  * The Cuff is not launched: the section is a data-future block labelled "Coming 2027. Renders are concept designs."
  * (src/lib/future.ts). Wellness words only: the Cuff follows your pulse and breathing; it never finds, names or scores
- * a condition, and the footnote says what Healm gives is wellness information, not a diagnosis. The drawings are
+ * a condition, and the footnote says Healm is not a doctor and gives wellness information. The drawings are
  * illustrations of the idea, drawn from the fixed numbers below (never random), and each says so under it.
  */
 export const TITLE = 'How the Cuff knows';
@@ -21,8 +21,8 @@ export const LABEL = 'Coming 2027. Renders are concept designs.';
 /** Under every drawing: an illustration of the idea, not a reading from anyone. */
 export const NOTE = 'Illustration, not a real reading.';
 
-/** What Healm makes of it: information, never a diagnosis. */
-export const FOOTNOTE = 'Healm turns these readings into wellness information, not a diagnosis.';
+/** What Healm makes of it: wellness information, and how soon to see a clinician. */
+export const FOOTNOTE = 'Healm is not a doctor. It turns these readings into wellness information and says how soon to see a clinician.';
 
 export type BeatKind = 'light' | 'timed' | 'breath';
 

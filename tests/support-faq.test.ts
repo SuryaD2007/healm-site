@@ -1,6 +1,6 @@
 // The end of the home page and the help around it (homepage v4, Task 11; docs/superpowers/plans/2026-12-14-homepage-v4.md):
 //   - the questions (src/lib/faqs.ts, shown by src/components/home/FaqWaitlist.astro) answer what the Cuff is
-//     ("Coming 2027"), what Healm is not (no diagnosis; call 911), the prices (only from src/lib/pricing.ts, through
+//     ("Coming 2027"), what Healm is not (not a doctor; call 911), the prices (only from src/lib/pricing.ts, through
 //     formatUsd; video visits have no price) and the waitlist (no deposits, no money taken). Anything about the Cuff,
 //     video visits or doctor reviews sits in a labelled data-future block. Wellness wording only;
 //   - they say what the support page (src/pages/support.astro) says about emergencies, exporting or deleting data
@@ -83,7 +83,7 @@ function notProblems(items: readonly Faq[]): string[] {
   const a = answerOf(f);
   const out: string[] = [];
   if (!/^No\b/.test(a)) out.push('"Is Healm a doctor?" is not answered No');
-  if (!/\b(?:doesn't|does not) diagnose\b|\bnot diagnosis\b/i.test(a)) out.push('the answer does not say Healm doesn’t diagnose');
+  if (!/\bHealm is not a doctor\b/i.test(a)) out.push('the answer does not say Healm is not a doctor');
   if (!/\bcall 911\b/i.test(a)) out.push('the answer does not say call 911');
   return out;
 }
@@ -189,7 +189,7 @@ for (const [name, items, prices] of variants) {
   test(`questions (${name}): what the Cuff is, labelled Coming 2027`, () => {
     assert.deepEqual(cuffProblems(items), []);
   });
-  test(`questions (${name}): what Healm is not: no diagnosis, call 911`, () => {
+  test(`questions (${name}): what Healm is not: not a doctor, call 911`, () => {
     assert.deepEqual(notProblems(items), []);
   });
   test(`questions (${name}): the prices, only from pricing; video visits have no price`, () => {
@@ -224,10 +224,10 @@ test('cuff: catches a missing label and a missing concept line', () => {
   assert.equal(cuffProblems([bare]).length, 2);
 });
 
-test('not a doctor: catches an answer without No, the diagnosis line or 911', () => {
+test('not a doctor: catches an answer without No, the not-a-doctor line or 911', () => {
   const f = (a: string): Faq => ({ id: 'doctor', q: 'Is Healm a doctor?', parts: [{ text: a }] });
   assert.equal(notProblems([f('It reads your health.')]).length, 3);
-  assert.deepEqual(notProblems([f('No. Healm gives health information, not diagnosis or treatment. Call 911 in an emergency.')]), []);
+  assert.deepEqual(notProblems([f('No. Healm gives health information. Healm is not a doctor. Call 911 in an emergency.')]), []);
 });
 
 test('prices: the answer prints what pricing gives, through formatUsd, so nothing is typed', () => {
