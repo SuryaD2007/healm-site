@@ -39,8 +39,8 @@ const SIZES = {
 const PIN_POINTS = [0.1, 0.5, 0.9];
 const FACE_AT = [1.5, 4.5, 8];
 const MAX_SLICES = 6;
-/** The counted-up facts in What the Cuff tracks (CuffTracks.astro): their final text. */
-const FACTS = ['1 to 2 days', '10 to 14 days'];
+/** The counted-up fact in What the Cuff tracks (CuffTracks.astro): its final text. */
+const FACTS = ['10 to 14 days'];
 
 const started = Date.now();
 const log = (s) => process.stderr.write(`  [${((Date.now() - started) / 1000).toFixed(0)} s] ${s}\n`);

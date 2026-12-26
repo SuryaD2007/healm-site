@@ -400,7 +400,7 @@ test('reveal and countUp never hide what is already on screen after the first pa
 // countUp
 // ------------------------------------------------------------------------------------------------
 
-for (const text of ['1,000', '10 to 14 days', '1 to 2 days']) {
+for (const text of ['1,000', '10 to 14 days']) {
   test(`countUp counts from 0 and ends on exactly the written "${text}"`, async () => {
     const el = fake([text]);
     countUp(h(el));

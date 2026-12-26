@@ -69,7 +69,7 @@ export const CUFF_FEATURES: readonly CuffFeature[] = [
   {
     id: 'sick-warning',
     name: 'Sick Warning',
-    line: 'Notices when your body drifts from your normal, 1 to 2 days before you feel it.',
+    line: 'Notices when your readings drift from your own normal.',
     parts: ['sensor', 'temp'],
     chart: 'drift',
   },

@@ -1,6 +1,6 @@
 // The home page's motion pass (homepage v4, Task 22 of docs/superpowers/plans/2026-12-14-homepage-v4.md). A section
 // marks what fades and rises as it comes into view with `data-reveal`, and a fact the page states that counts up with
-// `data-count` (only the founding seats, "10 to 14 days" and "1 to 2 days", never a price; tests/motion-pass.test.ts).
+// `data-count` (only the founding seats and "10 to 14 days", never a price; tests/motion-pass.test.ts).
 // This finds them and hands them to the motion kit (src/lib/home-motion.ts). The HTML is the end state: with
 // JavaScript off, every line and number is there, and the kit sets each start state only for what is still below the
 // view.

@@ -1,7 +1,7 @@
 // The motion pass (homepage v4, Task 22 of docs/superpowers/plans/2026-12-14-homepage-v4.md): every section's heading
 // and lines fade and rise once as they enter the view (reveal, src/lib/home-motion.ts), every photo drifts with the
-// scroll (parallax), and the numbers count up only where they are facts the page states (the founding 1,000, "10 to
-// 14 days", "1 to 2 days"), never prices. Checked here:
+// scroll (parallax), and the numbers count up only where they are facts the page states (the founding 1,000 and
+// "10 to 14 days"), never prices. Checked here:
 //   1. The page pass (src/lib/motion-pass.ts): one reveal for every [data-reveal] in page order, one countUp for each
 //      [data-count], and a dispose that undoes them; and the story pass: a story that shows its steps as a list reveals
 //      its [data-story-reveal] and counts its [data-story-count], a pinned one counts a step's fact as the step comes
@@ -11,7 +11,7 @@
 //      nothing under Reduce Motion.
 //   3. The whole home page, rendered for real through Astro: below the first screen every heading, line, list item,
 //      question and button of every section fades in, either through the pass or its own section's script, or as a
-//      step its story shows; each story reveals its steps when it doesn't pin; only the three facts count, each
+//      step its story shows; each story reveals its steps when it doesn't pin; only the two facts count, each
 //      wrapped on its own wherever the page states it, and no price ever does; every photo is one the strip moves;
 //      no CSS hides anything that moves (with JavaScript off every line, number and photo is there).
 import { after, before, test } from 'node:test';
@@ -33,8 +33,8 @@ const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(
 const scriptOf = (source: string) =>
   stripComments([...source.replace(/^---\r?\n[\s\S]*?\r?\n---/, '').matchAll(/<script\b[^>]*?(?<!\/)>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n'));
 
-/** The facts that count up, as the page writes them: the founding seats (PRICING.md, through pricing.ts) and the two spans of days. */
-const FACTS = [pricing.founding.seats.toLocaleString('en-US'), '10 to 14 days', '1 to 2 days'];
+/** The facts that count up, as the page writes them: the founding seats (PRICING.md, through pricing.ts) and the battery's days. */
+const FACTS = [pricing.founding.seats.toLocaleString('en-US'), '10 to 14 days'];
 const FACT_TEXT = new RegExp(FACTS.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')).join('|'), 'g');
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -279,7 +279,7 @@ test('each story reveals its steps when it does not pin (Reduce Motion aside, a 
   assert.match(scriptOf(read('src/components/home/HowItKnows.astro')), /\breveal\(/, 'How the Cuff knows reveals its beats');
 });
 
-test('only the three facts count, each on its own wherever the page states it, and never a price', () => {
+test('only the two facts count, each on its own wherever the page states it, and never a price', () => {
   const html = masked();
   // countUp counts every number in its element (src/lib/home-motion.ts), so a counted element holds one fact and no
   // other number: a span around just the fact, or a line whose only number is the fact.
@@ -288,7 +288,7 @@ test('only the three facts count, each on its own wherever the page states it, a
   const counted: string[] = [];
   for (const c of counts) {
     const facts = c.match(FACT_TEXT) ?? [];
-    assert.equal(facts.length, 1, `"${c}" counts, but only the founding seats, "10 to 14 days" or "1 to 2 days" may, one at a time`);
+    assert.equal(facts.length, 1, `"${c}" counts, but only the founding seats or "10 to 14 days" may, one at a time`);
     assert.doesNotMatch(c.replace(FACT_TEXT, ''), /\d/, `"${c}": nothing but the fact counts`);
     assert.doesNotMatch(c, /[$€£¥]|USD|dollar/i, 'never a price');
     counted.push(facts[0]!);

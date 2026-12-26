@@ -192,9 +192,13 @@ test('each line is one plain sentence, in sentence case', () => {
   }
 });
 
+test('Sick Warning says only that readings drift, with no lead time (docs/FACTS-AUDIT.md, P15)', () => {
+  const sick = CUFF_FEATURES.find((f) => f.name === 'Sick Warning')!;
+  assert.equal(plain(sick.line), 'Notices when your readings drift from your own normal.');
+});
+
 test("the owner's own wording is kept where the owner gave it", () => {
   const line = (name: string) => plain(CUFF_FEATURES.find((f) => f.name === name)!.line);
-  assert.equal(line('Sick Warning'), 'Notices when your body drifts from your normal, 1 to 2 days before you feel it.');
   assert.equal(line('Hidden dot display'), 'Time, alerts and heart rate show through the metal, invisible when off.');
   assert.equal(line('Talk to Healm'), 'Hold the Cuff and ask.');
   assert.match(line('Heart rate and HRV'), /day and night/, 'the owner: "day and night"');
@@ -1076,12 +1080,12 @@ test('the section says "Illustrations, not real data" once, visibly, beside the 
   assert.ok(html.indexOf(note) > words && html.indexOf(note) < html.indexOf('data-tracks-step'), 'in the words, before the first step');
 });
 
-test('"1 to 2 days" and "10 to 14 days" are written in full, in tabular figures, for countUp to count', () => {
+test('"10 to 14 days" is written in full, in tabular figures, for countUp to count, and nothing else counts', () => {
   const spans = [...html.matchAll(/<span\b([^>]*)\sdata-tracks-count\b[^>]*>([\s\S]*?)<\/span>/g)];
-  assert.deepEqual(spans.map((m) => plain(decodeEntities(m[2]!))), ['1 to 2 days', '10 to 14 days'], 'the final text is in the HTML');
+  assert.deepEqual(spans.map((m) => plain(decodeEntities(m[2]!))), ['10 to 14 days'], 'the final text is in the HTML');
   for (const m of spans) assert.match(m[0], /class="[^"]*\btabular\b/);
   const items = itemsOf(html);
-  assert.match(items[0]!, /data-tracks-count/, "Sick Warning's line");
+  assert.doesNotMatch(items[0]!, /data-tracks-count/, "Sick Warning's line has no number to count");
   assert.match(items[13]!, /data-tracks-count/, "the charging dish's line");
   // The motion kit's countUp, loaded after first paint, never under Reduce Motion: on view without the pin, and as each
   // step comes in on the scroll while pinned (its numbers all sit in the one pinned place).
