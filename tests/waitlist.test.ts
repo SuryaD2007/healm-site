@@ -250,14 +250,18 @@ test('the rate-limit line and the time limit', () => {
 
 test('the form script uses the shared time limit and passes the status', () => {
   const script = readFileSync(new URL('../src/scripts/waitlist.ts', import.meta.url), 'utf8');
-  assert.match(script, /setTimeout\(\(\) => controller\.abort\(\), WAITLIST_TIMEOUT_MS\)/);
-  assert.doesNotMatch(script, /\bTIMEOUT_MS\s*=/);
-  assert.match(script, /replyOutcome\(res\.status, /);
+  // The order of the steps lives in src/lib/waitlist-submit.ts (tests/waitlist-submit.test.ts runs it).
+  const order = readFileSync(new URL('../src/lib/waitlist-submit.ts', import.meta.url), 'utf8');
+  assert.match(script, /const timer = window\.setTimeout\(onTimeout, WAITLIST_TIMEOUT_MS\);\s*return \(\) => window\.clearTimeout\(timer\);/);
+  assert.match(order, /stopTimer = steps\.startTimer\(\(\) => \{[\s\S]*?controller\.abort\(\);\s*\}\);/);
+  for (const src of [script, order]) assert.doesNotMatch(src, /\bTIMEOUT_MS\s*=/);
+  assert.match(order, /replyOutcome\(res\.status, /);
   // The reply rules load on submit, to keep the home page's first-load JavaScript inside its budget.
   assert.match(script, /await import\('@\/lib\/waitlist-reply'\)/);
   assert.doesNotMatch(script, /from '@\/lib\/waitlist(-reply)?'/);
-  assert.match(script, /catch \{[\s\S]*?showError\(OFFLINE_MESSAGE, false\)/);
-  assert.match(script, /finally \{[\s\S]*?window\.clearTimeout\(timer\);[\s\S]*?this\.setSending\(false\);/);
+  assert.doesNotMatch(order, /^import (?!type )[^;]*from '[^']*\/waitlist(-reply)?(\.ts)?'/m);
+  assert.match(order, /catch \{[\s\S]*?outcome = \{ message: OFFLINE_MESSAGE, aboutField: false \};/);
+  assert.match(order, /finally \{\s*stopTimer\(\);[\s\S]*?finally \{[\s\S]*?steps\.setSending\(false\);/);
 });
 
 test('the not-ready message names the contact email', () => {
