@@ -3,13 +3,38 @@
 // 2. every form <input>, <select> and <textarea> has an accessible label: a <label for> that matches its id,
 //    a wrapping <label>, a non-blank aria-label, or an aria-labelledby that points at an existing id.
 //    <input type=hidden|submit|button|reset|image> is not labelled this way and is skipped.
+// 3. aria-pressed, aria-selected, aria-checked and aria-expanded hold a valid value: true or false, and for
+//    aria-pressed and aria-checked also mixed. An empty value or a bare attribute is a finding. Controls that mark
+//    the selected item only with a CSS class have none of these attributes and are not looked at.
+// 4. an element with aria-hidden="true" holds no focusable control (a link with href, a button, an input that is not
+//    type=hidden, a select, a textarea, or any element with tabindex 0 or more) unless that control is disabled
+//    or sits inside an element with the inert attribute. The aria-hidden element itself counts. A negative tabindex
+//    takes a control out of the tab order, so it passes. Scopes follow open and close tags; void elements and
+//    self-closed tags open none.
 // Markup inside comments, <script>, <style> and <template> is ignored.
 export type A11yFinding = { page: string; element: string; problem: string };
 
 const UNLABELLED_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
 const ATTR = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 
-type Tag = { tag: string; attrs: Map<string, string>; raw: string; insideLabel: boolean };
+// Elements that never hold children, so they open no scope.
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const STATE_VALUES: Record<string, string[]> = {
+  'aria-pressed': ['true', 'false', 'mixed'],
+  'aria-checked': ['true', 'false', 'mixed'],
+  'aria-selected': ['true', 'false'],
+  'aria-expanded': ['true', 'false'],
+};
+const DISABLEABLE = new Set(['button', 'input', 'select', 'textarea']);
+
+type Tag = {
+  tag: string;
+  attrs: Map<string, string>;
+  raw: string;
+  insideLabel: boolean;
+  closing: boolean;
+  selfClosed: boolean;
+};
 
 const blank = (s: string | undefined) => !s || s.replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim() === '';
 const short = (raw: string) => (raw.length > 120 ? `${raw.slice(0, 117)}...` : raw);
@@ -25,6 +50,7 @@ function tags(html: string): Tag[] {
     const tag = m[2].toLowerCase();
     if (m[1]) {
       if (tag === 'label' && labels > 0) labels--;
+      out.push({ tag, attrs: new Map(), raw: m[0], insideLabel: false, closing: true, selfClosed: false });
       continue;
     }
     const attrs = new Map<string, string>();
@@ -32,14 +58,60 @@ function tags(html: string): Tag[] {
       const key = a[1].toLowerCase();
       if (!attrs.has(key)) attrs.set(key, a[2] ?? a[3] ?? a[4] ?? '');
     }
-    out.push({ tag, attrs, raw: m[0], insideLabel: labels > 0 });
-    if (tag === 'label' && !m[3].trimEnd().endsWith('/')) labels++;
+    const selfClosed = m[3].trimEnd().endsWith('/');
+    out.push({ tag, attrs, raw: m[0], insideLabel: labels > 0, closing: false, selfClosed });
+    if (tag === 'label' && !selfClosed) labels++;
+  }
+  return out;
+}
+
+function focusable(t: Tag): boolean {
+  const ti = t.attrs.get('tabindex')?.trim();
+  if (ti !== undefined && /^[+-]?\d+$/.test(ti)) return Number(ti) >= 0;
+  if (t.tag === 'a') return t.attrs.has('href');
+  if (t.tag === 'input') return (t.attrs.get('type') ?? '').trim().toLowerCase() !== 'hidden';
+  return t.tag === 'button' || t.tag === 'select' || t.tag === 'textarea';
+}
+
+// Elements the checker lets keep a focusable control inside aria-hidden. Each entry is a page and the element's
+// opening tag, with the reason in a comment. Empty today: every finding was fixed in src/.
+const HIDDEN_FOCUS_ALLOWED: { page: string; element: string }[] = [];
+
+// aria-hidden content must not hold anything a keyboard can reach.
+function hiddenFocus(page: string, all: Tag[]): A11yFinding[] {
+  const out: A11yFinding[] = [];
+  const stack: { tag: string; hidden: boolean; inert: boolean; disabled: boolean }[] = [];
+  for (const t of all) {
+    if (t.closing) {
+      // Optional end tags (p, li) can leave inner scopes open: close back to the nearest match.
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].tag === t.tag) {
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+    const hidden = t.attrs.get('aria-hidden') === 'true';
+    const inert = t.attrs.has('inert');
+    const disabled = t.attrs.has('disabled') && (DISABLEABLE.has(t.tag) || t.tag === 'fieldset');
+    const inHidden = hidden || stack.some((s) => s.hidden);
+    const inInert = inert || stack.some((s) => s.inert);
+    const isDisabled = (disabled && t.tag !== 'fieldset') || stack.some((s) => s.disabled && s.tag === 'fieldset');
+    if (inHidden && !inInert && !isDisabled && focusable(t)) {
+      const element = short(t.raw);
+      if (!HIDDEN_FOCUS_ALLOWED.some((a) => a.page === page && a.element === element)) {
+        out.push({ page, element, problem: 'aria-hidden content holds a focusable control' });
+      }
+    }
+    if (!VOID.has(t.tag) && !t.selfClosed) stack.push({ tag: t.tag, hidden, inert, disabled });
   }
   return out;
 }
 
 export function checkA11y(page: string, html: string): A11yFinding[] {
-  const all = tags(html);
+  const every = tags(html);
+  const all = every.filter((t) => !t.closing);
   const ids = new Set<string>();
   const labelFor = new Set<string>();
   for (const t of all) {
@@ -52,6 +124,12 @@ export function checkA11y(page: string, html: string): A11yFinding[] {
   }
   const out: A11yFinding[] = [];
   for (const t of all) {
+    for (const [name, valid] of Object.entries(STATE_VALUES)) {
+      const v = t.attrs.get(name);
+      if (v !== undefined && !valid.includes(v)) {
+        out.push({ page, element: short(t.raw), problem: `${name} must be ${valid.join(', ')} (found "${v}")` });
+      }
+    }
     if (t.tag === 'img') {
       if (!t.attrs.has('alt')) out.push({ page, element: short(t.raw), problem: 'img has no alt attribute' });
       continue;
@@ -71,5 +149,6 @@ export function checkA11y(page: string, html: string): A11yFinding[] {
       out.push({ page, element: short(t.raw), problem });
     }
   }
+  out.push(...hiddenFocus(page, every));
   return out;
 }
