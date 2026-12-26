@@ -63,6 +63,20 @@ export function goLiveStatus(settings: GoLiveSettings, waitlistReady: boolean): 
   ];
 }
 
+/** What each group needs: `needed` must be set; `optional` may be unset, but not invalid. */
+const groups: Record<string, { needed: string[]; optional: string[] }> = {
+  waitlist: { needed: ['waitlistUrl', 'waitlistReady'], optional: ['waitlistCount.minToShow', 'waitlistCount.roundTo'] },
+  testflight: { needed: ['testFlightUrl'], optional: [] },
+};
+
+/** The names of the group's settings that still block it (empty when ready), or null for an unknown group. */
+export function requiredMissing(rows: GoLiveRow[], group: string | undefined): string[] | null {
+  if (group === undefined || !Object.hasOwn(groups, group)) return null;
+  const { needed, optional } = groups[group];
+  const state = (name: string) => rows.find((r) => r.name === name)?.state;
+  return [...needed.filter((n) => state(n) !== 'set'), ...optional.filter((n) => state(n) === 'invalid')];
+}
+
 /** One readout line: "name: state", or "name: invalid (reason)". */
 export function formatRow(r: GoLiveRow): string {
   return r.state === 'invalid' && r.reason ? `${r.name}: invalid (${r.reason})` : `${r.name}: ${r.state}`;

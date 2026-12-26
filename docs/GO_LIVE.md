@@ -56,6 +56,7 @@ scripts/check-bundle.mjs` and make room if it fails.
 ## Checks for either switch
 
 `node scripts/go-live-status.mjs` shows what is still unset.
+`node scripts/go-live-status.mjs --require waitlist` prints the same lines and exits 1 until the waitlist settings are set.
 
 1. `npm test` (it builds first when needed and ends with the after-build check, scripts/check-cuff-images.mjs).
 2. `npm run check`.
