@@ -195,3 +195,5 @@ These are not verdicts. They are places where the plan docs in the export disagr
 ## What was not audited
 
 `src/content/legal/privacy.html` and `terms.html` (privacy words change only with the owner's approval), the press kit and investors pages, the v3 chapters that v4's `index.astro` no longer uses, picture alt text other than where it describes an app screen, and claims about the company or founder rather than the app (for example the Students section's "built by a UT Austin student" and "Healm is independent", `v4:src/lib/students.ts:16`, `:28`, `:43`).
+
+The press page and press kit text were checked afterwards, against these rows, in [FACTS-PRESS.md](FACTS-PRESS.md).
