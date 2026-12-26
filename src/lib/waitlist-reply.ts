@@ -9,7 +9,7 @@ export const FAILED_MESSAGE = 'That didn’t go through. Try again in a moment.'
 /** The web-waitlist v2 endpoint's rate limit (HTTP 429). */
 export const RATE_LIMITED_MESSAGE = 'Too many tries just now. Wait a minute and try again.';
 
-/** Shown for a 4xx whose error isn't short plain text the site can vouch for. */
+/** Shown when the email was refused (400, 409, 413, 422) without short plain words the site can vouch for. */
 export const REFUSED_MESSAGE = 'That email didn’t go through. Check it and try again.';
 
 /** The longest server error the form will show. */
@@ -30,9 +30,12 @@ export type Outcome = { done: true } | { message: string; aboutField: boolean };
  * - 429 (rate limited): RATE_LIMITED_MESSAGE, whatever the body says.
  * - 5xx: FAILED_MESSAGE, even when the body has an error, so the server's internals never show.
  * - 2xx with {ok: true}: done.
- * - Any other 4xx: the server's own words, trimmed, when they are short plain text (1 to 160 characters, no '<'
+ * - 400, 409, 422: the server's own words, trimmed, when they are short plain text (1 to 160 characters, no '<'
  *   or '>', no 'http', 'www.' or '://', no control characters). Otherwise (unsafe, empty or non-string error,
  *   no error, non-JSON body) REFUSED_MESSAGE. Either way it is about the email, so it marks the field.
+ * - 413 (too long): REFUSED_MESSAGE, whatever the body says; also about the email, so it marks the field.
+ * - Any other 4xx (401, 403, 404, 405, 408 and so on): the endpoint's problem, not the email's, so FAILED_MESSAGE
+ *   with the field left alone, and never the server's words.
  * - Anything else: FAILED_MESSAGE.
  */
 export function replyOutcome(status: number, reply: unknown): Outcome {
@@ -41,7 +44,8 @@ export function replyOutcome(status: number, reply: unknown): Outcome {
   if (status >= 500) return failed;
   const body = reply && typeof reply === 'object' ? (reply as { ok?: unknown; error?: unknown }) : null;
   if (status >= 200 && status < 300) return body?.ok === true ? { done: true } : failed;
-  if (status >= 400 && status < 500) {
+  if (status === 413) return { message: REFUSED_MESSAGE, aboutField: true };
+  if (status === 400 || status === 409 || status === 422) {
     const said = typeof body?.error === 'string' ? body.error.trim() : '';
     return { message: safeToShow(said) ? said : REFUSED_MESSAGE, aboutField: true };
   }

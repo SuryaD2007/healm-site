@@ -183,6 +183,26 @@ test('a non-string 4xx error is refused', () => {
   }
 });
 
+test('a 4xx that is not about the email never blames it', () => {
+  // The function isn't deployed, wants a login, refuses the origin, or the method or time is wrong.
+  const bodies = [{ code: 401, message: 'Missing authorization header' }, { ok: false, error: 'Plain words.' }, null];
+  for (const status of [401, 403, 404, 405, 408, 418]) {
+    for (const body of bodies) {
+      assert.deepEqual(
+        replyOutcome(status, body),
+        { message: FAILED_MESSAGE, aboutField: false },
+        `${status} ${JSON.stringify(body)}`,
+      );
+    }
+  }
+});
+
+test('413 is about the email but never shows the server’s words', () => {
+  for (const body of [{ ok: false, error: 'Payload too large' }, { ok: false }, null]) {
+    assert.deepEqual(replyOutcome(413, body), REFUSED, JSON.stringify(body));
+  }
+});
+
 test('429 and 503 ignore the refused rule', () => {
   assert.deepEqual(replyOutcome(429, { ok: false, error: '<b>slow</b>' }), { message: RATE_LIMITED_MESSAGE, aboutField: false });
   assert.deepEqual(replyOutcome(503, { ok: false, error: 'Plain words.' }), { message: FAILED, aboutField: false });
