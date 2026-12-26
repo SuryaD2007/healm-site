@@ -343,3 +343,82 @@ test('motion: catches an animation outside the media query, allows one inside an
     [],
   );
 });
+
+// The header's button on phones (src/components/SiteHeader.astro): below 900 px the header is the logo and the one
+// call to action; the text links wait for 900 px, because the footer has them.
+
+interface StyleRule {
+  /** The @media condition the rule sits in, or '' outside one. */
+  media: string;
+  selectors: string[];
+  body: string;
+}
+
+/** The rules of a component's style block, each with its @media condition (one level deep). */
+function rulesOf(css: string): StyleRule[] {
+  const rules: StyleRule[] = [];
+  let media = '';
+  for (const m of cssWithoutComments(css).matchAll(/@media([^{]*)\{|([^{}]+)\{([^{}]*)\}|\}/g)) {
+    if (m[1] !== undefined) media = m[1].trim();
+    else if (m[2] !== undefined) rules.push({ media, selectors: m[2].split(',').map((s) => s.trim()), body: m[3] });
+    else media = '';
+  }
+  return rules;
+}
+
+/** What hides the header's button on phones, shows the text links there, or leaves the button under 44 px. */
+function phoneHeaderProblems(css: string): string[] {
+  // What a phone gets: the rules outside a media query, and those in a max-width one.
+  const phone = rulesOf(css).filter((r) => !r.media || /max-width/.test(r.media));
+  const of = (selector: string) => phone.filter((r) => r.selectors.includes(selector));
+  const hidden = /(?:^|[;\s])(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/;
+  const problems: string[] = [];
+  for (const selector of ['.site-cta', '.site-actions']) {
+    if (of(selector).some((r) => hidden.test(r.body))) problems.push(`${selector} is hidden on phones`);
+  }
+  if (!of('.site-nav').some((r) => !r.media && hidden.test(r.body))) problems.push('.site-nav shows on phones');
+  if (!of('.site-cta').some((r) => r.media && /(?:^|[;\s])min-height\s*:\s*var\(--size-tap\)/.test(r.body))) {
+    problems.push('the phone rule for .site-cta sets no min-height from --size-tap');
+  }
+  return problems;
+}
+
+test('phones get the button in the header, 44 px high, and not the text links', () => {
+  assert.deepEqual(phoneHeaderProblems(stylesOf(read('src/components/SiteHeader.astro'))), []);
+});
+test('phone header: catches a hidden button, shown links and a missing tap height', () => {
+  const nav = '.site-nav { display: none; }';
+  const wide = '@media (min-width: 900px) { .site-nav { display: flex; } .site-cta { display: inline-flex; } }';
+  const tap = '@media (max-width: 899.98px) { .site-cta { min-height: var(--size-tap); } }';
+  assert.deepEqual(phoneHeaderProblems(`${nav} .site-cta { padding: 0; } ${wide} ${tap}`), []);
+  assert.deepEqual(phoneHeaderProblems(`${nav} .site-cta { display: none; padding: 0; } ${wide} ${tap}`), ['.site-cta is hidden on phones']);
+  assert.deepEqual(
+    phoneHeaderProblems(`${nav} ${wide} @media (max-width: 899.98px) { .site-cta { min-height: var(--size-tap); display: none; } }`),
+    ['.site-cta is hidden on phones'],
+  );
+  assert.deepEqual(phoneHeaderProblems(`.site-nav { display: flex; } ${tap}`), ['.site-nav shows on phones']);
+  assert.deepEqual(phoneHeaderProblems(`${nav} ${wide}`), ['the phone rule for .site-cta sets no min-height from --size-tap']);
+});
+
+/** How many site-cta links a built page with the header holds; null for a page without the header. */
+function ctaCount(html: string): number | null {
+  const page = html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1>/gi, '');
+  const count = (tag: string, name: string) =>
+    [...page.matchAll(new RegExp(`<${tag}\\b[^>]*\\sclass="([^"]*)"`, 'g'))].filter((m) => m[1].split(/\s+/).includes(name)).length;
+  return count('header', 'site-header') ? count('a', 'site-cta') : null;
+}
+
+test('every built page with the header has exactly one header button', () => {
+  assert.ok(v4Build, 'no homepage v4 build in dist/: run npm run build first');
+  const pages = readdirSync(`${root}dist`).filter((f) => f.endsWith('.html'));
+  const counts = new Map(pages.map((f) => [f, ctaCount(read(`dist/${f}`))] as const).filter(([, n]) => n !== null));
+  for (const f of ['index.html', 'press.html', 'support.html', 'privacy.html', 'terms.html']) assert.ok(counts.has(f), `${f} has no header`);
+  assert.deepEqual([...counts].filter(([, n]) => n !== 1), []);
+});
+test('header button count: catches a second or missing link, skips a page without the header', () => {
+  const cta = '<a class="btn btn-secondary site-cta" href="#waitlist">x</a>';
+  assert.equal(ctaCount(`<header class="site-header">${cta}</header>`), 1);
+  assert.equal(ctaCount(`<header class="site-header">${cta}${cta}</header>`), 2);
+  assert.equal(ctaCount('<header class="site-header"></header>'), 0);
+  assert.equal(ctaCount('<main></main>'), null);
+});

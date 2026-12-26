@@ -74,13 +74,19 @@ const action = mainAction(site.appStoreId, { short: true, home: url() });
   }
   .site-nav a:hover { color: var(--ink); }
   .site-actions { display: flex; align-items: center; gap: var(--space-sm); margin-left: auto; }
-  .site-cta { display: none; padding: var(--space-xs) var(--space-md); font-size: var(--type-secondary); }
+  .site-cta { padding: var(--space-xs) var(--space-md); font-size: var(--type-secondary); }
   .sound-toggle .sound-on { display: none; }
   .sound-toggle[aria-pressed="true"] .sound-on { display: block; }
   .sound-toggle[aria-pressed="true"] .sound-off { display: none; }
   .sound-toggle[aria-pressed="true"] { border-color: var(--ink2); }
   @media (min-width: 900px) {
     .site-nav { display: flex; }
-    .site-cta { display: inline-flex; }
+  }
+  /* Phones: the logo, then the button at the right (the footer has the text links). Tighter gaps and sides keep the
+     logo, the sound toggle and the button on one line at 320 px; only much larger text moves the button below. */
+  @media (max-width: 899.98px) {
+    .site-header-row { flex-wrap: wrap; gap: var(--space-xs); }
+    .site-actions { flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
+    .site-cta { min-height: var(--size-tap); padding-inline: var(--space-sm); white-space: nowrap; }
   }
 </style>
