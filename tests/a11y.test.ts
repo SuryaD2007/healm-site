@@ -1,6 +1,6 @@
-// Every built page: each <img> has an alt attribute and each form control has an accessible label.
-// Reads dist/ (run npm run build first). The homepage is checked but its findings are listed in docs/A11Y.md
-// for Homepage v4 instead of failing; any other page must have zero findings.
+// Every built page, the homepage included: each <img> has an alt attribute, each form control has an accessible
+// label, aria-pressed/selected/checked/expanded hold valid values, and aria-hidden content holds nothing focusable.
+// Reads dist/ (run npm run build first). Every page must have zero findings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -58,6 +58,121 @@ test('controls: hidden, submit, button, reset and image inputs are skipped', () 
   assert.deepEqual(msgs('<input type="text">'), ['input has no accessible label']);
 });
 
+test('aria state attributes: true and false pass, mixed only for pressed and checked', () => {
+  for (const a of ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded']) {
+    assert.deepEqual(msgs(`<button ${a}="true">x</button>`), [], a);
+    assert.deepEqual(msgs(`<button ${a}="false">x</button>`), [], a);
+  }
+  assert.deepEqual(msgs('<button aria-pressed="mixed">x</button>'), []);
+  assert.deepEqual(msgs('<div role="checkbox" aria-checked="mixed"></div>'), []);
+  assert.deepEqual(msgs("<button aria-expanded='true'>x</button>"), []);
+});
+
+test('aria state attributes: other values, empty values and bare attributes fail', () => {
+  assert.equal(msgs('<button aria-pressed="yes">x</button>').length, 1);
+  assert.equal(msgs('<button aria-pressed="">x</button>').length, 1);
+  assert.equal(msgs('<button aria-pressed>x</button>').length, 1);
+  assert.equal(msgs('<button aria-expanded="1">x</button>').length, 1);
+  assert.equal(msgs('<li role="tab" aria-selected="mixed">x</li>').length, 1);
+  assert.equal(msgs('<div role="option" aria-selected>x</div>').length, 1);
+  assert.equal(msgs('<div role="menuitemcheckbox" aria-checked="on"></div>').length, 1);
+  assert.equal(msgs('<button aria-expanded="mixed">x</button>').length, 1);
+  assert.deepEqual(msgs('<button aria-pressed="maybe">x</button>'), ['aria-pressed must be true, false, mixed (found "maybe")']);
+});
+
+test('aria state attributes: a choice button marked only by a class is not flagged', () => {
+  assert.deepEqual(msgs('<button class="choice is-selected">Small</button><button class="choice">Large</button>'), []);
+});
+
+const HIDDEN_FOCUS = 'aria-hidden content holds a focusable control';
+
+test('aria-hidden: no focusable control inside passes', () => {
+  assert.deepEqual(msgs('<div aria-hidden="true"><span>x</span><svg><path d="M0 0"/></svg><img src="a.png" alt=""></div>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="false"><a href="/x">x</a></div>'), []);
+  assert.deepEqual(msgs('<div><a href="/x">x</a><button>y</button></div>'), []);
+  assert.deepEqual(msgs('<a href="/x">x</a><div aria-hidden="true"><p>text</p></div><a href="/y">y</a>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true"><a name="top">anchor</a><div tabindex="-1">x</div></div>'), []);
+});
+
+test('aria-hidden: a link, button, input, select, textarea or tabindex inside fails', () => {
+  assert.deepEqual(msgs('<div aria-hidden="true"><a href="/x">x</a></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><button>x</button></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><input type="text" aria-label="x"></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><select aria-label="x"><option>a</option></select></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><textarea aria-label="x"></textarea></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><span tabindex="0">x</span></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><span tabindex="3">x</span></div>'), [HIDDEN_FOCUS]);
+});
+
+test('aria-hidden: a native control counts whatever its tabindex, other elements need 0 or more', () => {
+  assert.deepEqual(msgs('<div aria-hidden="true"><button tabindex="-1">x</button></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><a href="/x" tabindex="-1">x</a></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><input tabindex="-1" aria-label="x"></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><select tabindex="-1" aria-label="x"></select></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><textarea tabindex="-1" aria-label="x"></textarea></div>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<div aria-hidden="true"><div tabindex="-1">x</div></div>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true"><span tabindex="-1">x</span></div>'), []);
+});
+
+test('aria-hidden: the allow list covers only the waitlist honeypot on index.html', () => {
+  const hp = '<input id="waitlist-website" type="text" name="website" tabindex="-1" autocomplete="off" data-honeypot>';
+  const html = `<div class="waitlist-hp" aria-hidden="true"><label for="waitlist-website">Website</label>${hp}</div>`;
+  const on = (page: string, h: string) => checkA11y(page, h).map((f) => f.problem);
+  assert.deepEqual(on('index.html', html), []);
+  assert.deepEqual(on('support.html', html), [HIDDEN_FOCUS]);
+  assert.deepEqual(on('press.html', html), [HIDDEN_FOCUS]);
+  // a different input on index.html is still a finding, even one that only differs a little
+  const other = html.replace('name="website"', 'name="site"');
+  assert.deepEqual(on('index.html', other), [HIDDEN_FOCUS]);
+  const noTrap = '<div aria-hidden="true"><input id="waitlist-email" type="email" tabindex="-1" aria-label="Email"></div>';
+  assert.deepEqual(on('index.html', noTrap), [HIDDEN_FOCUS]);
+  // the allowed input does not excuse a second control beside it
+  assert.deepEqual(on('index.html', html.replace('</div>', '<button>x</button></div>')), [HIDDEN_FOCUS]);
+});
+
+test('aria-hidden: the aria-hidden element itself counts', () => {
+  assert.deepEqual(msgs('<a href="/x" aria-hidden="true">x</a>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<button aria-hidden="true">x</button>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<span aria-hidden="true" tabindex="0">x</span>'), [HIDDEN_FOCUS]);
+  assert.deepEqual(msgs('<a aria-hidden="true">no href</a>'), []);
+});
+
+test('aria-hidden: nesting, void elements, and what ends the scope', () => {
+  assert.deepEqual(msgs('<div aria-hidden="true"><div><ul><li><p><a href="/x">x</a></p></li></ul></div></div>'), [HIDDEN_FOCUS]);
+  // void elements open no scope, so the </div> after them still closes the aria-hidden element
+  assert.deepEqual(msgs('<div aria-hidden="true"><img src="a.png" alt=""><input type="hidden"><br></div><a href="/x">x</a>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true"><input type="hidden" name="a"><br><hr></div><button>x</button>'), []);
+  // a sibling after the closing tag is outside
+  assert.deepEqual(msgs('<div aria-hidden="true"><div><span>a</span></div></div><button>x</button>'), []);
+  // an inner element closing does not end the outer scope
+  assert.deepEqual(msgs('<div aria-hidden="true"><div><span>a</span></div><button>x</button></div>'), [HIDDEN_FOCUS]);
+  // self-closed tags open no scope
+  assert.deepEqual(msgs('<div aria-hidden="true"><svg><circle r="1"/></svg><a href="/x">x</a></div>'), [HIDDEN_FOCUS]);
+  // an li left unclosed does not leak the scope past the </div>
+  assert.deepEqual(msgs('<div aria-hidden="true"><ul><li>a<li>b</ul></div><a href="/x">x</a>'), []);
+  // a hidden input is no control, a visible one is
+  assert.deepEqual(msgs('<div aria-hidden="true"><input type="hidden"><input aria-label="x"></div>'), [HIDDEN_FOCUS]);
+});
+
+test('aria-hidden: disabled controls and inert elements pass', () => {
+  assert.deepEqual(msgs('<div aria-hidden="true"><button disabled>x</button></div>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true"><input disabled aria-label="x"></div>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true"><fieldset disabled><input aria-label="x"><button>y</button></fieldset></div>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true" inert><a href="/x">x</a><button>y</button></div>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true"><div inert><a href="/x">x</a></div></div>'), []);
+  assert.deepEqual(msgs('<div inert><div aria-hidden="true"><button>x</button></div></div>'), []);
+  assert.deepEqual(msgs('<a href="/x" aria-hidden="true" inert>x</a>'), []);
+  // inert covers only its own subtree
+  assert.deepEqual(msgs('<div aria-hidden="true"><div inert><a href="/x">x</a></div><a href="/y">y</a></div>'), [HIDDEN_FOCUS]);
+  // disabled on one button does not cover its sibling
+  assert.deepEqual(msgs('<div aria-hidden="true"><button disabled>x</button><button>y</button></div>'), [HIDDEN_FOCUS]);
+});
+
+test('aria-hidden: markup in comments and templates is ignored', () => {
+  assert.deepEqual(msgs('<div aria-hidden="true"><!-- <a href="/x">x</a> --></div>'), []);
+  assert.deepEqual(msgs('<div aria-hidden="true"><template><button>x</button></template></div>'), []);
+});
+
 test('a finding names the page and the element', () => {
   const [f] = checkA11y('support.html', '<p><img src="a.png"></p>');
   assert.equal(f.page, 'support.html');
@@ -74,22 +189,14 @@ test('dist has been built', () => {
   assert.ok(walk(DIST).length > 0, 'no built pages');
 });
 
-// Homepage v4 replaces src/pages/index.astro and src/components/chapters/; its findings are in docs/A11Y.md.
-const HOMEPAGE = 'index.html';
-
-test('every built page has alt text on images and labelled form controls', () => {
+// The live homepage (Homepage v4) is held to the same rule as every other page: no exceptions.
+test('every built page, the homepage included, has zero accessibility findings', () => {
   const lines: string[] = [];
-  for (const p of walk(DIST)) {
+  const pages = walk(DIST);
+  assert.ok(pages.some((p) => p.slice(DIST.length + 1) === 'index.html'), 'the homepage index.html was not checked');
+  for (const p of pages) {
     const rel = p.slice(DIST.length + 1);
-    if (rel === HOMEPAGE) continue;
     for (const f of checkA11y(rel, readFileSync(p, 'utf8'))) lines.push(`${f.page}: ${f.problem}: ${f.element}`);
   }
   assert.deepEqual(lines, []);
-});
-
-test('docs/A11Y.md lists exactly the homepage findings', () => {
-  const doc = readFileSync(join(import.meta.dirname, '..', 'docs', 'A11Y.md'), 'utf8');
-  const found = checkA11y(HOMEPAGE, readFileSync(join(DIST, HOMEPAGE), 'utf8'));
-  if (found.length === 0) assert.match(doc, /no homepage findings/i);
-  for (const f of found) assert.ok(doc.includes(f.element), `docs/A11Y.md is missing: ${f.problem}: ${f.element}`);
 });
