@@ -6,6 +6,8 @@
 //   - they say what the support page (src/pages/support.astro) says about emergencies, exporting or deleting data
 //     and the Settings path;
 //   - the existing WaitlistForm sits at #waitlist and sends what it always sent;
+//   - a link to one question (#faq-<id>) points inside its answer, so browsers open the row by themselves; the support
+//     page links to the waitlist answer that way;
 //   - the footer on every page (src/components/SiteFooter.astro) keeps crisis help, the wellness line, and the
 //     Privacy and Terms links.
 // Each rule is a pure function that returns the problems it finds; each runs on the real files and on a made-up
@@ -612,6 +614,82 @@ test('built: the questions pass the future check, and every Cuff word is in a la
   assert.ok(section, 'no FaqWaitlist section');
   assert.deepEqual(checkFuture(section), []);
   assert.ok(/<details\b[^>]*\sdata-future\b/.test(section), 'the Cuff question is not a data-future block');
+});
+
+/**
+ * Each question's link target (#faq-<id>) sits inside its own <details>, after the <summary>: browsers open a closed
+ * row only when the target is inside it, never when the target is the <details> itself.
+ */
+function answerLinkProblems(html: string, items: readonly Pick<Faq, 'id' | 'q'>[]): string[] {
+  const page = stripped(html);
+  const out: string[] = [];
+  for (const m of page.matchAll(/<details\b[^>]*\sid="(faq-[^"]*)"/g)) out.push(`#${m[1]} is on the <details>, so a link to it leaves the row closed`);
+  const rows = [...page.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/g)].map((m) => {
+    const [summary = '', ...rest] = m[1]!.split('</summary>');
+    return { question: text(decodeEntities(summary)), answer: rest.join('</summary>') };
+  });
+  for (const f of items) {
+    const id = `faq-${f.id}`;
+    const count = (page.match(new RegExp(`<[a-zA-Z][^>]*\\sid="${id}"`, 'g')) ?? []).length;
+    if (count !== 1) out.push(`${count} elements have the id ${id}`);
+    const row = rows.find((r) => r.question.startsWith(norm(f.q)));
+    if (!row) out.push(`no row asks "${f.q}"`);
+    else if (!elementById(row.answer, id)) out.push(`#${id} is not inside its own answer`);
+  }
+  return out;
+}
+
+/** The support page links once to the home page's waitlist answer, at an id the home page has. */
+function waitlistLinkProblems(support: string, home: string): string[] {
+  const links = [...stripped(support).matchAll(/<a\b[^>]*\shref="([^"#]*)#(faq-[^"]*)"/g)];
+  if (links.length !== 1) return [`${links.length} links to a home page answer`];
+  const [, path, id] = links[0]!;
+  const out: string[] = [];
+  if (!/^\/([\w-]+\/)?$/.test(path!)) out.push(`the link goes to ${path}, not the home page`);
+  if (id !== 'faq-waitlist') out.push(`the link goes to #${id}, not #faq-waitlist`);
+  if (!elementById(stripped(home), id!)) out.push(`the home page has no #${id}`);
+  return out;
+}
+
+test('built: a link to a question points inside its own answer, so the row opens', () => {
+  needBuild();
+  assert.deepEqual(answerLinkProblems(builtHome, faqItems(real, site.appStoreId)), []);
+});
+test('answer link rules: catch the id on the <details>, in the question, in another row, twice and missing', () => {
+  const items = [{ id: 'a', q: 'What’s A?' }, { id: 'b', q: 'And B?' }];
+  const row = (q: string, answer: string, on = '') => `<details class="x"${on}><summary><span>${q}</span></summary>${answer}</details>`;
+  const b = row('And B?', '<div id="faq-b">B.</div>');
+  assert.deepEqual(answerLinkProblems(row('What’s A?', '<div class="y" id="faq-a">A.</div>') + b, items), []);
+  const onDetails = answerLinkProblems(row('What’s A?', '<div>A.</div>', ' id="faq-a"') + b, items);
+  assert.ok(onDetails.some((p) => p.includes('is on the <details>')), onDetails.join('; '));
+  assert.equal(answerLinkProblems(row('What’s A? <i id="faq-a"></i>', '<div>A.</div>') + b, items).length, 1);
+  assert.equal(answerLinkProblems(row('What’s A?', '<div>A.</div>') + row('And B?', '<div id="faq-b">B.</div><p id="faq-a"></p>'), items).length, 1);
+  assert.equal(answerLinkProblems(`${row('What’s A?', '<div id="faq-a">A.</div>')}${b}<p id="faq-a"></p>`, items).length, 1);
+  assert.equal(answerLinkProblems(row('What’s A?', '<div>A.</div>') + b, items).length, 2);
+});
+
+test('a linked answer leaves room for its question, and a browser that keeps the row closed still scrolls to it', () => {
+  const css = /<style>([\s\S]*)<\/style>/.exec(faqWaitlist)![1]!;
+  assert.match(css, /\.home-faq-a \{[^}]*scroll-margin-top: calc\(var\(--space-4xl\) \+ /);
+  assert.match(css, /\.home-faq-item:not\(\[open\]\):has\(:target\)::details-content \{[^}]*content-visibility: visible;[^}]*block-size: 0;[^}]*visibility: hidden;/);
+});
+
+test('built: the support page links to the waitlist answer on the home page', () => {
+  needBuild();
+  const support = readFileSync(`${dist}support.html`, 'utf8');
+  // Once Healm is on the App Store, that question becomes how to get the app, and the link goes.
+  if (site.appStoreId) assert.doesNotMatch(support, /#faq-/);
+  else assert.deepEqual(waitlistLinkProblems(support, builtHome), []);
+});
+test('support link rules: catch no link, another page, another answer and a missing id', () => {
+  const home = '<details><summary>Q</summary><div id="faq-waitlist">A</div></details>';
+  const link = (href: string) => `<p><a href="${href}">How the waitlist works</a></p>`;
+  assert.deepEqual(waitlistLinkProblems(link('/healm-site/#faq-waitlist'), home), []);
+  assert.deepEqual(waitlistLinkProblems(link('/#faq-waitlist'), home), []);
+  assert.equal(waitlistLinkProblems('<p></p>', home).length, 1);
+  assert.equal(waitlistLinkProblems(link('/healm-site/press.html#faq-waitlist'), home).length, 1);
+  assert.equal(waitlistLinkProblems(link('/healm-site/#faq-cost'), `${home}<p id="faq-cost"></p>`).length, 1);
+  assert.equal(waitlistLinkProblems(link('/healm-site/#faq-waitlist'), '<p></p>').length, 1);
 });
 
 test('built: the FAQPage structured data asks the launched questions the page shows', () => {
