@@ -25,7 +25,7 @@ export interface FaqPart {
 }
 
 export interface Faq {
-  /** The question's anchor on the page: #faq-<id>. */
+  /** The answer's anchor on the page: #faq-<id>. A link to it opens the question. */
   id: string;
   q: string;
   /** The whole question is about something not launched: the label shows beside it and the question is a data-future block. */

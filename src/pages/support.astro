@@ -7,7 +7,7 @@
 import Base from '@/layouts/Base.astro';
 import SiteHeader from '@/components/SiteHeader.astro';
 import SiteFooter from '@/components/SiteFooter.astro';
-import { site } from '@/lib/site';
+import { appStoreUrl, site } from '@/lib/site';
 import { url } from '@/lib/url';
 import { testFlightLink } from '@/lib/testflight';
 
@@ -80,6 +80,7 @@ const questions = [
       removed: email <a href={`mailto:${site.email}`}>{site.email}</a>. Delete everything in the app does not
       remove it.
     </p>
+    {!appStoreUrl && <p>The home page explains <a href={`${url()}#faq-waitlist`}>how the waitlist works</a>.</p>}
     <h3>What is a beta build?</h3>
     <p>
       An early version of the app, so it can have bugs. A TestFlight build stops working 90 days after it’s
